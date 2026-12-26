@@ -9,6 +9,7 @@ from typing import Callable, Iterable
 from officina.errori import ErroreOfficina
 from officina.ritocco import (
     correttore,
+    due_pezzi,
     gia_seguiti,
     maschere,
     memoria_lunga,
@@ -24,13 +25,15 @@ DISTANZA_GUIDE = 6
 FINESTRA_GUIDE = BLOCCO // 2
 PUNTINI = 16
 OGGETTO = 1
+ALTRO = 2
 SOGLIA = 0.0
 SOGLIE_IN_PIU = "soglie_in_piu"
 GUIDA_DAVANTI = "guida_davanti"
 MEMORIA_PULITA = "memoria_pulita"
 DA_CAPO = "da_capo"
 SOLO_DEL_SEGUITO = (SOGLIE_IN_PIU, GUIDA_DAVANTI, MEMORIA_PULITA, DA_CAPO, visti.VISTI,
-                    correttore.CORRETTORE, correttore.PRUDENTE, correttore.DENTRO)
+                    correttore.CORRETTORE, correttore.PRUDENTE, correttore.DENTRO,
+                    due_pezzi.DUE_PEZZI)
 SCHEDA = "scheda"
 PROCESSORE = "processore"
 
@@ -366,6 +369,8 @@ class Seguitore:
             self._riprese.clear()
         self._tieni_i_visti(chiave, (opzioni or {}).get(visti.VISTI))
         aiuto = self._aiuto(filmato, chiave, opzioni)
+        altro = (opzioni or {}).get(due_pezzi.DUE_PEZZI) or {}
+        prima = due_pezzi.solo_uno_per_punto(self._modello, True) if altro else None
         try:
             dentro = (opzioni or {}).get(correttore.DENTRO)
             prudenze = ((float(dentro),) if dentro is not None
@@ -376,8 +381,10 @@ class Seguitore:
                 return 0
             return self._segui(filmato, scelte, tratti, al_fotogramma, fermati, chiave, aiuto,
                                soglie_in_piu(opzioni), bool((opzioni or {}).get(GUIDA_DAVANTI)),
-                               (opzioni or {}).get(MEMORIA_PULITA))
+                               (opzioni or {}).get(MEMORIA_PULITA), altro)
         finally:
+            if prima is not None:
+                due_pezzi.solo_uno_per_punto(self._modello, prima)
             if self._corregge is not None:
                 self._corregge = self._prudente = None
                 correttore.aggancia(self._modello, None)
@@ -422,7 +429,8 @@ class Seguitore:
 
     def _segui(self, filmato, scelte: dict, tratti: list[Tratto], al_fotogramma,
                fermati, chiave: str | None, aiuto, soglie: tuple = (),
-               davanti: bool = False, pulita: dict | None = None) -> int:
+               davanti: bool = False, pulita: dict | None = None,
+               altro: dict | None = None) -> int:
         fatti = 0
         prudente = self._prudente
         for tratto in tratti:
@@ -456,14 +464,19 @@ class Seguitore:
             if davanti:
                 lontane = lontane + [voce for voce in guida_davanti(scelte, tratto)
                                      if voce[1] not in {f for _, f, _ in lontane}]
-            if self._si_ricorda(chiave, tratto, aiuto, pulita):
+            partenza = [(OGGETTO, scelte[tratto.da])]
+            if (altro or {}).get(tratto.da) is not None:
+                partenza, guide, lontane = (_col_resto(voci, altro) for voci in (
+                    [(OGGETTO, tratto.da, scelte[tratto.da])], guide, lontane))
+                partenza = [(oggetto, maschera) for oggetto, _, maschera in partenza]
+            elif self._si_ricorda(chiave, tratto, aiuto, pulita):
                 fatti += self._con_i_gia_seguiti(filmato, chiave, scelte, tratto, vuoti, guide,
                                                  lontane, aiuto, davanti, soglie, leggi, dai,
                                                  fermati)
                 continue
-            fatti += self._propaga(filmato, chiave, tratto.da, [(OGGETTO, scelte[tratto.da])],
-                                   tratto.inizio, tratto.fine, emetti, fermati, vuoti=vuoti,
-                                   guide=guide, lontane=lontane, aiuto=aiuto, pulita=pulita,
+            fatti += self._propaga(filmato, chiave, tratto.da, partenza, tratto.inizio,
+                                   tratto.fine, emetti, fermati, vuoti=vuoti, guide=guide,
+                                   lontane=lontane, aiuto=aiuto, pulita=pulita,
                                    davanti=davanti)
         return fatti
 
@@ -992,6 +1005,11 @@ def _ritagliate(prudente, maschera: bytes, piena, filmato) -> tuple[bytes, ...]:
         fuori.append(maschere.comprimi(tagliata, (0, 0), filmato.larghezza, filmato.altezza)
                      if tagliata.any() else maschera)
     return tuple(fuori)
+
+
+def _col_resto(voci: list, altro: dict) -> list:
+    return [*voci, *((ALTRO, f, altro[f]) for _, f, maschera in voci
+                     if maschera is not None and altro.get(f) is not None)]
 
 
 def guida_davanti(scelte: dict, tratto: Tratto) -> list[tuple]:

@@ -44,7 +44,7 @@ SCHEDA_PIENA = ("La memoria della scheda video è finita mentre seguivo la parte
 OGNI_QUANTI = 8
 CODICI_DEL_SEGUIRE = ("ritocco_senza_scheda", "ritocco_scheda_piena", "motore_mancante")
 FERMATI = ("fermati", "ferma", "basta")
-DI_MANO = ("guarda", "scegli", "prepara")
+DI_MANO = ("guarda", "scegli", "intera", "prepara")
 SEGUONO = ("segui", "segui_insieme")
 PRIMA_DI_RIPRENDERE = 3.0
 ASPETTA_CHE_CEDA = 60.0
@@ -271,6 +271,14 @@ def esegui(sceglitore, comando: tuple, notizia=None, fermati=None) -> tuple:
             return ("fatto", numero, {"maschera": fatta.maschera, "punteggio": fatta.punteggio,
                                       "larghezza": fatta.larghezza, "altezza": fatta.altezza,
                                       "dove": fatta.dove})
+        if tipo == "intera":
+            chiave, percorso, sagoma, fotogramma, sulla_scheda = resto
+            with _la_foto(percorso) as foto:
+                maschera = _con_riserva(
+                    sceglitore, lambda scheda: sceglitore.intera(
+                        chiave, foto, sagoma, scheda, **_sul_fotogramma(fotogramma)),
+                    sulla_scheda)
+            return ("fatto", numero, {"maschera": maschera})
         if tipo == "prepara":
             chiave, percorso, salvati, come, _ = resto
             return _prepara(sceglitore, numero, chiave, percorso, salvati, come, notizia,
@@ -396,6 +404,11 @@ class AlClic:
                riquadro, fotogramma: int | None = None) -> dict:
         return self._chiedi(cartella, "scegli", chiave, _da_mandare(percorso), list(punti),
                             riquadro, fotogramma)
+
+    def intera(self, cartella: Path, chiave: str, percorso, sagoma: bytes,
+               fotogramma: int | None = None, sfondo=None) -> dict:
+        return self._chiedi(cartella, "intera", chiave, _da_mandare(percorso), sagoma,
+                            fotogramma, sfondo=sfondo)
 
     def prepara(self, cartella: Path, chiave: str, percorso: Path, al_passo=None) -> dict:
         mandato = _da_mandare(percorso)

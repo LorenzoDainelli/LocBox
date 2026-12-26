@@ -7,7 +7,8 @@
 <div class="corpo">
 <main class="zona-principale">
 <div class="pagina impostazioni pv-pagina" id="pagina-prova-sul-video">
-    <header>
+    <header class="testa-tecnici">
+        <div>
         <h1 class="titolo-pagina">Prova sul video{% call spiega("Cosa fa") %}
             <p>Prova due aiuti per il seguito delle sagome, sul tuo video, con le tue sagome come risposte giuste.</p>
             <p><b>Memoria lunga</b>: oltre alle sagome vicine, SAM guarda anche le tue sagome lontane del video, quelle dove la scena somiglia di più al punto che sta seguendo.</p>
@@ -18,6 +19,13 @@
         {% endcall %}</h1>
         <p class="sottotitolo">I due aiuti si accendono da soli solo se fanno meglio di oggi. I confronti di SAM si misurano e basta.</p>
         <p><a class="tasto-comando piccolo" href="/banco-prove#gare">{{ icona('su', 14) }} Torna al Banco prove</a></p>
+        </div>
+        <button class="tasto-linea tasto-tecnici" type="button" id="pv-copia-tasto"><span class="tecnici-prima">Dettagli tecnici</span><span class="tecnici-dopo" aria-hidden="true">{{ icona('spunta', 16) }}Copiati!</span></button>
+        <div class="tecnici-riserva" hidden>
+            <p>Non sono riuscito a copiare. Il testo è selezionato: premi Ctrl+C.</p>
+            <pre class="tecnici-testo"></pre>
+        </div>
+        <span class="solo-lettori" role="status"></span>
     </header>
 
     <section id="pv-accesi">
@@ -74,22 +82,6 @@
         {% endcall %}</p>
         <p class="ds tenue">L'oggetto coperto non si riconosce da solo: quei fotogrammi contano solo in tutto, non fra i difficili.</p>
         <div id="pv-tabelle"></div>
-    </section>
-
-    <section id="pv-copia">
-        <h2>Dettagli tecnici</h2>
-        <div class="riquadro scheda-righe">
-            <div class="riga">
-                <div class="lato">
-                    <div class="nome">Copia i dettagli tecnici</div>
-                    <p class="ds">Solo numeri: le prove diventano «prova 1, 2…». Niente nomi di oggetti, persone, nodi, video o cartelle. Se la prova è in pausa, c'è scritto anche perché.</p>
-                    <details class="minuscolo"><summary>Cosa copia</summary><pre id="pv-dettagli" class="numeri"></pre></details>
-                </div>
-                <div class="in-fila">
-                    <button class="tasto-comando" type="button" id="pv-copia-tasto">Copia i dettagli tecnici</button>
-                </div>
-            </div>
-        </div>
     </section>
 </div>
 </main>

@@ -106,8 +106,8 @@ Deciso dall'utente. È l'unico modo giusto di fare un tasto che copia, qualunque
   programma. Mai `navigator.clipboard` da solo.
 - La parola segue la cosa copiata: «Copiati!» per i dettagli, «Copiata!» per una chiave.
 
-Dove copiarlo: `miglioramento.html` (`data-mg-copia`), `miglioramento.js` (`COPIATI_MS`),
-`miglioramento.css` (`.mg-tecnici`).
+Dove prenderlo: `tastoTecnici` di `tasto_tecnici.js` e `.tasto-tecnici` in `componenti.css`;
+il disegno è in `miglioramento.html` e `prova_sul_video.html` (`.testa-tecnici`).
 
 ### Gli altri pezzi
 
@@ -167,7 +167,7 @@ Fanno eccezione le domande di Da sistemare, che l'utente ha voluto in riquadri c
 
 ## Ancora da portare a questa guida
 
-- Prova sul video, Gara oggetti, Gara motori, Oggetti imparati e Perché mancano hanno ancora
+- Gara oggetti, Gara motori, Oggetti imparati e Perché mancano hanno ancora
   «Copia i dettagli tecnici» col tasto vecchio.
 - Il menu è ancora quello di Windows in: Modifica e Ritocco («Volto / Persona / Parte»), Parti del
   corpo, Galleria, Luoghi, Impostazioni, Chiavi, Fuori, Oggetti da ripassare e Cartella nuova.

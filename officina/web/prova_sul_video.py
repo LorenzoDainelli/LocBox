@@ -19,7 +19,7 @@ from officina.web import (
 )
 
 COSA = "la prova sul video"
-VERSIONE = "11"
+VERSIONE = "12"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -41,7 +41,7 @@ CON_IL_DOVE = (LONTANE_FUTURO, PRUDENTE, DENTRO)
 CON_IL_MANCA = (PRUDENTE, DENTRO)
 PRUDENZE = (0.0, 2.0, 4.0)
 PRUDENZA_DENTRO = 2.0
-GUIDA_CONTRO_OGGI = ("5", "6", "7", "8", "9", "10", VERSIONE)
+GUIDA_CONTRO_OGGI = ("5", "6", "7", "8", "9", "10", "11", VERSIONE)
 MISURE = {DUE_LATI: (VECCHIA, AVANTI), FUTURO: (FUTURO, VECCHIA),
           LONTANE_FUTURO: (LONTANE_FUTURO, VECCHIA),
           "insieme_e_lontane": (LONTANE_FUTURO, LONTANE),
@@ -1306,6 +1306,9 @@ class ProvaSulVideo:
             salva_l_esito(self.archivio, file_id, chiave, fatto)
 
         con_in_piu(cerca.DOPPIE, doppie)
+        self._con_due_pezzi(video, file_id, chiave, risposte, tenute, letti, tue, opz, causa,
+                            di_base, base)
+        salva_l_esito(self.archivio, file_id, chiave, fatto)
         voti = self._chi_ha_ragione(video, file_id, chiave, risposte, tenute, letti, tue, opz,
                                     causa)
         self._senza_le_smentite(causa, voti, letti, dei_modi)
@@ -1334,6 +1337,92 @@ class ProvaSulVideo:
         causa.setdefault("senza", {})["senza le smentite dal giudice"] = {
             modo: conto for modo, esiti in dei_modi.items()
             if (conto := cerca.media(esiti, restano))}
+
+    def _con_due_pezzi(self, video: tuple, file_id: int, chiave: int, risposte: dict,
+                       tenute: dict, letti: list[int], tue: set[int], opz: dict, causa: dict,
+                       di_base: dict[int, dict], base: str) -> None:
+        from officina.ritocco import due_pezzi
+
+        cerca = causa_dell_errore
+        tratti = tratti_per(tenute, letti, int(video[3]["quanti"]))
+        gruppi_ = {"tutti": letti, "sulle tue": [f for f in letti if f in tue],
+                   "sulle sam": [f for f in letti if f not in tue],
+                   **{f"vicino alla sagoma {t}": [f for f in letti
+                                                 if cerca.piu_vicina(f, tenute) == t]
+                      for t, dati in tenute.items() if dati}}
+        causa["due_pezzi"] = {base: {"resti": [], "conti": self._conti_dei(gruppi_, di_base)}}
+        larghe: dict[str, dict[int, bytes]] = {}
+        for nome in cerca.I_DUE_PEZZI:
+            segno = esiti_tenuti.firma(
+                risposte, sorted(tenute), letti, tratti,
+                {**opz, due_pezzi.DUE_PEZZI: [nome, due_pezzi.VERSIONE]})
+            pronto = esiti_tenuti.prendi(self.archivio, file_id, chiave, nome, segno, len(letti))
+            if pronto is None:
+                resti, misure_ = self._i_resti(video, tenute, nome, larghe)
+                trovate = (self._passaggio(video, nome, tenute, tratti,
+                                           {**opz, due_pezzi.DUE_PEZZI: resti})
+                           if resti else None)
+                suoi = {n: di_base[f] if trovate is None else esito(risposte[f], trovate.get(f))
+                        for n, f in enumerate(letti)}
+                pronto = suoi, {"resti": misure_}
+                esiti_tenuti.tieni(self.archivio, file_id, chiave, nome, segno, *pronto)
+            suoi = {f: pronto[0][n] for n, f in enumerate(letti)}
+            causa["due_pezzi"][nome] = {"resti": pronto[1]["resti"],
+                                        "conti": self._conti_dei(gruppi_, suoi)}
+
+    @staticmethod
+    def _conti_dei(gruppi_: dict[str, list[int]], esiti: dict[int, dict]) -> dict:
+        return {nome: conto for nome, quali in gruppi_.items()
+                if (conto := causa_dell_errore.media(esiti, quali))}
+
+    def _i_resti(self, video: tuple, tenute: dict, nome: str,
+                 larghe: dict[str, dict[int, bytes]]) -> tuple[dict, list]:
+        from officina.ritocco import due_pezzi, maschere, scelta
+
+        cerca = causa_dell_errore
+        fonti = {cerca.DUE_FOTO: (cerca.DUE_FOTO,), cerca.DUE_USCITA: (cerca.DUE_USCITA,),
+                 cerca.DUE_TUTTO: (cerca.DUE_FOTO, cerca.DUE_USCITA)}[nome]
+        for fonte in fonti:
+            if fonte not in larghe:
+                larghe[fonte] = (self._intere(video, tenute) if fonte == cerca.DUE_FOTO
+                                 else self._uscite(video, tenute))
+        resti, misure_ = {}, []
+        for f, dati in sorted(tenute.items()):
+            pezzo = maschere.apri(dati) if dati else None
+            if pezzo is None:
+                continue
+            misura_ = (pezzo.larghezza, pezzo.altezza)
+            piena = maschere.intera(pezzo)
+            altre = [scelta.piene_per_misura({0: larghe[fonte].get(f) or b""}, *misura_)[0]
+                     for fonte in fonti]
+            resto = due_pezzi.il_resto(piena, *altre)
+            misure_.append([f, 0.0 if resto is None
+                            else round(float(resto.sum()) / float(piena.sum()), 4)])
+            if resto is not None:
+                resti[f] = maschere.comprimi(resto, (0, 0), *misura_)
+        return resti, misure_
+
+    def _intere(self, video: tuple, tenute: dict) -> dict[int, bytes]:
+        from officina.web import ritocco
+
+        cartella, percorso, chiave_video, _ = video
+        self.lavoro.di("cerco nelle tue sagome dove continua l'oggetto")
+        fuori = {}
+        for f, dati in sorted(tenute.items()):
+            while dati and f not in fuori:
+                self._controlla()
+                self._precedenza().prendi()
+                try:
+                    fuori[f] = self.al_clic.intera(cartella, chiave_video, percorso, dati, f,
+                                                   sfondo=self.lavoro)["maschera"]
+                except ritocco.SchedaOccupata:
+                    self._precedenza().cedi()
+        return fuori
+
+    def _uscite(self, video: tuple, tenute: dict) -> dict[int, bytes]:
+        cerca = causa_dell_errore
+        tratti = cerca.per_le_uscite(tenute)
+        return self._passaggio(video, cerca.USCITE, tenute, tratti, {}) if tratti else {}
 
     def _partendo_da_sam(self, video: tuple, file_id: int, chiave: int, risposte: dict,
                          tenute: dict, letti: list[int], tue: set[int], opz: dict, causa: dict,

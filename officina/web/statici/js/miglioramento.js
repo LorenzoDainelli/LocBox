@@ -1,5 +1,5 @@
 import { righeAPezzi } from "./a_pezzi.js";
-import { copiaNegliAppunti, seleziona } from "./appunti.js";
+import { tastoTecnici } from "./tasto_tecnici.js";
 import { chiedi, leggiDatiIncorporati, numeroAParole } from "./comune.js";
 import "./finestrina.js";
 
@@ -101,51 +101,9 @@ if (scaricaModelli) {
     }, 1500);
 }
 
-const COPIATI_MS = 3000;
 const tecnici = document.querySelector("[data-mg-copia]");
-if (tecnici && !tecnici.dataset.pronto) {
-    tecnici.dataset.pronto = "1";
-    const testa = tecnici.parentElement;
-    const riserva = testa.querySelector("[data-mg-riserva]");
-    const testo = testa.querySelector("[data-mg-resoconto]");
-    const detto = testa.querySelector("[data-mg-detto]");
-    const larga = (nome) => {
-        const pezzo = tecnici.querySelector(nome);
-        const riga = document.createRange();
-        riga.selectNodeContents(pezzo);
-        tecnici.style.width = `${Math.ceil(riga.getBoundingClientRect().width) + 36}px`;
-    };
-    let orologio;
-    tecnici.addEventListener("click", async () => {
-        if (tecnici.hasAttribute("aria-busy")) return;
-        tecnici.setAttribute("aria-busy", "true");
-        const preso = chiedi("/api/miglioramento/resoconto").then((r) => r.testo || "");
-        try {
-            const copiato = await copiaNegliAppunti(preso);
-            riserva.hidden = copiato;
-            if (!copiato) {
-                testo.textContent = await preso;
-                seleziona(testo);
-                return;
-            }
-            larga(".mg-t-prima");
-            tecnici.getBoundingClientRect();
-            tecnici.classList.add("copiati");
-            larga(".mg-t-dopo");
-            detto.textContent = "Copiati!";
-            clearTimeout(orologio);
-            orologio = setTimeout(() => {
-                tecnici.classList.remove("copiati");
-                larga(".mg-t-prima");
-                detto.textContent = "";
-            }, COPIATI_MS);
-        } catch (errore) {
-            riserva.hidden = false;
-            testo.textContent = errore.message;
-        } finally {
-            tecnici.removeAttribute("aria-busy");
-        }
-    });
+if (tecnici) {
+    tastoTecnici(tecnici, () => chiedi("/api/miglioramento/resoconto").then((r) => r.testo || ""));
 }
 
 const QUALE_SCHEDA = "miglioramento.scheda";

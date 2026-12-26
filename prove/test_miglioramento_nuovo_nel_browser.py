@@ -30,12 +30,12 @@ def test_dettagli_tecnici_diventa_copiati_e_poi_torna(grande):
         tasto = pagina.locator("[data-mg-copia]")
         prima = tasto.bounding_box()["height"]
         tasto.click()
-        sync_api.expect(tasto).to_have_class("tasto-linea mg-tecnici copiati")
+        sync_api.expect(tasto).to_have_class("tasto-linea tasto-tecnici copiati")
         assert "dettagli tecnici" in pagina.evaluate("window.copiato")
         assert tasto.bounding_box()["height"] == prima
         pagina.wait_for_timeout(2000)
         assert "copiati" in tasto.get_attribute("class")
-        sync_api.expect(tasto).to_have_class("tasto-linea mg-tecnici")
+        sync_api.expect(tasto).to_have_class("tasto-linea tasto-tecnici")
         assert pagina.locator("[data-mg-riserva]").is_hidden()
         assert not errori, errori
         browser.close()

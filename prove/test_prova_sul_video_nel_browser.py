@@ -111,3 +111,28 @@ def test_la_fila_salvata_si_riprende_e_si_svuota(
     assert _guarda(navigatore, cliente, "/prova-sul-video", premi) == []
     assert [json.loads(c) for c in chieste] == [{"voci": [voce]}]
     assert prova_sul_video.fila_salvata(pronto["archivio"]) == []
+
+
+def test_i_dettagli_tecnici_si_copiano_dall_alto(pronto, cliente, navigatore):  # noqa: F811
+    letti = {}
+
+    def leggi(pagina):
+        pagina.evaluate("""() => Object.defineProperty(navigator, "clipboard", {
+            value: { writeText: async (testo) => { window.copiato = testo; } },
+        })""")
+        tasto = pagina.locator("#pv-copia-tasto")
+        titolo = pagina.locator("h1").bounding_box()
+        letti["tasto"], letti["titolo"] = tasto.bounding_box(), titolo
+        if os.environ.get("FOTO_DEL_TASTO"):
+            pagina.screenshot(path=os.environ["FOTO_DEL_TASTO"])
+        tasto.click()
+        pagina.wait_for_selector("#pv-copia-tasto.copiati")
+        letti["copiato"] = pagina.evaluate("window.copiato")
+        letti["riserva"] = pagina.locator(".tecnici-riserva").is_visible()
+        letti["quanti"] = pagina.get_by_text("Copia i dettagli tecnici").count()
+
+    assert _guarda(navigatore, cliente, "/prova-sul-video", leggi) == []
+    assert abs(letti["tasto"]["y"] - letti["titolo"]["y"]) < 40
+    assert letti["tasto"]["x"] > letti["titolo"]["x"] + 300
+    assert "prova sul video" in letti["copiato"]
+    assert not letti["riserva"] and letti["quanti"] == 0

@@ -104,6 +104,9 @@ class AlClicFinto:
     def prenota(self, sfondo, con_altro=False):
         pass
 
+    def intera(self, cartella, chiave, percorso, sagoma, fotogramma=None, sfondo=None):
+        return {"maschera": b""}
+
     def segui(self, cartella, chiave, percorso, scelte, tratti, al_passo=None, scheda=None,
               sfondo=None, opzioni=None):
         self.chiamate.append({"scelte": dict(scelte), "tratti": list(tratti),
@@ -280,7 +283,7 @@ def test_confronta_vecchio_1_2_e_1_piu_2_e_accende_solo_chi_batte_su_tutti_e_due
     assert 0 < esito["difficili"] < len(nascoste)
     assert set(esito["cause"]) == {"buia", "mossa", "piccola"}
     assert max(esito["cause"].values()) <= esito["difficili"] <= sum(esito["cause"].values())
-    assert 0 < esito["lontane"] < len(nascoste) and esito["versione"] == "11"
+    assert 0 < esito["lontane"] < len(nascoste) and esito["versione"] == "12"
     risultati = esito["risultati"]
     assert risultati["lontane"]["motivo"] == "batte"
     assert risultati["impara"]["motivo"] == "non_batte_sui_difficili"
@@ -355,7 +358,7 @@ def test_i_dettagli_tecnici_hanno_solo_numeri(pronto, monkeypatch):
     for riga in ("totale vecchia:", "difficili lontane:", "lontane lontane:", "troppo 0.0",
                  f"una tenuta ogni {4 * FINESTRA_DI_PROVA}", "riallena ogni 8",
                  "video per accendere 2", "lontane: esito batte · acceso si",
-                 "confronti (solo misura) · versione 11",
+                 "confronti (solo misura) · versione 12",
                  "  futuro: futuro contro vecchia · esito batte",
                  "  insieme_e_lontane: lontane_futuro contro lontane", "totale avanti:", "difficili lontane_futuro:",
                  "pause della prova", "nessuna da quando il programma è aperto", "in mano niente"):

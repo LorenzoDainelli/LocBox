@@ -14,8 +14,13 @@ SCELTE = "scelte"
 ACCORDO = "accordo"
 GIUDICE = "giudice"
 DA_SAM = "da_sam"
-PASSAGGI = (DOPPIE, GIUDICE, ANDATA, RITORNO, SCELTE, QUADRUPLE)
-TUTTI = (*PASSAGGI, DA_SAM)
+USCITE = "uscite"
+DUE_FOTO = "due_foto"
+DUE_USCITA = "due_uscita"
+DUE_TUTTO = "due_tutto"
+I_DUE_PEZZI = (DUE_FOTO, DUE_USCITA, DUE_TUTTO)
+PASSAGGI = (DOPPIE, USCITE, GIUDICE, ANDATA, RITORNO, SCELTE, QUADRUPLE)
+TUTTI = (*PASSAGGI[:2], *I_DUE_PEZZI, *PASSAGGI[2:], DA_SAM)
 CHI_AGGIUNGE = (DOPPIE, SCELTE, QUADRUPLE)
 ERRORE_BASSO = 0.05
 VICINANZA = segui.DISTANZA_GUIDE
@@ -246,6 +251,23 @@ def di_chi_sono(tue: set[int], risposte: dict[int, bytes], tenute: dict[int, byt
             "contro": tue_contro_sam(tue, aree)}
 
 
+def per_le_uscite(tenute: dict[int, bytes]) -> list:
+    con = sorted(int(f) for f, dati in tenute.items() if dati)
+    if len(con) < 2:
+        return []
+    return [segui.Tratto(con[1], con[0], con[0]),
+            *(segui.Tratto(una, altra, altra) for una, altra in pairwise(con))]
+
+
+def _righe_dei_due_pezzi(due: dict | None) -> list[str]:
+    righe = []
+    for nome, dati in (due or {}).items():
+        resti = " · ".join(f"{f} {quanto}" for f, quanto in dati["resti"]) or "nessuno"
+        righe.append(f"    {nome}, resto trovato (volte la tua sagoma): {resti}")
+        righe.extend(f"      {quali}: {_numeri(conto)}" for quali, conto in dati["conti"].items())
+    return righe
+
+
 def senza_scheda(risposte: dict[int, bytes], tenute: dict[int, bytes],
                  esiti: dict[int, dict], tue: set[int] | None = None,
                  dei_modi: dict[str, dict[int, dict]] | None = None) -> dict:
@@ -304,6 +326,7 @@ def dettagli(causa: dict) -> list[str]:
     righe = [f"  da dove viene l'errore (sul modo {causa.get('modo')}, solo misura):"]
     if causa.get("non_serve"):
         return [*righe, "    errore basso: non serve cercare"]
+    righe.extend(_righe_dei_due_pezzi(causa.get("due_pezzi")))
     righe.extend(_righe_di_chi(causa.get("di_chi")))
     righe.extend(f"    {modo}, {quali}: {_numeri(conto)}"
                  for quali, modi in (causa.get("senza") or {}).items()

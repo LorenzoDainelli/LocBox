@@ -488,6 +488,16 @@ kbd { font: 500 11px/1 var(--mono); padding: 3px 5px; border-radius: 5px; border
 .tasto-linea.quieto:hover { color: var(--ink); }
 .tasto-linea[hidden] { display: none; }
 .tasto-linea::-webkit-details-marker { display: none; }
+.tasto-tecnici { position: relative; flex: none; padding: 0; overflow: hidden; transition: width var(--ampia) var(--uscita), color var(--scelta) var(--uscita), border-color var(--scelta) var(--uscita), background var(--gesto) var(--uscita); }
+.tasto-tecnici > span { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 16px; transition: transform var(--ampia) var(--uscita), opacity var(--scelta) var(--uscita), filter var(--scelta) var(--uscita); }
+.tecnici-dopo { position: absolute; inset: 0; transform: translateY(90%); opacity: 0; filter: blur(5px); }
+.tasto-tecnici.copiati { color: var(--bene); border-color: var(--bene); }
+.tasto-tecnici.copiati .tecnici-prima { transform: translateY(-90%); opacity: 0; filter: blur(5px); }
+.tasto-tecnici.copiati .tecnici-dopo { transform: none; opacity: 1; filter: none; }
+.tecnici-riserva { flex-basis: 100%; }
+.tecnici-testo { white-space: pre-wrap; max-height: 320px; overflow: auto; margin: 8px 0 0; font-size: var(--testo-minore); }
+.testa-tecnici { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.testa-tecnici > div:first-child { flex: 1 1 420px; min-width: 0; }
 .tasto-forte { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px 0 17px; border: 0; border-radius: 12px; background: var(--accento); color: var(--su-accento); font-size: 15px; font-weight: 650; line-height: 1; white-space: nowrap; cursor: pointer; transition: transform var(--gesto) var(--uscita), box-shadow var(--scelta) var(--uscita); }
 .tasto-forte:hover { transform: translateY(-1px); box-shadow: 0 0 0 4px var(--alone); }
 .tasto-forte:active { transform: scale(.97); }

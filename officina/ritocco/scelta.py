@@ -205,7 +205,7 @@ class Sceglitore:
     def segui(self, chiave: str, percorso: Path, scelte: dict, tratti: list,
               sulla_scheda: bool, al_fotogramma, al_passo=None, fermati=None,
               salvati=None, opzioni: dict | None = None) -> dict:
-        from officina.ritocco import segui
+        from officina.ritocco import due_pezzi, segui
 
         pronto = self.prepara(chiave, percorso, al_passo, fermati, salvati)
         piene = piene_per_misura(scelte, pronto.larghezza, pronto.altezza)
@@ -214,6 +214,9 @@ class Sceglitore:
         if self._chi_segue is None:
             self._chi_segue = segui.Seguitore(self.cartella)
         self._chi_segue.accendi(sulla_scheda)
+        if (opzioni or {}).get(due_pezzi.DUE_PEZZI):
+            opzioni = {**opzioni, due_pezzi.DUE_PEZZI: piene_per_misura(
+                opzioni[due_pezzi.DUE_PEZZI], pronto.larghezza, pronto.altezza)}
         fatti = self._chi_segue.segui(pronto, piene, list(tratti), al_fotogramma,
                                       fermati or segui._mai, chiave, opzioni)
         return {"fatti": fatti, "dove": self._chi_segue.dove(), "quanti": pronto.quanti,
@@ -315,8 +318,26 @@ class Sceglitore:
         guardata, larga, alta = self._guardata(chiave, percorso, fotogramma)
         return self._rispondi(guardata, larga, alta, punti, riquadro)
 
-    def _rispondi(self, guardata, larga: int, alta: int, punti: list[Punto],
-                  riquadro: Riquadro | None) -> Scelta:
+    def intera(self, chiave: str, percorso: Path, sagoma: bytes, sulla_scheda: bool,
+               fotogramma: int | None = None) -> bytes:
+        from officina.ritocco import due_pezzi
+
+        self.accendi(sulla_scheda)
+        guardata, larga, alta = self._guardata(chiave, percorso, fotogramma)
+        piena = piene_per_misura({0: sagoma}, larga, alta)[0]
+        if piena is None:
+            return b""
+        candidati = []
+        for x, y in due_pezzi.punti_dentro(piena):
+            uscita, voti = self._chiedi_a_sam(guardata, larga, alta, [Punto(x, y, True)], None)
+            candidati += [(self._piena(uscita, quale, larga, alta), float(voti[quale]))
+                          for quale in range(len(voti))]
+        trovata = due_pezzi.l_intero(piena, candidati)
+        return (b"" if trovata is None
+                else maschere.comprimi(trovata, (0, 0), larga, alta))
+
+    def _chiedi_a_sam(self, guardata, larga: int, alta: int, punti: list[Punto],
+                      riquadro: Riquadro | None) -> tuple:
         import torch
 
         coordinate, etichette, scatola = in_pixel(punti, riquadro, larga, alta)
@@ -337,11 +358,20 @@ class Sceglitore:
         with torch.inference_mode():
             uscita = self._modello(image_embeddings=guardata,
                                    multimask_output=tre_contorni(punti, riquadro), **ingresso)
-        voti = uscita.iou_scores[0, 0].float()
-        migliore = int(torch.argmax(voti))
-        bassa = uscita.pred_masks[:, :, migliore:migliore + 1].float()
+        return uscita, uscita.iou_scores[0, 0].float()
+
+    def _piena(self, uscita, quale: int, larga: int, alta: int):
+        bassa = uscita.pred_masks[:, :, quale:quale + 1].float()
         piena = self._preparatore.post_process_masks(
             [bassa[0]], [[alta, larga]], mask_threshold=SOGLIA, binarize=True)[0]
-        maschera = piena[0, 0].cpu().numpy()
+        return piena[0, 0].cpu().numpy()
+
+    def _rispondi(self, guardata, larga: int, alta: int, punti: list[Punto],
+                  riquadro: Riquadro | None) -> Scelta:
+        import torch
+
+        uscita, voti = self._chiedi_a_sam(guardata, larga, alta, punti, riquadro)
+        migliore = int(torch.argmax(voti))
+        maschera = self._piena(uscita, migliore, larga, alta)
         return Scelta(maschere.comprimi(maschera, (0, 0), larga, alta),
                       float(voti[migliore]), larga, alta, self._dove())

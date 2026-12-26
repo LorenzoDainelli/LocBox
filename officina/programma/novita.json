@@ -1,7 +1,26 @@
 [
   {
-    "numero": 40,
+    "numero": 41,
     "versione": null,
+    "data": "26 dicembre",
+    "titolo": "Prova sul video: due pezzi insieme",
+    "semplice": [
+      [
+        "scintilla",
+        "Quando sagomi solo una parte di un oggetto, la prova sul video insegna all'IA anche il resto, che trova da sola, e misura se così smette di allargarsi. Le tue sagome non cambiano."
+      ],
+      [
+        "copia",
+        "Nella prova sul video il tasto «Dettagli tecnici» adesso è in alto a destra, accanto al titolo."
+      ]
+    ],
+    "tecnico": [
+      "Tre modi nuovi nella prova sul video: due_foto, due_uscita, due_tutto. Il seguito normale non cambia."
+    ]
+  },
+  {
+    "numero": 40,
+    "versione": "2.0.0-beta.339",
     "data": "26 dicembre",
     "titolo": "La prova video cerca chi sbaglia",
     "semplice": [

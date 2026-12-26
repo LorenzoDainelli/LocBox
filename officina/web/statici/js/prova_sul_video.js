@@ -1,6 +1,6 @@
 import { durata, quando, scriviAvanzamento } from "/statici/js/avanzamento.js";
 import { chiedi, manda } from "/statici/js/comune.js";
-import { copiaNegliAppunti, seleziona } from "/statici/js/appunti.js";
+import { tastoTecnici } from "/statici/js/tasto_tecnici.js";
 
 const BASE = "/api/prova-sul-video";
 const OGNI_LAVORANDO = 3000;
@@ -28,7 +28,6 @@ const MOTIVI_MISURE = {
 const GRUPPI = [["totale", "In tutto"], ["difficili", "Sui difficili"], ["vicine", "Vicine"], ["lontane", "Lontane"]];
 
 let stato = null;
-let firmaDettagli = "";
 let prossimo = null;
 let firmaRighe = "";
 const scelti = new Set();
@@ -288,12 +287,6 @@ function scriviRisultati() {
     }
 }
 
-async function prendiIDettagli() {
-    const esito = await chiedi(`${BASE}/dettagli`);
-    $("pv-dettagli").textContent = esito.testo;
-    return esito.testo;
-}
-
 function disegna(nuovo) {
     stato = nuovo;
     scriviGenerale();
@@ -301,11 +294,6 @@ function disegna(nuovo) {
     scriviScelti();
     scriviLavoro();
     scriviRisultati();
-    const firma = JSON.stringify([stato.voci, stato.sta_lavorando, stato.guasto, stato.lontane, stato.impara]);
-    if (firma !== firmaDettagli) {
-        firmaDettagli = firma;
-        prendiIDettagli().catch(() => {});
-    }
     clearTimeout(prossimo);
     prossimo = setTimeout(guarda, stato.sta_lavorando ? OGNI_LAVORANDO : OGNI_FERMA);
 }
@@ -365,24 +353,11 @@ function scegliTutti() {
     scriviScelti();
 }
 
-async function copia() {
-    const tasto = $("pv-copia-tasto");
-    const testo = $("pv-dettagli");
-    try { await prendiIDettagli(); } catch (errore) { dico(errore.message); return; }
-    if (await copiaNegliAppunti(testo.textContent)) {
-        tasto.textContent = "Copiato";
-    } else {
-        seleziona(testo);
-        tasto.textContent = "Selezionato: premi Ctrl+C";
-    }
-    setTimeout(() => { tasto.textContent = "Copia i dettagli tecnici"; }, 2500);
-}
-
 $("pv-ferma").addEventListener("click", () => premi("ferma", {}));
 $("pv-riprendi").addEventListener("click", riprendi);
 $("pv-svuota").addEventListener("click", () => premi("svuota", {}));
 $("pv-in-coda").addEventListener("click", mettiInCoda);
 $("pv-tutti").addEventListener("change", scegliTutti);
-$("pv-copia-tasto").addEventListener("click", copia);
+tastoTecnici($("pv-copia-tasto"), () => chiedi(`${BASE}/dettagli`).then((esito) => esito.testo));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) guarda(); });
 guarda();
