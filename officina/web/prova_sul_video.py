@@ -13,6 +13,7 @@ from officina.errori import ErroreOfficina
 from officina.web import (
     causa_dell_errore,
     cede_il_passo,
+    due_sensi,
     esiti_tenuti,
     giudice_sagome,
     taglio_del_resto,
@@ -20,7 +21,7 @@ from officina.web import (
 )
 
 COSA = "la prova sul video"
-VERSIONE = "14"
+VERSIONE = "15"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -1324,6 +1325,8 @@ class ProvaSulVideo:
         rifatte = self._con_due_pezzi(video, file_id, chiave, risposte, tenute, letti, tue,
                                       opz, causa, di_base, base)
         salva_l_esito(self.archivio, file_id, chiave, fatto)
+        self._nei_due_sensi(video, file_id, chiave, risposte, tenute, letti, tue, opz, causa)
+        salva_l_esito(self.archivio, file_id, chiave, fatto)
         voti = self._chi_ha_ragione(video, file_id, chiave, risposte, tenute, letti, tue, opz,
                                     causa, rifatte)
         self._senza_le_smentite(causa, voti, letti, dei_modi)
@@ -1353,6 +1356,90 @@ class ProvaSulVideo:
             modo: conto for modo, esiti in dei_modi.items()
             if (conto := cerca.media(esiti, restano))}
 
+    def _i_gruppi(self, risposte: dict, tenute: dict, letti: list[int],
+                  tue: set[int]) -> dict[str, list[int]]:
+        cerca = causa_dell_errore
+        strette = cerca.le_strette(tue, risposte)
+        return {"tutti": letti, "sulle tue": [f for f in letti if f in tue],
+                "sulle sam": [f for f in letti if f not in tue],
+                "difficili": [f for f in letti if f in self.difficili],
+                "senza le tue strette": [f for f in letti if f not in strette],
+                **{f"vicino alla sagoma {t}": [f for f in letti
+                                              if cerca.piu_vicina(f, tenute) == t]
+                   for t, dati in tenute.items() if dati}}
+
+    def _nei_due_sensi(self, video: tuple, file_id: int, chiave: int, risposte: dict,
+                       tenute: dict, letti: list[int], tue: set[int], opz: dict,
+                       causa: dict) -> None:
+        from officina.ritocco import due_pezzi
+
+        if not due_sensi.coppie(tenute):
+            return
+        versi = due_sensi.tratti(tenute, letti)
+        segno = esiti_tenuti.firma(risposte, sorted(tenute), letti, [*versi[0], *versi[1]], {
+            **opz, due_sensi.DUE_SENSI: [due_sensi.VERSIONE, due_pezzi.VERSIONE,
+                                         taglio_del_resto.VERSIONE]})
+        pronto = esiti_tenuti.prendi_i_dati(self.archivio, file_id, chiave, due_sensi.DUE_SENSI,
+                                            segno)
+        if pronto is None:
+            pronto = self._misura_i_due_sensi(video, risposte, tenute, letti, versi, opz,
+                                              self._i_gruppi(risposte, tenute, letti, tue))
+            esiti_tenuti.tieni_i_dati(self.archivio, file_id, chiave, due_sensi.DUE_SENSI, segno,
+                                      pronto)
+        causa[due_sensi.DUE_SENSI] = pronto
+
+    def _misura_i_due_sensi(self, video: tuple, risposte: dict, tenute: dict, letti: list[int],
+                            versi: tuple[list, list], opz: dict,
+                            gruppi_: dict[str, list[int]]) -> dict:
+        cerca = causa_dell_errore
+
+        def nei_due(cosa: str, quali: tuple[list, list], opzioni: dict) -> list[dict]:
+            return [self._passaggio(video, f"{cosa}, {verso}", tenute, tratti_, opzioni)
+                    if tratti_ else {}
+                    for verso, tratti_ in zip((cerca.AVANTI_, cerca.INDIETRO_), quali,
+                                              strict=True)]
+
+        arrivi = nei_due("controprova", due_sensi.controprove(tenute), {})
+        fiducia = due_sensi.quanto_ci_si_fida(tenute, *arrivi, esito)
+        intere = nei_due("due sensi", versi, opz)
+        prima = min(f for f, dati in tenute.items() if dati)
+        uscite = {**arrivi[0], prima: arrivi[1].get(prima)}
+        tagliate = self._tagliate_nei_due_sensi(video, tenute, letti, versi, opz, intere, uscite,
+                                                nei_due)
+        modi = {}
+        for come, sensi in ((due_sensi.SENZA, intere), (due_sensi.CON, tagliate)):
+            for modo in due_sensi.MODI if sensi else ():
+                unite = due_sensi.unisci(modo, *sensi, letti, fiducia, self._controlla)
+                conti = self._conti_dei(gruppi_, {
+                    f: esito(risposte[f], unite.get(f)) for f in letti})
+                if conti.get("tutti"):
+                    modi[f"{modo}, {come}"] = conti
+        return {"fiducia": [[*fra, *(round(v, 4) for v in voti)]
+                            for fra, voti in sorted(fiducia.items())], "modi": modi}
+
+    def _tagliate_nei_due_sensi(self, video: tuple, tenute: dict, letti: list[int],
+                                versi: tuple[list, list], opz: dict, intere: list[dict],
+                                uscite: dict, nei_due) -> list[dict] | None:
+        from officina.ritocco import due_pezzi
+
+        cerca, taglia = causa_dell_errore, taglio_del_resto
+        larghe = {cerca.DUE_USCITA: uscite}
+        per_modo = []
+        for nome in cerca.TAGLI:
+            resti, misure_ = self._i_resti(video, tenute, nome, larghe)
+            serve = taglia.dove_serve(misure_)
+            quali = tuple([t for t in verso if t.da in serve] for verso in versi)
+            due = (nei_due(nome, quali, {**opz, due_pezzi.DUE_PEZZI: resti})
+                   if any(quali) else [{}, {}])
+            per_modo.append([{f: taglia.taglia(base.get(f), altra.get(f)) for f in base}
+                             for base, altra in zip(intere, due, strict=True)]
+                            if serve else None)
+        if not any(per_modo):
+            return None
+        uno, altro = (sensi or intere for sensi in per_modo)
+        return [{f: taglia.metti_insieme(taglia.A_META, una.get(f), due.get(f)) for f in una}
+                for una, due in zip(uno, altro, strict=True)]
+
     def _con_due_pezzi(self, video: tuple, file_id: int, chiave: int, risposte: dict,
                        tenute: dict, letti: list[int], tue: set[int], opz: dict, causa: dict,
                        di_base: dict[int, dict], base: str) -> dict[int, bytes] | None:
@@ -1360,14 +1447,7 @@ class ProvaSulVideo:
 
         cerca = causa_dell_errore
         tratti = tratti_per(tenute, letti, int(video[3]["quanti"]))
-        strette = cerca.le_strette(tue, risposte)
-        gruppi_ = {"tutti": letti, "sulle tue": [f for f in letti if f in tue],
-                   "sulle sam": [f for f in letti if f not in tue],
-                   "difficili": [f for f in letti if f in self.difficili],
-                   "senza le tue strette": [f for f in letti if f not in strette],
-                   **{f"vicino alla sagoma {t}": [f for f in letti
-                                                 if cerca.piu_vicina(f, tenute) == t]
-                      for t, dati in tenute.items() if dati}}
+        gruppi_ = self._i_gruppi(risposte, tenute, letti, tue)
         causa["due_pezzi"] = {base: {"resti": [], "conti": self._conti_dei(gruppi_, di_base)}}
         larghe: dict[str, dict[int, bytes]] = {}
         segno_del_taglio = esiti_tenuti.firma(

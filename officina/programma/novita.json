@@ -1,7 +1,24 @@
 [
   {
-    "numero": 44,
+    "numero": 45,
     "versione": null,
+    "data": "27 dicembre",
+    "titolo": "La prova sul video guarda da tutti e due i lati",
+    "semplice": [
+      [
+        "scintilla",
+        "La Prova sul video segue l'oggetto partendo da tutte e due le sagome vicine, avanti e indietro, e misura di quale fidarsi. Per ora è solo un test: le Sagome non cambiano."
+      ]
+    ],
+    "tecnico": [
+      "Passaggi nuovi: controprova sulle sagome tenute, avanti e indietro interi, con e senza il taglio del resto.",
+      "Quattro modi di unire i due sensi: dalla più vicina, per distanza, per controprova, scelta secca.",
+      "I risultati finiscono nei dettagli tecnici, alla voce «dai due sensi»."
+    ]
+  },
+  {
+    "numero": 44,
+    "versione": "2.0.0-beta.343",
     "data": "27 dicembre",
     "titolo": "L'albero si racconta senza nomi",
     "semplice": [

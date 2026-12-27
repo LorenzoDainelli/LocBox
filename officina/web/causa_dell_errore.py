@@ -5,6 +5,7 @@ from bisect import bisect_left
 from itertools import pairwise
 
 from officina.ritocco import segui
+from officina.web import due_sensi
 
 DOPPIE = "doppie"
 QUADRUPLE = "quadruple"
@@ -20,9 +21,13 @@ DUE_USCITA = "due_uscita"
 DUE_TUTTO = "due_tutto"
 DUE_LARGO = "due_largo"
 DI_NUOVO = "di_nuovo"
-I_DUE_PEZZI = (DUE_USCITA, DUE_LARGO)
+I_DUE_PEZZI = TAGLI = (DUE_USCITA, DUE_LARGO)
+AVANTI_, INDIETRO_ = "avanti", "indietro"
+NEI_DUE_SENSI = tuple(f"{cosa}, {verso}" for cosa in ("controprova", "due sensi", *TAGLI)
+                      for verso in (AVANTI_, INDIETRO_))
 PASSAGGI = (DOPPIE, USCITE, GIUDICE, ANDATA, RITORNO, SCELTE, QUADRUPLE)
-TUTTI = (*PASSAGGI[:2], DUE_FOTO, *I_DUE_PEZZI, DUE_TUTTO, DI_NUOVO, *PASSAGGI[2:], DA_SAM)
+TUTTI = (*PASSAGGI[:2], DUE_FOTO, *I_DUE_PEZZI, DUE_TUTTO, DI_NUOVO, *NEI_DUE_SENSI,
+         *PASSAGGI[2:], DA_SAM)
 CHI_AGGIUNGE = (DOPPIE, SCELTE, QUADRUPLE)
 ERRORE_BASSO = 0.05
 VICINANZA = segui.DISTANZA_GUIDE
@@ -347,6 +352,7 @@ def dettagli(causa: dict) -> list[str]:
         return [*righe, "    errore basso: non serve cercare"]
     righe.extend(_righe_dei_due_pezzi(causa.get("due_pezzi")))
     righe.extend(_righe_del_taglio(causa.get("taglio")))
+    righe.extend(due_sensi.righe(causa.get(due_sensi.DUE_SENSI), _numeri))
     righe.extend(_righe_di_chi(causa.get("di_chi")))
     righe.extend(f"    {modo}, {quali}: {_numeri(conto)}"
                  for quali, modi in (causa.get("senza") or {}).items()
