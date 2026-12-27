@@ -20,7 +20,7 @@ from officina.web import (
 )
 
 COSA = "la prova sul video"
-VERSIONE = "13"
+VERSIONE = "14"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -44,7 +44,7 @@ CON_IL_MANCA = (PRUDENTE, DENTRO)
 PRUDENZE = (0.0, 2.0, 4.0)
 PRUDENZA_DENTRO = 2.0
 GUIDA_CONTRO_OGGI = ("5", "6", "7", "8", "9", "10", "11",
-                     "12", VERSIONE)
+                     "12", "13", VERSIONE)
 MISURE = {DUE_LATI: (VECCHIA, AVANTI), FUTURO: (FUTURO, VECCHIA),
           LONTANE_FUTURO: (LONTANE_FUTURO, VECCHIA),
           "insieme_e_lontane": (LONTANE_FUTURO, LONTANE),
@@ -749,6 +749,7 @@ class ProvaSulVideo:
         self._guasti: dict[tuple[int, int], str] = {}
         self._misure: dict[tuple[int, int], tuple[int, int]] = {}
         self.saltati = 0
+        self.difficili: set[int] = set()
         self._durate: dict[str, tuple[float, int]] = {}
         self._conto: tempi_della_prova.Conto | None = None
 
@@ -1265,6 +1266,8 @@ class ProvaSulVideo:
         registro.evento("sagome.prova_sul_video", nascoste=len(nascoste),
                         lontane=bool(accesi.get(LONTANE)), impara=bool(accesi.get(IMPARA)))
         base = LONTANE_FUTURO if LONTANE_FUTURO in finiti else FUTURO
+        self.difficili = {f for f in letti if any(
+            quadri[posti[f]].come.get(k) for k in ("buia", "mossa", "piccola"))}
         self._cerca_la_causa(video, file_id, chiave, risposte, tenute, letti,
                              {f: finiti[base][0][posti[f]] for f in letti}, base, modi[base],
                              fatto, {modo: {f: dati[0][posti[f]] for f in letti}
@@ -1357,8 +1360,11 @@ class ProvaSulVideo:
 
         cerca = causa_dell_errore
         tratti = tratti_per(tenute, letti, int(video[3]["quanti"]))
+        strette = cerca.le_strette(tue, risposte)
         gruppi_ = {"tutti": letti, "sulle tue": [f for f in letti if f in tue],
                    "sulle sam": [f for f in letti if f not in tue],
+                   "difficili": [f for f in letti if f in self.difficili],
+                   "senza le tue strette": [f for f in letti if f not in strette],
                    **{f"vicino alla sagoma {t}": [f for f in letti
                                                  if cerca.piu_vicina(f, tenute) == t]
                       for t, dati in tenute.items() if dati}}
@@ -1418,6 +1424,21 @@ class ProvaSulVideo:
         cerca = causa_dell_errore
         self.lavoro.di("provo a togliere solo il pezzo in più")
         modi, migliore, sue = {}, None, {}
+
+        def guarda(chi: str, unite: dict[int, bytes], dove: bool) -> None:
+            nonlocal migliore, sue
+            esiti = {}
+            for f in letti:
+                self._controlla()
+                esiti[f] = esito(risposte[f], unite.get(f))
+            modi[chi] = {"conti": self._conti_dei(gruppi_, esiti),
+                         **(self._dove_sbaglia(risposte, unite, letti) if dove
+                            else {"troppo": {}, "manca": {}})}
+            voto = (modi[chi]["conti"].get("tutti") or {}).get("iou", 0.0)
+            if migliore is None or voto > migliore[1]:
+                migliore, sue = (chi, voto), unite
+
+        interi = []
         for nome, due in viste.items():
             serve = taglio_del_resto.dove_serve(resti[nome])
             tagliate: dict[int, bytes] = {}
@@ -1425,17 +1446,15 @@ class ProvaSulVideo:
                 unite = due if come is None else taglio_del_resto.unisci(
                     come, base, due, letti, lambda f: cerca.piu_vicina(f, tenute), serve,
                     self._controlla, tagliate)
-                chi = nome if come is None else f"{nome}, {come}"
-                esiti = {}
-                for f in letti:
-                    self._controlla()
-                    esiti[f] = esito(risposte[f], unite.get(f))
-                modi[chi] = {"conti": self._conti_dei(gruppi_, esiti),
-                             **(self._dove_sbaglia(risposte, unite, letti) if come is None
-                                else {"troppo": {}, "manca": {}})}
-                voto = (modi[chi]["conti"].get("tutti") or {}).get("iou", 0.0)
-                if migliore is None or voto > migliore[1]:
-                    migliore, sue = (chi, voto), unite
+                guarda(nome if come is None else f"{nome}, {come}", unite, come is None)
+                if come == taglio_del_resto.TUTTI_E_DUE:
+                    interi.append(unite)
+        for come in taglio_del_resto.INSIEME if len(interi) == len(cerca.I_DUE_PEZZI) == 2 else ():
+            unite = {}
+            for f in letti:
+                self._controlla()
+                unite[f] = taglio_del_resto.metti_insieme(come, *(u.get(f) for u in interi))
+            guarda(f"i due tagli, {come}", unite, False)
         giudice = {}
         if migliore is not None:
             modi[migliore[0]].update(self._dove_sbaglia(risposte, sue, letti))

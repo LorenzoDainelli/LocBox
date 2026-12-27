@@ -56,3 +56,25 @@ def test_si_taglia_solo_vicino_alle_sagome_dove_il_resto_conta():
         assert (_aperta(fuori[1]) & ~mano).sum() < 0.02 * (intero & ~mano).sum()
     ovunque = taglio.unisci(taglio.GROSSO, base, due, [1, 9], lambda _: 10, serve)
     assert all(_aperta(dati)[:60].sum() < 20 for dati in ovunque.values())
+
+
+def test_il_confine_di_mezzo_sta_a_meta_fra_i_due_tagli():
+    corta, lunga = numpy.zeros((60, 40), bool), numpy.zeros((60, 40), bool)
+    corta[30:50, 10:30] = lunga[10:50, 10:30] = True
+    mezzo = taglio.confine_di_mezzo(corta, lunga)
+    assert (mezzo & corta).sum() == corta.sum() and not (mezzo & ~lunga).any()
+    assert 19 <= int(numpy.flatnonzero(mezzo[:, 20])[0]) <= 21
+    assert (taglio.confine_di_mezzo(lunga, corta) == mezzo).all()
+    assert (taglio.confine_di_mezzo(corta, corta) == corta).all()
+
+
+def test_i_due_tagli_insieme_tolgono_solo_dove_sono_d_accordo():
+    mano, intero = _braccio()
+    una, altra = _chiusa(mano), _chiusa(intero)
+    assert (_aperta(taglio.metti_insieme(taglio.D_ACCORDO, una, altra)) == intero).all()
+    a_meta = _aperta(taglio.metti_insieme(taglio.A_META, una, altra))
+    assert mano.sum() < a_meta.sum() < intero.sum()
+    assert taglio.metti_insieme(taglio.A_META, una, una) is una
+    assert taglio.metti_insieme(taglio.A_META, None, altra) is altra
+    assert taglio.metti_insieme(taglio.D_ACCORDO, una, None) is una
+    assert taglio.metti_insieme(taglio.D_ACCORDO, None, None) is None

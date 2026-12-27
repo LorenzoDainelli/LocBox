@@ -1,7 +1,26 @@
 [
   {
+    "numero": 43,
+    "versione": "2.0.0-beta.342",
+    "data": "27 dicembre",
+    "titolo": "La prova sul video si avvicina alla soluzione",
+    "semplice": [
+      [
+        "scintilla",
+        "La prova sul video prova due modi nuovi di togliere il pezzo in più, che mettono insieme i due tagli già riusciti. Le tue sagome non cambiano."
+      ],
+      [
+        "scintilla",
+        "I fotogrammi difficili e quelli senza le tue sagome troppo strette hanno un conto a parte: così si vede se sbaglia l'IA o la sagoma."
+      ]
+    ],
+    "tecnico": [
+      "Prova sul video 14: tagli a_meta (confine a metà fra i tagli di due_uscita e due_largo) e d_accordo (toglie solo dove tolgono entrambi), senza passaggi nuovi sulla scheda. Conti «difficili» e «senza le tue strette» per ogni taglio."
+    ]
+  },
+  {
     "numero": 42,
-    "versione": null,
+    "versione": "2.0.0-beta.341",
     "data": "27 dicembre",
     "titolo": "Altre protezioni per i tuoi dati",
     "semplice": [

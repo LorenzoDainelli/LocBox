@@ -101,6 +101,8 @@ def test_la_prova_da_a_sam_anche_il_resto_trovato_da_sola(
     assert "due_foto, resto trovato" in testo
     assert "due_largo, resto trovato" in testo and "due_foto, grosso_dove_serve" in testo
     assert fatto["taglio"]["migliore"] in fatto["taglio"]["modi"]
+    for dati in fatto["taglio"]["modi"].values():
+        assert dati["conti"]["senza le tue strette"]["con"] <= dati["conti"]["tutti"]["con"]
     guardate.clear()
     al_clic.chiamate.clear()
     assert _corri(prova, pronto)["causa"] == fatto
@@ -126,3 +128,14 @@ def test_la_memoria_di_sam_torna_come_era_anche_se_si_rompe(tmp_path, monkeypatc
         seguitore.segui(None, {0: mano}, [], None,
                         opzioni={due_pezzi.DUE_PEZZI: {0: intero & ~mano}})
     assert visto == [True] and seguitore._modello.non_overlap_masks_for_mem_enc is False
+
+
+def test_la_prova_mette_insieme_i_due_tagli_e_conta_a_parte(
+        pronto, monkeypatch, ogni_venti):  # noqa: F811
+    prova, _ = _prova(pronto, _bravi(), monkeypatch, causa=True)
+    monkeypatch.setattr(prova, "_uscite", lambda video, tenute: {
+        f: _allarga(dati) for f, dati in tenute.items()})
+    fatto = _corri(prova, pronto)["causa"]
+    modi = fatto["taglio"]["modi"]
+    assert {"i due tagli, a_meta", "i due tagli, d_accordo"} <= set(modi)
+    assert "i due tagli, a_meta: con" in "\n".join(causa.dettagli(fatto))
