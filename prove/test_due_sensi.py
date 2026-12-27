@@ -3,9 +3,9 @@ from __future__ import annotations
 import numpy
 import pytest
 
-from officina.ritocco import maschere
+from officina.ritocco import maschere, visti
 from officina.web import causa_dell_errore as causa
-from officina.web import due_sensi
+from officina.web import due_sensi, prova_sul_video
 from officina.web.prova_sul_video import esito
 from prove.test_causa_dell_errore import (  # noqa: F401
     _bravi,
@@ -172,3 +172,49 @@ def test_ogni_tratto_prende_il_taglio_che_arriva_meglio():
 def test_a_pari_voto_non_si_taglia():
     voti = {(0, 0, 20): dict.fromkeys(due_sensi.varianti(["due_uscita"]), 0.9)}
     assert due_sensi.scegli_le_varianti(voti) == {(0, 0, 20): (due_sensi.INTERA, 1.0)}
+
+
+def test_le_fette_seguono_i_tratti_e_si_uniscono_se_ci_stanno():
+    tenute = {0: b"a", 200: b"b", 400: b"c"}
+    finte = due_sensi.controprove(tenute)
+    versi = due_sensi.tratti(tenute, [f for f in range(450) if f not in tenute])
+    tutti = [t for verso in (*finte, *versi) for t in verso]
+    fette = due_sensi.in_fette(tutti, 0)
+    assert fette == [(0, 200), (200, 400), (400, 449)]
+    assert due_sensi.in_fette(tutti, 260) == [(0, 200), (200, 449)]
+    assert due_sensi.in_fette(tutti, 5000) == [(0, 449)]
+    assert due_sensi.in_fette([], 10) == []
+    for verso in (*finte, *versi):
+        divisi = [t for fetta in fette for t in due_sensi.della_fetta(verso, fetta, fette)]
+        assert sorted(divisi, key=repr) == sorted(verso, key=repr)
+
+
+def test_a_fette_i_risultati_non_cambiano_e_ogni_pezzo_di_video_resta_insieme(
+        pronto, monkeypatch, ogni_venti):  # noqa: F811
+    fatti = {}
+    for quanti in (0, 100_000):
+        prova, _ = _prova(pronto, _bravi(), monkeypatch, causa=True)
+        monkeypatch.setattr(prova_sul_video, "quanti_insieme", lambda _tenute, q=quanti: q)
+        monkeypatch.setattr(prova_sul_video.esiti_tenuti, "prendi_i_dati", lambda *_: None)
+        monkeypatch.setattr(prova, "_uscite", lambda video, tenute: {
+            f: _allarga(dati) for f, dati in tenute.items()})
+        vero, giri, punti = prova._passaggio, [], []
+
+        def passaggio(video, nome, tenute, tratti, opz, vero=vero, giri=giri, prova=prova,
+                      punti=punti):
+            fuori = vero(video, nome, tenute, tratti, opz)
+            if visti.VISTI in opz:
+                giri.append((opz[visti.VISTI]["gruppo"], nome))
+                punti.append(prova._fetta[0])
+            if nome.startswith("controprova"):
+                return {f: _allarga(tenute[f]) for f in {t.inizio for t in tratti}}
+            return fuori
+
+        monkeypatch.setattr(prova, "_passaggio", passaggio)
+        fatti[quanti] = _corri(prova, pronto)["causa"][due_sensi.DUE_SENSI], giri
+        assert prova._fetta is None and punti == sorted(punti)
+    assert fatti[0][0] == fatti[100_000][0]
+    gruppi = [gruppo for gruppo, _ in fatti[0][1]]
+    cambi = [g for n, g in enumerate(gruppi) if not n or g != gruppi[n - 1]]
+    assert len(set(gruppi)) > 1 and len(cambi) == 2 * len(set(gruppi)) - 1
+    assert sorted({n for _, n in fatti[0][1]}) == sorted({n for _, n in fatti[100_000][1]})

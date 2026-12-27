@@ -5,7 +5,7 @@ from bisect import bisect_left
 from itertools import pairwise
 
 from officina.ritocco import segui
-from officina.web import due_sensi
+from officina.web import due_sensi, limite_delle_risposte
 
 DOPPIE = "doppie"
 QUADRUPLE = "quadruple"
@@ -26,9 +26,12 @@ AVANTI_, INDIETRO_ = "avanti", "indietro"
 NEI_DUE_SENSI = tuple(f"{cosa}, {verso}" for cosa in ("controprova", "due sensi", *TAGLI,
                                                         *(f"controprova {t}" for t in TAGLI))
                       for verso in (AVANTI_, INDIETRO_))
+QUATTRO_USCITE = "quadruple, uscite"
+QUATTRO_SENZA = "quadruple, senza taglio"
+CON_LE_QUADRUPLE = (QUATTRO_USCITE, QUATTRO_SENZA, *(f"quadruple, {t}" for t in TAGLI))
 PASSAGGI = (DOPPIE, USCITE, GIUDICE, ANDATA, RITORNO, SCELTE, QUADRUPLE)
 TUTTI = (*PASSAGGI[:2], DUE_FOTO, *I_DUE_PEZZI, DUE_TUTTO, DI_NUOVO, *NEI_DUE_SENSI,
-         *PASSAGGI[2:], DA_SAM)
+         *CON_LE_QUADRUPLE, *PASSAGGI[2:], DA_SAM)
 CHI_AGGIUNGE = (DOPPIE, SCELTE, QUADRUPLE)
 ERRORE_BASSO = 0.05
 VICINANZA = segui.DISTANZA_GUIDE
@@ -354,6 +357,8 @@ def dettagli(causa: dict) -> list[str]:
     righe.extend(_righe_dei_due_pezzi(causa.get("due_pezzi")))
     righe.extend(_righe_del_taglio(causa.get("taglio")))
     righe.extend(due_sensi.righe(causa.get(due_sensi.DUE_SENSI), _numeri))
+    righe.extend(limite_delle_risposte.righe(
+        causa.get("limite"), causa.get(limite_delle_risposte.QUADRUPLE_TAGLIO), _numeri))
     righe.extend(_righe_di_chi(causa.get("di_chi")))
     righe.extend(f"    {modo}, {quali}: {_numeri(conto)}"
                  for quali, modi in (causa.get("senza") or {}).items()

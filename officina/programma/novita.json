@@ -1,7 +1,34 @@
 [
   {
-    "numero": 46,
+    "numero": 47,
     "versione": null,
+    "data": "28 dicembre",
+    "titolo": "La prova sul video è più veloce e prova con più sagome",
+    "semplice": [
+      [
+        "scintilla",
+        "La Prova sul video fa tutti i passaggi su un pezzo di video prima di andare al pezzo dopo, così SAM non riguarda ogni volta le stesse immagini. I risultati sono uguali a prima."
+      ],
+      [
+        "scintilla",
+        "La Prova sul video misura anche quanto migliora il taglio del pezzo in più quando le sagome note sono di più, e quanto cambiano fra loro due sagome vicine. Per ora è solo un test: le Sagome non cambiano."
+      ],
+      [
+        "scintilla",
+        "La pagina Prova sul video è più leggera mentre lavora. E se il computer si spegne di colpo, LocBox ricorda quanta memoria e quanto processore erano in uso: lo trovi con «Copia i tempi» nel Banco prove."
+      ]
+    ],
+    "tecnico": [
+      "I passaggi nei due sensi girano a fette fra una sagoma tenuta e la successiva: le immagini già viste restano in memoria per tutti i passaggi della fetta.",
+      "La seconda parte comincia dall'ultima fetta, che è ancora in memoria.",
+      "Maschere, voti e firme dei risultati salvati non cambiano.",
+      "Versione 17: quadruplo delle sagome tenute con il taglio a metà, solo dove c'è un resto da tagliare; confronto fra risposte vicine allineate sul centro, diviso per chi le ha fatte.",
+      "Prova sul video: la pagina riceve solo i dati che mostra e ridisegna le tabelle solo se cambiano. Misure del computer ogni 15 secondi, senza nomi; i guasti del motore della finestra finiscono nel registro."
+    ]
+  },
+  {
+    "numero": 46,
+    "versione": "2.0.0-beta.345",
     "data": "27 dicembre",
     "titolo": "La prova sul video misura quanto tagliare",
     "semplice": [

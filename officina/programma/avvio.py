@@ -17,6 +17,7 @@ from officina.programma import (
     NOME,
     NOME_DI_PRIMA,
     aggiornamenti,
+    battito,
     carta,
     cronometro,
     finestra_ferma,
@@ -1779,6 +1780,8 @@ class Programma(ColFisso, Finestre, Aggiornarsi):
                 partenza = None
             guardia = finestra_ferma.Guardia(self.tocca_la_finestra)
             guardia.parti()
+            polso = battito.Battito()
+            polso.parti()
             tracce_finestra.pulisci()
             try:
                 self.webview.start(partenza, private_mode=False,
@@ -1792,6 +1795,7 @@ class Programma(ColFisso, Finestre, Aggiornarsi):
                 return 1
             finally:
                 guardia.ferma()
+                polso.ferma()
         finally:
             self.spegni_entro()
             tracce_finestra.pulisci(tentativi=tracce_finestra.TENTATIVI)

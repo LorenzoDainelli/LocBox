@@ -16,12 +16,13 @@ from officina.web import (
     due_sensi,
     esiti_tenuti,
     giudice_sagome,
+    limite_delle_risposte,
     taglio_del_resto,
     tempi_della_prova,
 )
 
 COSA = "la prova sul video"
-VERSIONE = "16"
+VERSIONE = "17"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -752,6 +753,7 @@ class ProvaSulVideo:
         self.saltati = 0
         self.difficili: set[int] = set()
         self._durate: dict[str, tuple[float, int]] = {}
+        self._fetta: tuple[float, float] | None = None
         self._conto: tempi_della_prova.Conto | None = None
 
     @property
@@ -1294,6 +1296,7 @@ class ProvaSulVideo:
         self.lavoro.di("cerco da dove viene l'errore")
         tue = self._le_tue(file_id, chiave)
         causa.update(cerca.senza_scheda(risposte, tenute, di_base, tue, dei_modi))
+        causa["limite"] = limite_delle_risposte.fra_vicine(risposte, tue, self._controlla)
         strette = cerca.le_strette(tue, risposte)
         if strette:
             restano = [f for f in letti if f not in strette]
@@ -1326,6 +1329,9 @@ class ProvaSulVideo:
                                       opz, causa, di_base, base)
         salva_l_esito(self.archivio, file_id, chiave, fatto)
         self._nei_due_sensi(video, file_id, chiave, risposte, tenute, letti, tue, opz, causa)
+        salva_l_esito(self.archivio, file_id, chiave, fatto)
+        self._quadruple_col_taglio(video, file_id, chiave, risposte, tenute, quadruple, letti,
+                                   tue, opz, causa)
         salva_l_esito(self.archivio, file_id, chiave, fatto)
         voti = self._chi_ha_ragione(video, file_id, chiave, risposte, tenute, letti, tue, opz,
                                     causa, rifatte)
@@ -1391,21 +1397,15 @@ class ProvaSulVideo:
     def _misura_i_due_sensi(self, video: tuple, risposte: dict, tenute: dict, letti: list[int],
                             versi: tuple[list, list], opz: dict,
                             gruppi_: dict[str, list[int]]) -> dict:
-        cerca = causa_dell_errore
-
-        def nei_due(cosa: str, quali: tuple[list, list], opzioni: dict) -> list[dict]:
-            return [self._passaggio(video, f"{cosa}, {verso}", tenute, tratti_, opzioni)
-                    if tratti_ else {}
-                    for verso, tratti_ in zip((cerca.AVANTI_, cerca.INDIETRO_), quali,
-                                              strict=True)]
-
-        arrivi = nei_due("controprova", due_sensi.controprove(tenute), {})
+        finte = due_sensi.controprove(tenute)
+        fette = due_sensi.in_fette([t for verso in (*finte, *versi) for t in verso],
+                                   quanti_insieme(len(tenute)))
+        arrivi = self._a_fette(video, tenute, {"controprova": (finte, {})}, fette)["controprova"]
         fiducia = due_sensi.quanto_ci_si_fida(tenute, *arrivi, esito)
-        intere = nei_due("due sensi", versi, opz)
         prima = min(f for f, dati in tenute.items() if dati)
         uscite = {**arrivi[0], prima: arrivi[1].get(prima)}
-        tagliate, misurate = self._tagliate_nei_due_sensi(video, tenute, versi, opz, intere,
-                                                          uscite, arrivi, nei_due)
+        intere, tagliate, misurate = self._tagliate_nei_due_sensi(
+            video, tenute, versi, opz, uscite, arrivi, fette[::-1])
         modi = {}
         for come, sensi, fidati in (
                 (due_sensi.SENZA, intere, fiducia), (due_sensi.CON, tagliate, fiducia),
@@ -1420,37 +1420,62 @@ class ProvaSulVideo:
                             for fra, voti in sorted(fiducia.items())], "modi": modi,
                 "misurati": misurate.get("scelte", [])}
 
+    def _a_fette(self, video: tuple, tenute: dict, lavori: dict[str, tuple],
+                 fette: list[tuple[int, int]]) -> dict[str, list[dict]]:
+        from officina.ritocco import visti
+
+        versi = (causa_dell_errore.AVANTI_, causa_dell_errore.INDIETRO_)
+        fuori: dict[str, list[dict]] = {cosa: [{}, {}] for cosa in lavori}
+        giri = [(fetta, cosa, n, suoi, opz) for fetta in fette
+                for cosa, (quali, opz) in lavori.items() for n in range(2)
+                if (suoi := due_sensi.della_fetta(quali[n], fetta, fette))]
+        ordine = causa_dell_errore.TUTTI
+        posti = [ordine.index(f"{cosa}, {verso}") for cosa in lavori for verso in versi]
+        quota = (max(posti) + 1 - min(posti)) / max(1, len(giri))
+        try:
+            for giro, (fetta, cosa, n, suoi, opz) in enumerate(giri):
+                self._fetta = min(posti) + giro * quota, quota
+                fuori[cosa][n].update(self._passaggio(
+                    video, f"{cosa}, {versi[n]}", tenute, suoi,
+                    {**opz, visti.VISTI: visti.opzione(fetta[0] + 1, tenute)}))
+        finally:
+            self._fetta = None
+        return fuori
+
     def _tagliate_nei_due_sensi(self, video: tuple, tenute: dict,
-                                versi: tuple[list, list], opz: dict, intere: list[dict],
-                                uscite: dict, arrivi: list[dict],
-                                nei_due) -> tuple[list[dict] | None, dict]:
+                                versi: tuple[list, list], opz: dict, uscite: dict,
+                                arrivi: list[dict], fette: list[tuple[int, int]],
+                                ) -> tuple[list[dict], list[dict] | None, dict]:
         from officina.ritocco import due_pezzi
 
         cerca, taglia = causa_dell_errore, taglio_del_resto
         larghe = {cerca.DUE_USCITA: uscite}
-        per_modo, corte, prove = [], {}, {}
+        lavori, servono = {"due sensi": (versi, opz)}, {}
         for nome in cerca.TAGLI:
             resti, misure_ = self._i_resti(video, tenute, nome, larghe)
-            serve = taglia.dove_serve(misure_)
-            quali = tuple([t for t in verso if t.da in serve] for verso in versi)
-            due = (nei_due(nome, quali, {**opz, due_pezzi.DUE_PEZZI: resti})
-                   if any(quali) else [{}, {}])
-            per_modo.append([{f: taglia.taglia(base.get(f), altra.get(f)) for f in base}
-                             for base, altra in zip(intere, due, strict=True)]
-                            if serve else None)
-            corte[nome] = per_modo[-1] or intere
-            finte = tuple([t for t in verso if t.da in serve]
-                          for verso in due_sensi.controprove(tenute))
-            provate = (nei_due(f"controprova {nome}", finte, {due_pezzi.DUE_PEZZI: resti})
-                       if any(finte) else [{}, {}])
-            prove[nome] = [{f: taglia.taglia(base.get(f), altra.get(f)) for f in base}
-                           for base, altra in zip(arrivi, provate, strict=True)]
+            serve = servono[nome] = taglia.dove_serve(misure_)
+            quali, finte = (tuple([t for t in verso if t.da in serve] for verso in due)
+                            for due in (versi, due_sensi.controprove(tenute)))
+            lavori[nome] = quali, {**opz, due_pezzi.DUE_PEZZI: resti}
+            lavori[f"controprova {nome}"] = finte, {due_pezzi.DUE_PEZZI: resti}
+        fatti = self._a_fette(video, tenute, lavori, fette)
+        intere = fatti["due sensi"]
+
+        def tagliati(basi: list[dict], nome: str) -> list[dict]:
+            return [{f: taglia.taglia(base.get(f), altra.get(f)) for f in base}
+                    for base, altra in zip(basi, fatti[nome], strict=True)]
+
+        per_modo = [tagliati(intere, nome) if servono[nome] else None for nome in cerca.TAGLI]
         if not any(per_modo):
-            return None, {}
-        uno, altro = (sensi or intere for sensi in per_modo)
-        return [{f: taglia.metti_insieme(taglia.A_META, una.get(f), due.get(f)) for f in una}
-                for una, due in zip(uno, altro, strict=True)], self._col_taglio_misurato(
-                    tenute, versi, intere, corte, arrivi, prove)
+            return intere, None, {}
+        corte = {nome: sensi or intere
+                 for nome, sensi in zip(cerca.TAGLI, per_modo, strict=True)}
+        prove = {nome: tagliati(arrivi, f"controprova {nome}") for nome in cerca.TAGLI}
+        uno, altro = corte.values()
+        return intere, [
+            {f: taglia.metti_insieme(taglia.A_META, una.get(f), due.get(f)) for f in una}
+            for una, due in zip(uno, altro, strict=True)], self._col_taglio_misurato(
+                tenute, versi, intere, corte, arrivi, prove)
 
     def _col_taglio_misurato(self, tenute: dict, versi: tuple[list, list], intere: list[dict],
                              corte: dict[str, list[dict]], arrivi: list[dict],
@@ -1480,6 +1505,44 @@ class ProvaSulVideo:
         return {"sensi": sensi, "fiducia": fidati, "scelte": [
             [da, f, *scelte[n, da, f], round(suoi[due_sensi.INTERA, 1.0], 4),
              round(suoi[scelte[n, da, f]], 4)] for (n, da, f), suoi in sorted(voti.items())]}
+
+    def _quadruple_col_taglio(self, video: tuple, file_id: int, chiave: int, risposte: dict,
+                              tenute: dict, in_piu: list[int], letti: list[int], tue: set[int],
+                              opz: dict, causa: dict) -> None:
+        from officina.ritocco import due_pezzi
+
+        if not (causa.get("taglio") or {}).get("modi"):
+            return
+        cerca, nome_ = causa_dell_errore, limite_delle_risposte.QUADRUPLE_TAGLIO
+        sue = {**tenute, **{f: risposte[f] for f in in_piu}}
+        restano = [f for f in letti if f not in sue]
+        tratti = tratti_per(sue, restano, int(video[3]["quanti"]))
+        segno = esiti_tenuti.firma(risposte, sorted(sue), restano, tratti, {
+            **opz, nome_: [limite_delle_risposte.VERSIONE, due_pezzi.VERSIONE,
+                           taglio_del_resto.VERSIONE]})
+        pronto = esiti_tenuti.prendi_i_dati(self.archivio, file_id, chiave, nome_, segno)
+        if pronto is None:
+            larghe = {cerca.DUE_USCITA: self._passaggio(
+                video, cerca.QUATTRO_USCITE, sue, cerca.per_le_uscite(sue), {})}
+            intere = self._passaggio(video, cerca.QUATTRO_SENZA, sue, tratti, opz)
+            corte, quanti = [], {}
+            for nome in cerca.TAGLI:
+                resti, _ = self._i_resti(video, sue, nome, larghe)
+                quanti[nome] = len(resti)
+                altre = self._passaggio(video, f"quadruple, {nome}", sue, tratti, {
+                    **opz, due_pezzi.DUE_PEZZI: resti}) if resti else intere
+                corte.append({f: taglio_del_resto.taglia(intere.get(f), altre.get(f))
+                              for f in restano})
+            unite = {f: taglio_del_resto.metti_insieme(
+                taglio_del_resto.A_META, *(una[f] for una in corte)) for f in restano}
+            gruppi_ = self._i_gruppi(risposte, tenute, restano, tue)
+            pronto = {"tenute": len(sue), "resti": " e ".join(map(str, quanti.values())),
+                      "modi": {come: self._conti_dei(gruppi_, {
+                          f: esito(risposte[f], trovate.get(f)) for f in restano})
+                          for come, trovate in ((due_sensi.SENZA, intere),
+                                                (due_sensi.CON, unite))}}
+            esiti_tenuti.tieni_i_dati(self.archivio, file_id, chiave, nome_, segno, pronto)
+        causa[nome_] = pronto
 
     def _con_due_pezzi(self, video: tuple, file_id: int, chiave: int, risposte: dict,
                        tenute: dict, letti: list[int], tue: set[int], opz: dict, causa: dict,
@@ -1727,11 +1790,12 @@ class ProvaSulVideo:
 
         cartella, percorso, chiave_video, _ = video
         ordine = causa_dell_errore.TUTTI
-        posto, lungo = ordine.index(nome), max(1, tempi_della_prova.lungo(tratti))
+        posto, quota = self._fetta or (ordine.index(nome), 1.0)
+        lungo = max(1, tempi_della_prova.lungo(tratti))
         self._controlla()
         self._precedenza().prendi()
-        self.lavoro.numeri.update(dove=f"da dove viene l'errore, {posto + 1} di {len(ordine)}",
-                                  prova_n=posto + 1, prova_di=len(ordine), prova_cosa="modo")
+        self.lavoro.numeri.update(dove=f"da dove viene l'errore, {int(posto) + 1} di {len(ordine)}",
+                                  prova_n=int(posto) + 1, prova_di=len(ordine), prova_cosa="modo")
         partita = self.lavoro.avanzamento.tempo()
         arrivati: set[tuple[int, int]] = set()
         fuori: dict[int, bytes] = {}
@@ -1739,13 +1803,14 @@ class ProvaSulVideo:
         def al_passo(voci: list) -> None:
             arrivati.update((int(voce[1]), int(voce[0])) for voce in voci)
             parte = min(1.0, len(arrivati) / lungo)
-            self.lavoro.a_che_punto_a_pezzi(round(1000 * (posto + parte)), 1000 * len(ordine))
+            self.lavoro.a_che_punto_a_pezzi(round(1000 * (posto + quota * parte)),
+                                            1000 * len(ordine))
 
         def finita(_da: int, trovate: dict, _alle_soglie: dict) -> None:
             fuori.update(trovate)
 
         self._segui(cartella, chiave_video, percorso, tenute, tratti,
-                    {**opz, visti.VISTI: visti.opzione(0, tenute), segui.DA_CAPO: True},
+                    {visti.VISTI: visti.opzione(0, tenute), **opz, segui.DA_CAPO: True},
                     al_passo, finita)
         self._segna_la_durata(f"modo {nome}", partita, lungo)
         return fuori

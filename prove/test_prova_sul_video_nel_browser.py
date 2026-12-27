@@ -136,3 +136,28 @@ def test_i_dettagli_tecnici_si_copiano_dall_alto(pronto, cliente, navigatore):  
     assert letti["tasto"]["x"] > letti["titolo"]["x"] + 300
     assert "prova sul video" in letti["copiato"]
     assert not letti["riserva"] and letti["quanti"] == 0
+
+
+def test_se_non_cambia_niente_le_tabelle_non_si_rifanno(
+        pronto, cliente, navigatore, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(prova_sul_video, "ogni_quanti", lambda: 20)
+    prova, _ = _prova(pronto, _bravi(), monkeypatch, causa=True)
+    prova._corri(pronto["file_id"], pronto["chiave"], pronto["video"])
+    monkeypatch.setattr(prova_sul_video, "la_prova", lambda archivio: prova)
+    letti = {}
+
+    def leggi(pagina):
+        pagina.wait_for_function("document.querySelectorAll('#pv-tabelle table').length > 0")
+        pagina.evaluate("""() => { window.prima = document.querySelector('#pv-tabelle table'); }""")
+        with pagina.expect_response("**" + INDIRIZZO) as risposta:
+            pagina.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        dati = risposta.value.json()
+        pagina.wait_for_timeout(200)
+        letti["uguale"] = pagina.evaluate(
+            "window.prima === document.querySelector('#pv-tabelle table')")
+        letti["causa"] = set(dati["voci"][0]["esito"]["causa"])
+
+    assert _guarda(navigatore, cliente, "/prova-sul-video", leggi) == []
+    assert letti["uguale"]
+    assert "confronto" in letti["causa"]
+    assert not letti["causa"] & {"due_sensi", "due_pezzi", "taglio", "distanze"}

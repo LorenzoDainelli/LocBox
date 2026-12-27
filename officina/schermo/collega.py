@@ -569,9 +569,10 @@ class Ponte:
             fuori.append("")
             fuori.append("Le ultime cose successe (da quanti secondi fa):")
             fuori += [f"{adesso - quando:.0f} s fa · {fatto}" for quando, fatto in reversed(fatti)]
-        from officina.programma import cronometro, finestra_ferma
+        from officina.programma import battito, cronometro, finestra_ferma
 
-        fuori += ["", cronometro.resoconto(), "", finestra_ferma.resoconto()]
+        fuori += ["", cronometro.resoconto(), "", finestra_ferma.resoconto(),
+                  "", battito.resoconto()]
         return "\n".join(fuori)
 
     def _consumo(self, adesso: float, attese: list) -> list[str]:

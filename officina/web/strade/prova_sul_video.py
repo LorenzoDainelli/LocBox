@@ -17,6 +17,10 @@ SENZA_CACHE = {"Cache-Control": "no-store"}
 BASE = "/api/prova-sul-video"
 ASPETTA_IL_VIDEO = 0.5
 MASSIMO_IN_CODA = 500
+SERVONO_ALLA_PAGINA = frozenset({
+    "accesi", "difficili", "imparato", "lontane", "misure", "nascoste", "risultati", "tenute"})
+SERVONO_DELLA_CAUSA = frozenset({
+    "confronto", "di_chi", "modo", "non_serve", "peggiori", "prove", "salti"})
 
 
 def _la_prova():
@@ -29,8 +33,21 @@ def pagina(richiesta: Request):
                                         base.comune(richiesta, "banco-prove"))
 
 
+def _per_la_pagina(prova) -> dict:
+    stato = prova.come_va()
+    for voce in stato["voci"]:
+        esito = voce["esito"]
+        if not esito:
+            continue
+        causa = esito.get("causa")
+        voce["esito"] = {k: v for k, v in esito.items() if k in SERVONO_ALLA_PAGINA}
+        if causa:
+            voce["esito"]["causa"] = {k: v for k, v in causa.items() if k in SERVONO_DELLA_CAUSA}
+    return stato
+
+
 def _stato() -> dict:
-    return _la_prova().come_va()
+    return _per_la_pagina(_la_prova())
 
 
 def _intero(valore) -> int:
@@ -61,13 +78,13 @@ def _avvia(dati: dict) -> dict:
     else:
         prove = [(file_id, chiave, _quando_tocca(file_id)) for file_id, chiave in scelte]
     prova.metti_in_coda(prove)
-    return prova.come_va()
+    return _per_la_pagina(prova)
 
 
 def _togli(dati: dict) -> dict:
     prova = _la_prova()
     prova.togli_dalla_coda(*_la_voce(dati))
-    return prova.come_va()
+    return _per_la_pagina(prova)
 
 
 def _trova_il_video(file_id: int):
@@ -119,13 +136,13 @@ def _da_preparare(file_id: int):
 def _ferma() -> dict:
     prova = _la_prova()
     prova.ferma(2.0)
-    return prova.come_va()
+    return _per_la_pagina(prova)
 
 
 def _svuota() -> dict:
     prova = _la_prova()
     prova.svuota()
-    return prova.come_va()
+    return _per_la_pagina(prova)
 
 
 def _dettagli() -> dict:

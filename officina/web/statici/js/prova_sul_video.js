@@ -30,6 +30,7 @@ const GRUPPI = [["totale", "In tutto"], ["difficili", "Sui difficili"], ["vicine
 let stato = null;
 let prossimo = null;
 let firmaRighe = "";
+let firmaRisultati = "";
 const scelti = new Set();
 
 function elemento(nome, testo, classe) {
@@ -269,6 +270,9 @@ function scriviLaCausa(dove, esito) {
 }
 
 function scriviRisultati() {
+    const firma = JSON.stringify(stato.voci);
+    if (firma === firmaRisultati) return;
+    firmaRisultati = firma;
     const dove = $("pv-tabelle");
     dove.replaceChildren();
     const provate = stato.voci.filter((voce) => voce.esito && voce.esito.risultati);

@@ -52,6 +52,28 @@ def tratti(tenute: dict[int, bytes], letti: list[int]) -> tuple[list, list]:
     return avanti, indietro
 
 
+def _strada(tratto) -> tuple[int, int]:
+    return min(tratto.da, tratto.inizio), max(tratto.da, tratto.fine)
+
+
+def in_fette(tratti_: list, quanti: int) -> list[tuple[int, int]]:
+    fette: list[tuple[int, int]] = []
+    for inizio, fine in sorted({_strada(t) for t in tratti_}, key=lambda s: (s[0], -s[1])):
+        if fette and (fine <= fette[-1][1] or fine - fette[-1][0] < quanti):
+            fette[-1] = fette[-1][0], max(fine, fette[-1][1])
+        else:
+            fette.append((inizio, fine))
+    return fette
+
+
+def della_fetta(tratti_: list, fetta: tuple[int, int], fette: list[tuple[int, int]]) -> list:
+    def sua(tratto) -> tuple[int, int]:
+        inizio, fine = _strada(tratto)
+        return next(f for f in fette if f[0] <= inizio and fine <= f[1])
+
+    return [t for t in tratti_ if sua(t) == fetta]
+
+
 def quanto_ci_si_fida(tenute: dict[int, bytes], arrivi_avanti: dict[int, bytes],
                       arrivi_indietro: dict[int, bytes], esito) -> dict[tuple[int, int], tuple]:
     def voto(f: int, arrivata: bytes | None) -> float:

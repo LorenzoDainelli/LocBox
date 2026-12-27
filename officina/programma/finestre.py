@@ -155,6 +155,7 @@ class Finestre:
             nucleo.Settings.IsBuiltInErrorPageEnabled = False
             if not self._guardia_accesa:
                 nucleo.NavigationCompleted += self._quando_non_risponde
+                nucleo.ProcessFailed += self._quando_si_rompe
                 self._guardia_accesa = True
             if not self._richieste_libere:
                 from Microsoft.Web.WebView2.Core import CoreWebView2WebResourceContext
@@ -176,6 +177,10 @@ class Finestre:
         if int(getattr(esito, "HttpStatusCode", 0) or 0):
             return False
         return str(esito.WebErrorStatus) != NAVIGAZIONE_ANNULLATA
+
+    def _quando_si_rompe(self, _nucleo, esito) -> None:
+        registro.errore("programma.motore_della_finestra_rotto",
+                        tipo=int(esito.ProcessFailedKind))
 
     def _quando_non_risponde(self, nucleo, esito) -> None:
         indirizzo = str(nucleo.Source or "")
