@@ -169,6 +169,18 @@ def togli_i_provvisori(dove: Posizione) -> int:
                 registro.errore("chiusura.provvisorio_non_tolto")
                 continue
             tolti += 1
+    return tolti + _togli_le_sincronie(dove)
+
+
+def _togli_le_sincronie(dove: Posizione) -> int:
+    tolti = 0
+    for resto in (Path(dove.radice) / "lavoro").glob("sincronia-in-*.sqlite*"):
+        try:
+            resto.unlink(missing_ok=True)
+        except OSError:
+            registro.errore("chiusura.provvisorio_non_tolto")
+            continue
+        tolti += 1
     return tolti
 
 

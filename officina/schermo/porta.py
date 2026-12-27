@@ -172,7 +172,7 @@ class Porta:
                         arrivato, da_chi = orecchio.recvfrom(256)
                     except socket.timeout:
                         continue
-                    if arrivato.strip() != DOMANDA or not self.aperta:
+                    if not self._si_risponde_a(arrivato.strip()):
                         continue
                     risposta = json.dumps({"nome": self.nome_da_dire(),
                                            "porta": self.porta_tcp,
@@ -180,6 +180,14 @@ class Porta:
                     orecchio.sendto(risposta.encode(), da_chi)
         except Exception as guasto:
             registro.errore("schermo.ascolto_rotto", **registro.dove_si_e_rotto(guasto))
+
+    def _si_risponde_a(self, domanda: bytes) -> bool:
+        if not self.aperta:
+            return False
+        if domanda == DOMANDA:
+            return bool(self.codice()[0])
+        return patto.domanda_di_uno_di(domanda, DOMANDA, [
+            suo.get("gettone") or "" for suo in portatili().values()])
 
     def _nuovo_codice(self) -> None:
         self._codice = f"{secrets.randbelow(1_000_000):06d}"
@@ -312,6 +320,10 @@ class Porta:
     def serve_la_password(self) -> bool:
         return self.chi_password is not None and self.chi_password.serve()
 
+    def _password_di(self, id_portatile: str):
+        suo = getattr(self.chi_password, "di", None)
+        return self.chi_password if suo is None else suo(id_portatile)
+
     def entra(self, id_portatile: str, gettone: str, password: str) -> str:
         with self._lucchetto:
             if not self.aperta:
@@ -319,7 +331,7 @@ class Porta:
         if not self._abbinato(id_portatile, gettone):
             registro.avviso("schermo.portatile_sconosciuto")
             raise NoDallaPorta(NON_TI_FA_ENTRARE)
-        if self.serve_la_password() and not self.chi_password.e_giusta(password):
+        if self.serve_la_password() and not self._password_di(id_portatile).e_giusta(password):
             registro.avviso("schermo.password_sbagliata")
             raise NoDallaPorta(NON_TI_FA_ENTRARE)
         sessione = secrets.token_urlsafe(32)

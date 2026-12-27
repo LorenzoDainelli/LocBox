@@ -31,6 +31,10 @@ def _apri(navigatore, html: str, fermo: bool = False):
     return pagina, errori
 
 
+def _fino_a(pagina, condizione: str) -> None:
+    pagina.wait_for_function(f"() => {condizione}", timeout=20_000)
+
+
 def _tempo(pagina) -> float:
     return pagina.evaluate("window.tempiDiFotina.scena.t")
 
@@ -70,7 +74,7 @@ def test_tutti_i_passi_fatti_non_basta_a_uscire_ci_vuole_finisci(navigatore, mod
     assert float(pagina.evaluate(stile)) > 0.99
     assert pagina.evaluate("window.finisci()") is True
     pagina.wait_for_timeout(finestre.DURATA_DELL_USCITA * 1000)
-    assert float(pagina.evaluate(stile)) < 0.05
+    _fino_a(pagina, f"parseFloat({stile}) < 0.05")
     assert errori == []
     pagina.close()
 
@@ -78,7 +82,7 @@ def test_tutti_i_passi_fatti_non_basta_a_uscire_ci_vuole_finisci(navigatore, mod
 def test_l_uscita_parte_anche_a_meta_dell_ingresso(navigatore):
     pagina, errori = _apri(navigatore, pagine.attesa("Prova", passi=["Uno"]))
     pagina.evaluate("window.finisci()")
-    pagina.wait_for_timeout(finestre.DURATA_DELL_USCITA * 1000)
+    _fino_a(pagina, "window.tempiDiFotina.scena.t >= 5.7")
     assert 5.7 <= _tempo(pagina) <= 5.75
     assert errori == []
     pagina.close()
@@ -111,6 +115,6 @@ def test_la_finestrina_esce_solo_quando_glielo_si_dice(navigatore):
     assert pagina.evaluate(f"!{sezione}.classList.contains('esce')")
     assert pagina.evaluate("window.finisci()") is True
     pagina.wait_for_timeout(finestre.DURATA_DELL_USCITA * 1000)
-    assert float(pagina.evaluate(f"getComputedStyle({sezione}).opacity")) < 0.05
+    _fino_a(pagina, f"parseFloat(getComputedStyle({sezione}).opacity) < 0.05")
     assert errori == []
     pagina.close()

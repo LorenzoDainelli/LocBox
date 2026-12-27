@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -82,11 +83,14 @@ def _apri_veloce(p, cliente):
     return browser, pagina, errori
 
 
+SENZA_NOVITA = 15.0
+
+
 def _scorri_fino_in_fondo(pagina, quante, conta) -> int:
-    fermo = 0
+    fermo_dal = None
     for _ in range(3000):
         prima = conta()
-        if prima >= quante or fermo > 20:
+        if prima >= quante or (fermo_dal and time.monotonic() - fermo_dal > SENZA_NOVITA):
             break
         in_fondo = pagina.evaluate("""() => {
             const zona = document.querySelector('.zona-principale');
@@ -94,7 +98,7 @@ def _scorri_fino_in_fondo(pagina, quante, conta) -> int:
             return zona.scrollTop + zona.clientHeight >= zona.scrollHeight - 1;
         }""")
         pagina.wait_for_timeout(30)
-        fermo = fermo + 1 if in_fondo and conta() == prima else 0
+        fermo_dal = (fermo_dal or time.monotonic()) if in_fondo and conta() == prima else None
     return conta()
 
 

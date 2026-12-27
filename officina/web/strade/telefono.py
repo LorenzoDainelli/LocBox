@@ -53,7 +53,8 @@ def pagina_fuori(richiesta: Request, quale: int | None = None, dove: str = ""):
     with archivio.lettura() as connessione:
         computer = sincronia_web.stato_dei_computer(connessione)
         cartella = sincronia_web.cartella_ricordata(connessione)
-    pacchetti = sincronia_web.pacchetti_nella_cartella(cartella)
+        noti = sincronia_web.nomi_dei_computer(connessione)
+    pacchetti = sincronia_web.pacchetti_nella_cartella(cartella, noti)
     return base.pagine.TemplateResponse(richiesta, "fuori.html", {
         **base.comune(richiesta, "fuori"),
         **del_telefono,

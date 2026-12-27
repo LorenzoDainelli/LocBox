@@ -58,6 +58,14 @@ def trova(da_lontano, cercata: dict, intero: bool):
 
 
 def _dall_archivio(lavoro: dict, manda, entrata=None) -> dict:
+    chiuso = lavoro.get("ricevuto_chiuso")
+    if chiuso:
+        from officina.sicuro import ricevuti
+
+        return dict({chiave: valore for chiave, valore in lavoro.items()
+                     if chiave != "ricevuto_chiuso"},
+                    originale=ricevuti.arrivato(
+                        {**chiuso, "chiave": bytes.fromhex(chiuso["chiave"])}))
     cercata = lavoro.get("dall_archivio")
     if not cercata:
         return lavoro

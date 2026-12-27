@@ -259,11 +259,20 @@ def test_le_richieste_della_miglioria(casa):
     assert {"accelerate", "bitsandbytes"} <= set(dei_modelli)
 
 
+def _con_l_elenco(comando: list[str]) -> list[str]:
+    from pathlib import Path
+
+    if "--requirement" not in comando:
+        return list(comando)
+    dove = Path(comando[comando.index("--requirement") + 1])
+    return [*comando, *(riga.rstrip("\\ ") for riga in dove.read_text().splitlines())]
+
+
 def test_le_librerie_dei_modelli_chiedono_torch_senza_scaricarne_un_altro(casa):
     comandi = []
 
     def esegui(comando, **_):
-        comandi.append(comando)
+        comandi.append(_con_l_elenco(comando))
         destinazione = comando[comando.index("--target") + 1]
         from pathlib import Path
 
@@ -274,7 +283,8 @@ def test_le_librerie_dei_modelli_chiedono_torch_senza_scaricarne_un_altro(casa):
     installatore._esegui_pip = lambda comando: esegui(comando) or True
     installatore._installa_i_modelli()
     assert len(comandi) == 2
-    assert "--no-deps" not in comandi[0] and "--no-deps" in comandi[1]
+    assert all({"--no-deps", "--require-hashes"} <= set(c) for c in comandi)
+    assert not any(c.startswith("torch") for comando in comandi for c in comando)
     assert any(c.startswith("bitsandbytes==") for c in comandi[1])
     assert any(c.startswith("transformers==5.") for c in comandi[0])
 
@@ -304,7 +314,7 @@ def test_l_installatore_mette_la_miglioria_in_due_giri(casa, monkeypatch):
     comandi = []
 
     def esegui(comando, stato, fermati):
-        comandi.append(comando)
+        comandi.append(_con_l_elenco(comando))
         destinazione = comando[comando.index("--target") + 1]
         from pathlib import Path
 
@@ -330,7 +340,7 @@ def test_l_installatore_mette_la_miglioria_in_due_giri(casa, monkeypatch):
     installatore = librerie.Installatore(esegui=esegui, prendi=lambda _: contenuto)
     installatore.installa(["miglioria"])
     assert len(comandi) == 3
-    assert "--no-binary" not in comandi[0] and "--no-deps" not in comandi[0]
+    assert all("--no-binary" not in c and "--require-hashes" in c for c in comandi)
     assert not any(c.startswith("antlr4") for c in comandi[0] + comandi[1])
     casa_nuova = librerie.cartella("miglioria")
     assert (casa_nuova / "antlr4" / "__init__.py").read_text() == "x = 1\n"

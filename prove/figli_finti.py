@@ -29,13 +29,16 @@ def _parti(archivio, lancia):
 
 def migliora_con_calma(archivio, segnale: str):
     from officina.miglioria import lavoro
+    from officina.sicuro import ricevuti
 
     segni = Path(segnale)
 
     def lancia(da_fare, al_passo, ricorda):
         (segni / "dentro").write_text("si", encoding="utf-8")
         aspetta(segni / "via")
-        assert Path(da_fare["originale"]).read_bytes()
+        assert not Path(da_fare["originale"]).exists()
+        with ricevuti.sul_disco(da_fare["originale"]).apri() as originale:
+            assert originale.read()
         return lavoro.lancia_la_stanza(da_fare, al_passo, ricorda)
 
     return _parti(archivio, lancia)

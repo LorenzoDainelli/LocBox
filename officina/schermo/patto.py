@@ -41,6 +41,25 @@ def impronta_del_gettone(gettone: str) -> str:
     return hashlib.sha256(gettone.encode()).hexdigest()
 
 
+def domanda_firmata(domanda: bytes, impronta: str) -> bytes:
+    sale = os.urandom(16).hex()
+    return b" ".join((domanda, sale.encode(), _firma_della_domanda(sale, impronta).encode()))
+
+
+def domanda_di_uno_di(arrivata: bytes, domanda: bytes, impronte) -> bool:
+    pezzi = arrivata.split(b" ")
+    if len(pezzi) != 3 or pezzi[0] != domanda or not all(pezzo.isalnum() for pezzo in pezzi[1:]):
+        return False
+    sale, firma = pezzi[1].decode("ascii"), pezzi[2].decode("ascii")
+    return any(uguali(firma, _firma_della_domanda(sale, impronta))
+               for impronta in impronte if impronta)
+
+
+def _firma_della_domanda(sale: str, impronta: str) -> str:
+    return hmac.new(impronta.encode(), b"locbox-cerca\x00" + sale.encode(),
+                    hashlib.sha256).hexdigest()
+
+
 def in_base64(dati: bytes) -> str:
     return base64.b64encode(dati).decode("ascii")
 

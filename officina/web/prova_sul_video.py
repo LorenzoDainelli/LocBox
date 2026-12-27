@@ -15,11 +15,12 @@ from officina.web import (
     cede_il_passo,
     esiti_tenuti,
     giudice_sagome,
+    taglio_del_resto,
     tempi_della_prova,
 )
 
 COSA = "la prova sul video"
-VERSIONE = "12"
+VERSIONE = "13"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -34,6 +35,7 @@ TRE = "tre"
 PRUDENTE = "prudente"
 DENTRO = "prudente_dentro"
 DUE_LATI = "due_lati"
+TAGLIO = "taglio"
 MODI = (VECCHIA, LONTANE, IMPARA, INSIEME, AVANTI, FUTURO, LONTANE_FUTURO, PRUDENTE,
         DENTRO)
 SEMPRE = (VECCHIA, LONTANE, AVANTI, FUTURO, LONTANE_FUTURO, PRUDENTE, DENTRO)
@@ -41,7 +43,8 @@ CON_IL_DOVE = (LONTANE_FUTURO, PRUDENTE, DENTRO)
 CON_IL_MANCA = (PRUDENTE, DENTRO)
 PRUDENZE = (0.0, 2.0, 4.0)
 PRUDENZA_DENTRO = 2.0
-GUIDA_CONTRO_OGGI = ("5", "6", "7", "8", "9", "10", "11", VERSIONE)
+GUIDA_CONTRO_OGGI = ("5", "6", "7", "8", "9", "10", "11",
+                     "12", VERSIONE)
 MISURE = {DUE_LATI: (VECCHIA, AVANTI), FUTURO: (FUTURO, VECCHIA),
           LONTANE_FUTURO: (LONTANE_FUTURO, VECCHIA),
           "insieme_e_lontane": (LONTANE_FUTURO, LONTANE),
@@ -400,6 +403,15 @@ def dove_sta_il_troppo(giusta: bytes | None, trovata: bytes | None) -> dict | No
         sinistra=int((~verticale & (destra < 0)).sum()),
         destra=int((~verticale & (destra > 0)).sum()))
     return fuori
+
+
+def _parti(dove: list[dict | None]) -> dict:
+    somme = {chiave: sum(uno[chiave] for uno in dove if uno)
+             for chiave in ("giusti", "troppo", *POSTI)}
+    if not somme["troppo"]:
+        return {}
+    return {"pieno": round(somme["troppo"] / somme["giusti"], 4) if somme["giusti"] else None,
+            **{posto: round(somme[posto] / somme["troppo"], 4) for posto in POSTI}}
 
 
 def somma_il_dove(quadri: list, dove_per_posto: dict[int, dict]) -> dict:
@@ -1306,11 +1318,11 @@ class ProvaSulVideo:
             salva_l_esito(self.archivio, file_id, chiave, fatto)
 
         con_in_piu(cerca.DOPPIE, doppie)
-        self._con_due_pezzi(video, file_id, chiave, risposte, tenute, letti, tue, opz, causa,
-                            di_base, base)
+        rifatte = self._con_due_pezzi(video, file_id, chiave, risposte, tenute, letti, tue,
+                                      opz, causa, di_base, base)
         salva_l_esito(self.archivio, file_id, chiave, fatto)
         voti = self._chi_ha_ragione(video, file_id, chiave, risposte, tenute, letti, tue, opz,
-                                    causa)
+                                    causa, rifatte)
         self._senza_le_smentite(causa, voti, letti, dei_modi)
         salva_l_esito(self.archivio, file_id, chiave, fatto)
         accordo = self._accordo(video, file_id, chiave, risposte, tenute, letti)
@@ -1340,7 +1352,7 @@ class ProvaSulVideo:
 
     def _con_due_pezzi(self, video: tuple, file_id: int, chiave: int, risposte: dict,
                        tenute: dict, letti: list[int], tue: set[int], opz: dict, causa: dict,
-                       di_base: dict[int, dict], base: str) -> None:
+                       di_base: dict[int, dict], base: str) -> dict[int, bytes] | None:
         from officina.ritocco import due_pezzi
 
         cerca = causa_dell_errore
@@ -1352,16 +1364,26 @@ class ProvaSulVideo:
                       for t, dati in tenute.items() if dati}}
         causa["due_pezzi"] = {base: {"resti": [], "conti": self._conti_dei(gruppi_, di_base)}}
         larghe: dict[str, dict[int, bytes]] = {}
+        segno_del_taglio = esiti_tenuti.firma(
+            risposte, sorted(tenute), letti, tratti,
+            {**opz, TAGLIO: [*cerca.I_DUE_PEZZI, due_pezzi.VERSIONE, taglio_del_resto.VERSIONE,
+                             giudice_sagome.VERSIONE]})
+        taglio = esiti_tenuti.prendi_i_dati(self.archivio, file_id, chiave, TAGLIO,
+                                            segno_del_taglio)
+        viste: dict[str, dict[int, bytes]] = {}
         for nome in cerca.I_DUE_PEZZI:
             segno = esiti_tenuti.firma(
                 risposte, sorted(tenute), letti, tratti,
                 {**opz, due_pezzi.DUE_PEZZI: [nome, due_pezzi.VERSIONE]})
-            pronto = esiti_tenuti.prendi(self.archivio, file_id, chiave, nome, segno, len(letti))
+            pronto = (None if taglio is None else esiti_tenuti.prendi(
+                self.archivio, file_id, chiave, nome, segno, len(letti)))
             if pronto is None:
                 resti, misure_ = self._i_resti(video, tenute, nome, larghe)
                 trovate = (self._passaggio(video, nome, tenute, tratti,
                                            {**opz, due_pezzi.DUE_PEZZI: resti})
                            if resti else None)
+                if trovate is not None:
+                    viste[nome] = trovate
                 suoi = {n: di_base[f] if trovate is None else esito(risposte[f], trovate.get(f))
                         for n, f in enumerate(letti)}
                 pronto = suoi, {"resti": misure_}
@@ -1369,6 +1391,59 @@ class ProvaSulVideo:
             suoi = {f: pronto[0][n] for n, f in enumerate(letti)}
             causa["due_pezzi"][nome] = {"resti": pronto[1]["resti"],
                                         "conti": self._conti_dei(gruppi_, suoi)}
+        rifatte = None
+        if taglio is None:
+            resti_ = {nome: dati["resti"] for nome, dati in causa["due_pezzi"].items()}
+            if viste:
+                rifatte = self._passaggio(video, cerca.DI_NUOVO, tenute, tratti, opz)
+            taglio = self._i_tagli(file_id, video[3], risposte, tenute, letti, gruppi_,
+                                   rifatte or {}, viste, resti_)
+            esiti_tenuti.tieni_i_dati(self.archivio, file_id, chiave, TAGLIO, segno_del_taglio,
+                                      taglio)
+        if taglio["modi"]:
+            causa["taglio"] = taglio
+        return rifatte
+
+    def _dove_sbaglia(self, risposte: dict, trovate: dict, letti: list[int]) -> dict:
+        troppo, manca = [], []
+        for f in letti:
+            self._controlla()
+            troppo.append(dove_sta_il_troppo(risposte[f], trovate.get(f)))
+            manca.append(dove_sta_il_troppo(trovate.get(f), risposte[f]))
+        return {"troppo": _parti(troppo), "manca": _parti(manca)}
+
+    def _i_tagli(self, file_id: int, preparato: dict, risposte: dict, tenute: dict,
+                 letti: list[int], gruppi_: dict[str, list[int]], base: dict[int, bytes],
+                 viste: dict[str, dict[int, bytes]], resti: dict[str, list]) -> dict:
+        cerca = causa_dell_errore
+        self.lavoro.di("provo a togliere solo il pezzo in più")
+        modi, migliore, sue = {}, None, {}
+        for nome, due in viste.items():
+            serve = taglio_del_resto.dove_serve(resti[nome])
+            tagliate: dict[int, bytes] = {}
+            for come in (None, *taglio_del_resto.MODI):
+                unite = due if come is None else taglio_del_resto.unisci(
+                    come, base, due, letti, lambda f: cerca.piu_vicina(f, tenute), serve,
+                    self._controlla, tagliate)
+                chi = nome if come is None else f"{nome}, {come}"
+                esiti = {}
+                for f in letti:
+                    self._controlla()
+                    esiti[f] = esito(risposte[f], unite.get(f))
+                modi[chi] = {"conti": self._conti_dei(gruppi_, esiti),
+                             **(self._dove_sbaglia(risposte, unite, letti) if come is None
+                                else {"troppo": {}, "manca": {}})}
+                voto = (modi[chi]["conti"].get("tutti") or {}).get("iou", 0.0)
+                if migliore is None or voto > migliore[1]:
+                    migliore, sue = (chi, voto), unite
+        giudice = {}
+        if migliore is not None:
+            modi[migliore[0]].update(self._dove_sbaglia(risposte, sue, letti))
+            voti = {int(f): voto for f, voto in self._giudica(
+                file_id, preparato, risposte, sue, tenute, letti)["voti"]}
+            giudice = {quali: conto for quali, dentro in gruppi_.items()
+                       if (conto := giudice_sagome.riassumi(voti, dentro))}
+        return {"modi": modi, "migliore": migliore and migliore[0], "giudice": giudice}
 
     @staticmethod
     def _conti_dei(gruppi_: dict[str, list[int]], esiti: dict[int, dict]) -> dict:
@@ -1381,6 +1456,7 @@ class ProvaSulVideo:
 
         cerca = causa_dell_errore
         fonti = {cerca.DUE_FOTO: (cerca.DUE_FOTO,), cerca.DUE_USCITA: (cerca.DUE_USCITA,),
+                 cerca.DUE_LARGO: (cerca.DUE_USCITA,),
                  cerca.DUE_TUTTO: (cerca.DUE_FOTO, cerca.DUE_USCITA)}[nome]
         for fonte in fonti:
             if fonte not in larghe:
@@ -1396,6 +1472,8 @@ class ProvaSulVideo:
             altre = [scelta.piene_per_misura({0: larghe[fonte].get(f) or b""}, *misura_)[0]
                      for fonte in fonti]
             resto = due_pezzi.il_resto(piena, *altre)
+            if nome == cerca.DUE_LARGO:
+                resto = taglio_del_resto.stacca(resto, piena)
             misure_.append([f, 0.0 if resto is None
                             else round(float(resto.sum()) / float(piena.sum()), 4)])
             if resto is not None:
@@ -1445,14 +1523,15 @@ class ProvaSulVideo:
 
     def _chi_ha_ragione(self, video: tuple, file_id: int, chiave: int, risposte: dict,
                         tenute: dict, letti: list[int], tue: set[int], opz: dict,
-                        causa: dict) -> dict[int, dict]:
+                        causa: dict,
+                        rifatte: dict[int, bytes] | None = None) -> dict[int, dict]:
         cerca = causa_dell_errore
         tratti = tratti_per(tenute, letti, int(video[3]["quanti"]))
         segno = esiti_tenuti.firma(risposte, sorted(tenute), letti, tratti,
                                    {**opz, cerca.GIUDICE: giudice_sagome.VERSIONE})
         pronto = esiti_tenuti.prendi_i_dati(self.archivio, file_id, chiave, cerca.GIUDICE, segno)
         if pronto is None:
-            trovate = self._passaggio(video, cerca.GIUDICE, tenute, tratti, opz)
+            trovate = rifatte or self._passaggio(video, cerca.GIUDICE, tenute, tratti, opz)
             pronto = self._giudica(file_id, video[3], risposte, trovate, tenute, letti)
             esiti_tenuti.tieni_i_dati(self.archivio, file_id, chiave, cerca.GIUDICE, segno,
                                       pronto)

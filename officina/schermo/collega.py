@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import functools
 import http.client
+import itertools
 import json
 import re
 import secrets
@@ -137,6 +138,13 @@ class Fisso:
     pem: str
 
 
+def _domande() -> list[bytes]:
+    gettone = segreti.leggi(GETTONE)
+    if not gettone:
+        return [DOMANDA]
+    return [DOMANDA, patto.domanda_firmata(DOMANDA, patto.impronta_del_gettone(gettone))]
+
+
 def _chiedi_in_giro(secondi: float) -> dict[str, dict]:
     trovati: dict[str, dict] = {}
     destinazioni = ["255.255.255.255", "127.0.0.1"]
@@ -144,9 +152,9 @@ def _chiedi_in_giro(secondi: float) -> dict[str, dict]:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as bocca:
         bocca.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
         bocca.settimeout(0.3)
-        for indirizzo in destinazioni:
+        for indirizzo, domanda in itertools.product(destinazioni, _domande()):
             try:
-                bocca.sendto(DOMANDA, (indirizzo, PORTA_UDP))
+                bocca.sendto(domanda, (indirizzo, PORTA_UDP))
             except OSError:
                 continue
         scade = time.monotonic() + secondi

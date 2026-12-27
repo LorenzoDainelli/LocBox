@@ -77,6 +77,8 @@ def _allarga(dati: bytes) -> bytes:
 
 def test_la_prova_da_a_sam_anche_il_resto_trovato_da_sola(
         pronto, monkeypatch, ogni_venti):  # noqa: F811
+    monkeypatch.setattr(causa, "I_DUE_PEZZI",
+                        (causa.DUE_FOTO, causa.DUE_USCITA, causa.DUE_LARGO, causa.DUE_TUTTO))
     prova, al_clic = _prova(pronto, _bravi(), monkeypatch, causa=True)
     guardate = []
 
@@ -97,6 +99,8 @@ def test_la_prova_da_a_sam_anche_il_resto_trovato_da_sola(
     assert set(fatto["due_pezzi"]) == {fatto["modo"], *causa.I_DUE_PEZZI}
     testo = "\n".join(causa.dettagli(fatto))
     assert "due_foto, resto trovato" in testo
+    assert "due_largo, resto trovato" in testo and "due_foto, grosso_dove_serve" in testo
+    assert fatto["taglio"]["migliore"] in fatto["taglio"]["modi"]
     guardate.clear()
     al_clic.chiamate.clear()
     assert _corri(prova, pronto)["causa"] == fatto

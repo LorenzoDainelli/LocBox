@@ -18,9 +18,11 @@ USCITE = "uscite"
 DUE_FOTO = "due_foto"
 DUE_USCITA = "due_uscita"
 DUE_TUTTO = "due_tutto"
-I_DUE_PEZZI = (DUE_FOTO, DUE_USCITA, DUE_TUTTO)
+DUE_LARGO = "due_largo"
+DI_NUOVO = "di_nuovo"
+I_DUE_PEZZI = (DUE_USCITA, DUE_LARGO)
 PASSAGGI = (DOPPIE, USCITE, GIUDICE, ANDATA, RITORNO, SCELTE, QUADRUPLE)
-TUTTI = (*PASSAGGI[:2], *I_DUE_PEZZI, *PASSAGGI[2:], DA_SAM)
+TUTTI = (*PASSAGGI[:2], DUE_FOTO, *I_DUE_PEZZI, DUE_TUTTO, DI_NUOVO, *PASSAGGI[2:], DA_SAM)
 CHI_AGGIUNGE = (DOPPIE, SCELTE, QUADRUPLE)
 ERRORE_BASSO = 0.05
 VICINANZA = segui.DISTANZA_GUIDE
@@ -268,6 +270,23 @@ def _righe_dei_due_pezzi(due: dict | None) -> list[str]:
     return righe
 
 
+def _righe_del_taglio(taglio: dict | None) -> list[str]:
+    if not taglio:
+        return []
+    righe = []
+    for nome, dati in taglio["modi"].items():
+        righe.append(f"    {nome}: {_numeri(dati['conti'].get('tutti'))}")
+        righe.extend(f"      {quali}: {_numeri(conto)}"
+                     for quali, conto in dati["conti"].items() if quali != "tutti")
+        righe.extend(f"      {cosa}: {_coppie(conto)}"
+                     for cosa, conto in (("pezzo in più", dati["troppo"]),
+                                         ("pezzo che manca", dati["manca"])) if conto)
+    righe.append(f"    il migliore dei tagli: {taglio['migliore']}")
+    righe.extend(f"      chi ha ragione, {dove}: {_coppie(conto)}"
+                 for dove, conto in taglio["giudice"].items())
+    return righe
+
+
 def senza_scheda(risposte: dict[int, bytes], tenute: dict[int, bytes],
                  esiti: dict[int, dict], tue: set[int] | None = None,
                  dei_modi: dict[str, dict[int, dict]] | None = None) -> dict:
@@ -327,6 +346,7 @@ def dettagli(causa: dict) -> list[str]:
     if causa.get("non_serve"):
         return [*righe, "    errore basso: non serve cercare"]
     righe.extend(_righe_dei_due_pezzi(causa.get("due_pezzi")))
+    righe.extend(_righe_del_taglio(causa.get("taglio")))
     righe.extend(_righe_di_chi(causa.get("di_chi")))
     righe.extend(f"    {modo}, {quali}: {_numeri(conto)}"
                  for quali, modi in (causa.get("senza") or {}).items()

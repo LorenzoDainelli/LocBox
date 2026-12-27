@@ -179,7 +179,7 @@ def test_padre_e_figlio_sullo_stesso_scatto_non_si_tolgono_i_file(chiuso, a_part
         ritoccato = True
     except ErroreOfficina:
         ritoccato = False
-    assert in_chiaro(chiuso) != []
+    assert in_chiaro(chiuso) == []
     (tmp_path / "via").write_text("si", encoding="utf-8")
     assert lavoro.aspetta_che_finisca(120) and lavoro.guasto == ""
     assert in_chiaro(chiuso) == []

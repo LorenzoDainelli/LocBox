@@ -39,6 +39,8 @@ SOLO_SORGENTE = {
 SENZA_DIPENDENZE = ("rotary-embedding-torch", "accelerate", "omegaconf", "bitsandbytes",
                     "timm")
 A_PARTE = {"timm": "timm_di_gimm"}
+ELENCO = Path(__file__).with_name("impronte_librerie.txt")
+CON_LE_DIPENDENZE = ("modelli", "miglioria")
 
 SPAZIO_CON_CUDA = 7 * 2 ** 30
 SPAZIO_SENZA_CUDA = 2 * 2 ** 30
@@ -80,6 +82,54 @@ def _richieste_in(dove: Path) -> list[str]:
 
 def _nome(richiesta: str) -> str:
     return re.split(r"[=<>!~ \[;]", richiesta, maxsplit=1)[0].strip().lower()
+
+
+def gruppi() -> dict[str, list[str]]:
+    modelli = richieste_dei_modelli()
+    miglioria = [r for r in richieste_della_miglioria() if _nome(r) not in SOLO_SORGENTE]
+    appartate = [r for r in miglioria if _nome(r) in A_PARTE]
+    fuori = {}
+    for chiave, sola, richieste in (("modelli", "modelli_soli", modelli),
+                                    ("miglioria", "miglioria_sole",
+                                     [r for r in miglioria if r not in appartate])):
+        fuori[chiave] = [r for r in richieste if _nome(r) not in SENZA_DIPENDENZE]
+        fuori[sola] = [r for r in richieste if _nome(r) in SENZA_DIPENDENZE]
+    fuori.update({f"miglioria_{_nome(r)}": [r] for r in appartate})
+    return {chiave: richieste for chiave, richieste in fuori.items() if richieste}
+
+
+def con_le_impronte(chiave: str, elenco: Path | None = None) -> dict[str, list[str]]:
+    voci: dict[str, list[str]] = {}
+    qui, voce = None, None
+    for riga in (elenco or ELENCO).read_text(encoding="utf-8").splitlines():
+        if riga.startswith("["):
+            qui, voce = riga.strip("[]"), None
+        elif qui == chiave and riga.strip():
+            pulita = riga.strip().rstrip("\\").strip()
+            if not riga.startswith(" "):
+                voce = voci.setdefault(pulita, [])
+            elif voce is not None:
+                voce.append(pulita)
+    if not voci or not all(voci.values()):
+        raise ErroreOfficina("L'elenco delle librerie del programma è rovinato: "
+                             "reinstalla il programma.", codice="elenco_rovinato")
+    return voci
+
+
+def _gia_decise(file_vincoli: Path | None) -> dict[str, str]:
+    if file_vincoli is None:
+        return {}
+    return dict(riga.split("==", 1) for riga in
+                file_vincoli.read_text(encoding="utf-8").splitlines() if "==" in riga)
+
+
+def _da_mettere(chiave: str, decise: dict[str, str]) -> dict[str, list[str]]:
+    scelte = {}
+    for voce, impronte in con_le_impronte(chiave).items():
+        versione = voce.split(";")[0].split("==", 1)[1].strip()
+        if decise.get(_nome(voce).replace("_", "-"), versione) == versione:
+            scelte[voce] = impronte
+    return scelte
 
 
 def impronta_della_miglioria(richieste: list[str] | None = None,
@@ -139,7 +189,8 @@ def comando_pip(eseguibile: str, destinazione: Path, pacchetti: list[str],
                 indice: str | None = None, extra: list[str] | None = None,
                 file_vincoli: Path | None = None,
                 sorgenti: tuple[str, ...] = (),
-                extra_opzioni: list[str] | None = None) -> list[str]:
+                extra_opzioni: list[str] | None = None,
+                elenco: Path | None = None) -> list[str]:
     comando = [eseguibile, "-m", "pip", "install",
                "--target", str(destinazione),
                "--no-cache-dir", "--progress-bar", "raw",
@@ -155,6 +206,8 @@ def comando_pip(eseguibile: str, destinazione: Path, pacchetti: list[str],
         comando += ["--extra-index-url", altro]
     if file_vincoli is not None:
         comando += ["--constraint", str(file_vincoli)]
+    if elenco is not None:
+        comando += ["--no-deps", "--requirement", str(elenco)]
     return comando + list(pacchetti)
 
 
@@ -325,6 +378,17 @@ def _scrivi_i_vincoli(righe: list[str], dove: Path) -> Path | None:
     file = dove / "vincoli.txt"
     file.write_text("\n".join(righe) + "\n", encoding="utf-8")
     return file
+
+
+def _comando_del_gruppo(chiave: str, destinazione: Path, file_vincoli: Path | None,
+                        appunti: Path, conta: bool) -> list[str]:
+    elenco = appunti / f"elenco-{chiave}.txt"
+    elenco.write_text("".join(
+        voce + ("" if conta else "".join(f" \\\n    {impronta}" for impronta in impronte)) + "\n"
+        for voce, impronte in _da_mettere(chiave, _gia_decise(file_vincoli)).items()),
+        encoding="utf-8")
+    return comando_pip(python_per_i_comandi(), destinazione, [], indice=PYPI, elenco=elenco,
+                       extra_opzioni=None if conta else ["--require-hashes"])
 
 
 def _adesso() -> str:
@@ -517,9 +581,9 @@ class Installatore:
             if parte == "torch":
                 comandi = self._comandi_torch(piano_torch, dove / parte, file_vincoli)
             elif parte == "modelli":
-                comandi = self._comandi_modelli(dove / parte, file_vincoli)
+                comandi = self._comandi_modelli(dove / parte, file_vincoli, dove, conta=True)
             else:
-                comandi = self._comandi_miglioria(dove / parte, file_vincoli)
+                comandi = self._comandi_miglioria(dove / parte, file_vincoli, dove, conta=True)
             pesato = self._pesa(comandi, dove)
             if pesato is None:
                 return None
@@ -645,17 +709,10 @@ class Installatore:
             _togli(lavoro)
             _togli(nuova)
 
-    def _comandi_modelli(self, nuova: Path,
-                         file_vincoli: Path | None) -> list[tuple[str, list[str]]]:
-        richieste = richieste_dei_modelli()
-        sole = [r for r in richieste if _nome(r) in SENZA_DIPENDENZE]
-        comandi = [("modelli", comando_pip(python_per_i_comandi(), nuova,
-                                           [r for r in richieste if r not in sole],
-                                           indice=PYPI, file_vincoli=file_vincoli))]
-        if sole:
-            comandi.append(("modelli_soli", comando_pip(
-                python_per_i_comandi(), nuova, sole, indice=PYPI, extra_opzioni=["--no-deps"])))
-        return comandi
+    def _comandi_modelli(self, nuova: Path, file_vincoli: Path | None, appunti: Path,
+                         conta: bool = False) -> list[tuple[str, list[str]]]:
+        return [(chiave, _comando_del_gruppo(chiave, nuova, file_vincoli, appunti, conta))
+                for chiave in gruppi() if chiave.startswith("modelli")]
 
     def _installa_i_modelli(self) -> None:
         self.stato.parte = "modelli"
@@ -670,7 +727,7 @@ class Installatore:
             vecchia.mkdir(parents=True)
         try:
             file_vincoli = _scrivi_i_vincoli(vincoli([cartella("torch")]), lavoro)
-            if not self._scarica(self._comandi_modelli(nuova, file_vincoli)):
+            if not self._scarica(self._comandi_modelli(nuova, file_vincoli, lavoro)):
                 raise ErroreOfficina(
                     "Lo scaricamento delle librerie dei modelli non è andato "
                     "a buon fine. Controlla la connessione e premi «Riprova».",
@@ -720,22 +777,16 @@ class Installatore:
         (schede / "INSTALLER").write_text("officina\n", encoding="utf-8")
         (schede / "top_level.txt").write_text(pacchetto + "\n", encoding="utf-8")
 
-    def _comandi_miglioria(self, nuova: Path,
-                           file_vincoli: Path | None) -> list[tuple[str, list[str]]]:
-        richieste = [r for r in richieste_della_miglioria() if _nome(r) not in SOLO_SORGENTE]
-        appartate = [r for r in richieste if _nome(r) in A_PARTE]
-        sole = [r for r in richieste if _nome(r) in SENZA_DIPENDENZE and r not in appartate]
-        comandi = [("miglioria", comando_pip(
-            python_per_i_comandi(), nuova,
-            [r for r in richieste if r not in sole and r not in appartate],
-            indice=PYPI, file_vincoli=file_vincoli))]
-        if sole:
-            comandi.append(("miglioria_sole", comando_pip(
-                python_per_i_comandi(), nuova, sole, indice=PYPI, extra_opzioni=["--no-deps"])))
-        for r in appartate:
-            comandi.append((f"miglioria_{_nome(r)}", comando_pip(
-                python_per_i_comandi(), nuova / A_PARTE[_nome(r)], [r], indice=PYPI,
-                extra_opzioni=["--no-deps"])))
+    def _comandi_miglioria(self, nuova: Path, file_vincoli: Path | None, appunti: Path,
+                           conta: bool = False) -> list[tuple[str, list[str]]]:
+        comandi = []
+        for chiave, richieste in gruppi().items():
+            if not chiave.startswith("miglioria"):
+                continue
+            a_parte = A_PARTE.get(_nome(richieste[0])) if len(richieste) == 1 else None
+            comandi.append((chiave, _comando_del_gruppo(
+                chiave, nuova / a_parte if a_parte else nuova,
+                None if a_parte else file_vincoli, appunti, conta)))
         return comandi
 
     def _installa_la_miglioria(self) -> None:
@@ -753,7 +804,7 @@ class Installatore:
             file_vincoli = _scrivi_i_vincoli(
                 vincoli([cartella("modelli"), cartella("torch")]), lavoro)
             a_mano = [r for r in richieste if _nome(r) in SOLO_SORGENTE]
-            if not self._scarica(self._comandi_miglioria(nuova, file_vincoli)):
+            if not self._scarica(self._comandi_miglioria(nuova, file_vincoli, lavoro)):
                 raise ErroreOfficina(
                     "Lo scaricamento delle librerie del miglioramento non è "
                     "andato a buon fine. Controlla la connessione e premi "

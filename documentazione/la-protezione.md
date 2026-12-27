@@ -11,7 +11,8 @@ parole semplici, e anche dove la difesa finisce.
   stesso nome e lo stesso numero di versione, il programma lo rifiuta.
 - La costruzione su GitHub va in tre passi separati, e la firma parte solo
   dopo che **tu** hai premuto «Approva». Le azioni di GitHub usate sono fissate
-  a una versione precisa, e le librerie si installano solo con la loro impronta.
+  a una versione precisa, e le librerie dentro l'installatore entrano solo con la
+  loro impronta.
 
 ## Il programma sul computer
 
@@ -44,6 +45,18 @@ parole semplici, e anche dove la difesa finisce.
 - La regola di Windows che lascia passare il portatile vale **solo sulle reti
   private o di dominio**, mai su una rete pubblica come quella di un bar.
 
+- Il fisso si fa trovare nella rete solo dai portatili già abbinati, oppure
+  mentre mostra il codice.
+
+## Le tracce sul computer
+
+- Quando chiudi il programma, la sua finestra dimentica le pagine aperte. Finché
+  è aperto, anche bloccato, quelle tracce restano sul disco.
+- Dove sta la copia esterna e quali computer sono abbinati è scritto chiuso con
+  la protezione di Windows: lo legge solo il tuo utente.
+- Mentre ritocchi o tagli una foto ricevuta da un altro computer, l'originale sta
+  in chiaro sul disco fino alla fine del lavoro. Col miglioramento non succede.
+
 ## Le foto che entrano
 
 - Si aprono solo i formati d'immagine veri: un file che dice di essere una foto
@@ -57,7 +70,11 @@ parole semplici, e anche dove la difesa finisce.
 
 - Ogni modello si scarica da una revisione fissata e si controlla con la sua
   impronta: se cambia anche un byte, non si usa.
-- Le librerie si installano senza leggere configurazioni esterne di `pip`.
+- Le librerie dei modelli e del miglioramento si installano solo se la loro
+  impronta è quella scritta nel programma, e senza leggere configurazioni
+  esterne di `pip`. **Fa eccezione il motore delle reti neurali** (torch):
+  arriva dal sito ufficiale di PyTorch, ma il programma non ne controlla
+  l'impronta.
 - I pesi dei modelli si aprono solo con un motore delle reti neurali dalla
   versione 2.6 in su: prima, un file costruito apposta poteva far eseguire
   codice. Se il tuo è più vecchio, all'avvio il programma scarica da solo

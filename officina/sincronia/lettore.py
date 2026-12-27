@@ -124,6 +124,9 @@ def _controlla_la_carta(carta: formato.Carta, garantiti: dict) -> None:
     for nome in formato.GARANTITI:
         if nome not in garantiti or garantiti[nome] != getattr(carta, nome):
             raise ErroreOfficina(MANOMESSO, codice="carta_manomessa")
+    nome_vero = garantiti.get("nome_vero")
+    if isinstance(nome_vero, str) and nome_vero.strip():
+        carta.mittente_nome = nome_vero
     note = garantiti.get("note")
     carta.note = list(note) if isinstance(note, list) else []
 

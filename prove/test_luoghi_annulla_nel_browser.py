@@ -166,16 +166,17 @@ def test_annullare_i_collegamenti_uno_alla_volta_e_tutti(archivio_pieno, misura)
         assert _dove(archivio_pieno, scatti[0]) == [p["piazza"]]
         tutti = pagina.locator("[data-annulla-tutti]")
         tutti.click()
-        assert "Tocca 12 scatti" in pagina.locator("#lu-fatti-conto").inner_text()
+        sync_api.expect(pagina.locator("#lu-fatti-conto")).to_contain_text("Tocca 12 scatti")
         assert _dove(archivio_pieno, scatti[0]) == [p["piazza"]], "prima si conferma"
         pagina.locator("[data-lascia-tutti]").click()
-        assert tutti.inner_text() == "Annulla tutti"
+        sync_api.expect(tutti).to_have_text("Annulla tutti")
         tutti.click()
+        sync_api.expect(pagina.locator("#lu-fatti-conto")).to_contain_text("Tocca 12 scatti")
         tutti.click()
         sync_api.expect(righe).to_have_count(0)
         sync_api.expect(pagina.locator("#lu-esito")).to_contain_text("12 scatti sono tornati com'erano")
         assert all(_dove(archivio_pieno, n) == [] for n in scatti)
-        assert "3 foto" in pagina.locator(f'.lu-tessera[data-id="{p["paese"]}"]').inner_text()
+        sync_api.expect(pagina.locator(f'.lu-tessera[data-id="{p["paese"]}"]')).to_contain_text("3 foto")
         assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         assert not errori, errori
     finally:

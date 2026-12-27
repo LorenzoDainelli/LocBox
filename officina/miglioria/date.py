@@ -7,10 +7,11 @@ DA_1601_A_1970 = 116444736000000000
 
 
 def copia(da: Path, verso: Path) -> None:
-    misura = os.stat(da)
-    os.utime(verso, ns=(misura.st_atime_ns, misura.st_mtime_ns))
+    misura = (da if isinstance(da, Path) else Path(da)).stat()
+    modifica = misura.st_mtime_ns
+    os.utime(verso, ns=(getattr(misura, "st_atime_ns", modifica), modifica))
     if os.name == "nt":
-        nascita = getattr(misura, "st_birthtime_ns", None) or misura.st_ctime_ns
+        nascita = getattr(misura, "st_birthtime_ns", None) or getattr(misura, "st_ctime_ns", modifica)
         _creazione_su_windows(verso, nascita)
 
 

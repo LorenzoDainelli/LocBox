@@ -19,7 +19,8 @@ from officina.miglioria import diario
 from officina.miglioria import dietro as dietro_mod
 from officina.modello import file_media
 from officina.sicuro import ricevuti
-from officina.sicuro.dall_archivio import CHIUSO, CHIUSO_ADESSO, DIVERSA, PERSA, SI_APRE
+from officina.sicuro.dall_archivio import (CHIUSO, CHIUSO_ADESSO, DIVERSA, PERSA, SI_APRE,
+                                           ChiusoSulDisco)
 from officina.web.lavori import Lavoro
 from officina.archivio import motore
 
@@ -405,6 +406,15 @@ def _voce_del_diario(voce: dict, riga) -> dict:
     return {chiave: valore for chiave, valore in dati.items() if valore is not None}
 
 
+def _ancora_chiuso(originale: Path) -> dict:
+    if not isinstance(originale, ChiusoSulDisco):
+        return {}
+    mandato = ricevuti.da_mandare(originale)
+    if not isinstance(mandato, dict):
+        return {}
+    return {"ricevuto_chiuso": {**mandato, "chiave": mandato["chiave"].hex()}}
+
+
 class Miglioratore:
 
     def __init__(self, archivio, lancia: Callable[..., dict] | None = None,
@@ -688,12 +698,18 @@ class Miglioratore:
             self._uno_prestato(riga)
 
     def _prestato(self, miglioria_id: int):
-        return ricevuti.presta(self.archivio, ricevuti.percorsi_della_miglioria(
-            self.archivio, miglioria_id))
+        return ricevuti.presta(self.archivio, self._cantieri(miglioria_id))
+
+    def _cantieri(self, miglioria_id: int) -> list[Path]:
+        with self.archivio.lettura() as connessione:
+            riga = coda.per_id(connessione, miglioria_id)
+            posti = attesa.cantieri(connessione, Path(riga["percorso_originale"]),
+                                    self.archivio.dove.radice) if riga is not None else []
+        return [posto / f"{int(miglioria_id)}-x" for posto in posti]
 
     def _uno_prestato(self, riga) -> None:
         miglioria_id = riga["id"]
-        originale = Path(riga["percorso_originale"])
+        originale = ricevuti.sul_disco(riga["percorso_originale"])
         with self.archivio.lettura() as connessione:
             file = file_media.per_id(connessione, riga["file_id"])
             dove = attesa.cartella(connessione, originale, self.archivio.dove.radice)
@@ -915,6 +931,7 @@ class Miglioratore:
         return {
             "genere": genere,
             "originale": str(originale),
+            **_ancora_chiuso(originale),
             "motori": self._scelti(),
             "intensita": int(self.archivio.impostazione("intensita_scheda") or 100),
             "misura": self._tetto(genere),

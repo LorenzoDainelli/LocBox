@@ -152,8 +152,11 @@ def nome_a_caso() -> str:
     return secrets.token_hex(16)
 
 
-def nome_cartella(mittente_nome: str, al_seriale: int) -> str:
-    pulito = "".join(c for c in mittente_nome if c.isalnum() or c in "-_") or "PC"
+NOME_NEUTRO = "Un altro computer"
+
+
+def nome_cartella(mittente_codice: str, al_seriale: int) -> str:
+    pulito = "".join(c for c in mittente_codice if c.isalnum())[:8] or "PC"
     return f"LocBox-da-{pulito}-{al_seriale:06d}"
 
 

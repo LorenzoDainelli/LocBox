@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import copy
 import json
 import os
 import sqlite3
@@ -17,6 +19,8 @@ VERSIONE_CARTA = 1
 FILE_CARTA = "programma.json"
 PROVE_DI_LETTURA = 20
 PAUSA_DI_LETTURA = 0.1
+RISERVATI = ("copia_esterna", "fisso", "portatili")
+CHIUSI = "riservati"
 _case_nuove: set[str] = set()
 
 _lucchetto = threading.RLock()
@@ -89,7 +93,54 @@ def leggi() -> dict:
             dentro = json.loads(testo)
         except ValueError:
             return _rifai_dalla_copia()
-        return dentro if isinstance(dentro, dict) else {}
+        return _apri_i_riservati(dentro) if isinstance(dentro, dict) else {}
+
+
+def _windows():
+    from officina.programma import sigillo
+
+    porta = sigillo.PortaWindows()
+    return porta if porta.c_e() else None
+
+
+_aperti: list = ["", {}]
+
+
+def _apri_i_riservati(carta: dict) -> dict:
+    chiusi = carta.get(CHIUSI)
+    if not isinstance(chiusi, str):
+        return carta
+    if _aperti[0] != chiusi:
+        try:
+            porta = _windows()
+            if porta is None:
+                return carta
+            letti = json.loads(porta.sproteggi(base64.b64decode(chiusi, validate=True)))
+        except (OSError, ValueError, ErroreOfficina):
+            return carta
+        if not isinstance(letti, dict):
+            return carta
+        _aperti[0], _aperti[1] = chiusi, letti
+    return {**{chiave: valore for chiave, valore in carta.items() if chiave != CHIUSI},
+            **copy.deepcopy(_aperti[1])}
+
+
+def _chiudi_i_riservati(carta: dict) -> dict:
+    da_chiudere = {chiave: carta[chiave] for chiave in RISERVATI if chiave in carta}
+    if not da_chiudere:
+        return carta
+    try:
+        porta = _windows()
+        if porta is None:
+            return carta
+        dati = json.dumps(da_chiudere, sort_keys=True).encode("utf-8")
+        chiusi = porta.proteggi(dati)
+        if porta.sproteggi(chiusi) != dati:
+            return carta
+    except (OSError, ErroreOfficina):
+        return carta
+    return {**{chiave: valore for chiave, valore in carta.items() if chiave not in RISERVATI},
+            CHIUSI: base64.b64encode(chiusi).decode("ascii")}
 
 
 def file_copia() -> Path:
@@ -126,7 +177,7 @@ def _dalla_copia() -> dict | None:
         dentro = json.loads(file_copia().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return dentro if isinstance(dentro, dict) else None
+    return _apri_i_riservati(dentro) if isinstance(dentro, dict) else None
 
 
 def _metti_da_parte_la_rovinata() -> None:
@@ -141,7 +192,7 @@ def scrivi(carta: dict) -> None:
         dove = file_carta()
         dove.parent.mkdir(parents=True, exist_ok=True)
         provvisorio = dove.with_suffix(".scrittura")
-        testo = json.dumps({**carta, "versione_carta": VERSIONE_CARTA},
+        testo = json.dumps({**_chiudi_i_riservati(carta), "versione_carta": VERSIONE_CARTA},
                            ensure_ascii=True, indent=2, sort_keys=True)
         with open(provvisorio, "w", encoding="utf-8") as f:
             f.write(testo)

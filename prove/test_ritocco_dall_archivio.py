@@ -665,7 +665,9 @@ def test_se_l_archivio_non_prende_il_primo_ritocco_non_resta_niente(
     if modo == "chiuso":
         scena.casa.archivio.apri(PAROLA)
     scena.situazione.forzata = None
-    assert _storia(scena, FOTO) == [(_impronta(scena.dati[FOTO]), True)]
+    [(tenuta, sul_disco)] = _storia(scena, FOTO)
+    assert tenuta == _impronta(scena.dati[FOTO])
+    assert sul_disco or modo == "chiuso"
     _mai_in_chiaro(tmp_path, scena.dati[FOTO])
     spia.modo, spia.prima = None, None
     assert _metti(scena) == scena.scatto

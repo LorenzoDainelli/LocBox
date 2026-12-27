@@ -138,11 +138,11 @@ class Finestre:
         finestra = self.principale or self.finestrina
         if sys.platform != "win32" or finestra is None:
             return
-        from System import Func, InvalidOperationException, Type
-
         forma = getattr(finestra, "native", None)
         if forma is None or forma.IsDisposed or not forma.IsHandleCreated:
             return
+        from System import Func, InvalidOperationException, Type
+
         try:
             forma.Invoke(Func[Type](lambda: None))
         except InvalidOperationException:

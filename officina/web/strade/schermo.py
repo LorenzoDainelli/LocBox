@@ -54,6 +54,12 @@ def _pagina_non_da_qui(richiesta: Request):
 
 class _PasswordDelForziere:
 
+    def __init__(self, chi: str = "portatile") -> None:
+        self._chi = chi
+
+    def di(self, id_portatile: str) -> _PasswordDelForziere:
+        return _PasswordDelForziere(f"portatile:{id_portatile}")
+
     def serve(self) -> bool:
         return forziere.per(accesso.aperto().dove).protetto
 
@@ -63,7 +69,7 @@ class _PasswordDelForziere:
         dove = accesso.aperto().dove
         provata = []
         giusta, attesa, occupato = tentativi.freno.prova(
-            "portatile",
+            self._chi,
             lambda: provata.append(1) or forziere.per(dove).la_password_e_giusta(password))
         if occupato:
             raise NoDallaPorta(tentativi.MESSAGGIO_OCCUPATO)

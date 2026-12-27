@@ -20,7 +20,7 @@ def ricorda_la_cartella(connessione, cartella: str) -> None:
     scrivi_impostazione(connessione, DOVE, (cartella or "").strip())
 
 
-def pacchetti_nella_cartella(cartella: str) -> list[dict]:
+def pacchetti_nella_cartella(cartella: str, noti: dict[str, str] | None = None) -> list[dict]:
     dove = Path(cartella.strip()) if cartella and cartella.strip() else None
     if dove is None or not dove.is_dir():
         return []
@@ -35,7 +35,7 @@ def pacchetti_nella_cartella(cartella: str) -> list[dict]:
         trovati.append({
             "cartella": str(figlia),
             "nome": figlia.name,
-            "da": carta.mittente_nome,
+            "da": (noti or {}).get(carta.mittente_codice) or carta.mittente_nome,
             "quanti": carta.quanti_cambiamenti,
             "quanti_file": carta.quanti_file,
             "dal": carta.dal_seriale + 1,
@@ -47,6 +47,10 @@ def pacchetti_nella_cartella(cartella: str) -> list[dict]:
         })
     trovati.sort(key=lambda voce: voce["fatto_il"], reverse=True)
     return trovati
+
+
+def nomi_dei_computer(connessione) -> dict[str, str]:
+    return {riga["codice"]: riga["nome"] for riga in cambiamenti.altre_macchine(connessione)}
 
 
 def stato_dei_computer(connessione) -> dict:

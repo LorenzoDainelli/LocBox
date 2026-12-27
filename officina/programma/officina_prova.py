@@ -22,6 +22,7 @@ from officina.programma import (
     recinto,
     segreti,
     sigillo,
+    tracce_finestra,
     trasloco,
 )
 from officina.programma.recinto import NOME_PROVA, ProvaRifiutata
@@ -245,6 +246,7 @@ class ProgrammaDiProva(avvio.Programma):
             return 0
         try:
             self.crea_la_principale()
+            tracce_finestra.pulisci()
             try:
                 self.webview.start(self._vai_alla_principale_in_sottofondo, private_mode=False,
                                    storage_path=str(carta.casa() / "finestra"),
@@ -258,6 +260,7 @@ class ProgrammaDiProva(avvio.Programma):
                     avvio.avvisa(NOME_PROVA, avvio.SENZA_FINESTRA)
         finally:
             self.spegni_entro()
+            tracce_finestra.pulisci(tentativi=tracce_finestra.TENTATIVI)
             self.istanza.lascia()
         return 0
 

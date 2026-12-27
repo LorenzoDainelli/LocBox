@@ -227,14 +227,14 @@ def costruisci(archivio, dove: Path, password: str,
         righe = cambiamenti.da_mandare(connessione, dal_seriale)
     al_seriale = righe[-1]["seriale"] if righe else dal_seriale
 
-    cartella = Path(dove) / formato.nome_cartella(mia["nome"], al_seriale)
+    cartella = Path(dove) / formato.nome_cartella(mia["codice"], al_seriale)
     cartella.mkdir(parents=True, exist_ok=True)
 
     sale = cifratura.sale_nuovo()
     chiave = cifratura.Chiave.dalla_password(password, sale, formato.COSTO)
     carta = formato.Carta(
         mittente_codice=mia["codice"],
-        mittente_nome=mia["nome"],
+        mittente_nome=formato.NOME_NEUTRO,
         archivio=archivio.dove.nome,
         sale=sale.hex(),
         prova=chiave.prova(),
@@ -250,7 +250,7 @@ def costruisci(archivio, dove: Path, password: str,
     appoggio = None if _sempre_cifrato(archivio) else _appoggio(archivio)
     try:
         note, quanti, quante_mini, peso, dati = _riempi(
-            archivio, appoggio, cartella, chiave, carta, righe, destinataria,
+            archivio, appoggio, cartella, chiave, carta, mia["nome"], righe, destinataria,
             avanzamento)
         if appoggio is None:
             peso += chiave.scrivi_byte(dati, cartella / formato.DATI, formato.DATI).peso
@@ -267,6 +267,7 @@ def costruisci(archivio, dove: Path, password: str,
     carta.peso = peso
     carta.note = [f"{len(note)} avvisi: si leggono quando il pacchetto viene aperto"] if note else []
     carta.scrivi(cartella)
+    carta.mittente_nome = mia["nome"]
     return Fatto(cartella=cartella, carta=carta, note=note)
 
 
@@ -277,7 +278,7 @@ def _sempre_cifrato(archivio) -> bool:
 
 
 def _riempi(archivio, appoggio: Path | None, cartella: Path, chiave: cifratura.Chiave,
-            carta: formato.Carta, righe: list, destinataria,
+            carta: formato.Carta, nome_vero: str, righe: list, destinataria,
             avanzamento: Callable[[int, int], None] | None
             ) -> tuple[list[str], int, int, int, bytes | None]:
     viaggiante = sqlite3.connect(":memory:" if appoggio is None else appoggio)
@@ -298,6 +299,7 @@ def _riempi(archivio, appoggio: Path | None, cartella: Path, chiave: cifratura.C
 
         garantiti = {nome: getattr(carta, nome) for nome in formato.GARANTITI}
         garantiti["note"] = note
+        garantiti["nome_vero"] = nome_vero
         viaggiante.executemany(
             "INSERT INTO informazioni (chiave, valore) VALUES (?, ?)",
             [(nome, json.dumps(valore, ensure_ascii=False))

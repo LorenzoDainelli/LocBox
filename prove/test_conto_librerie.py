@@ -115,13 +115,11 @@ def test_il_conto_usa_gli_stessi_comandi_e_le_versioni_appena_decise(tmp_path, m
     visti = []
 
     def a_vuoto(comando, rapporto, apri, fermati):
-        vincoli = ""
-        if "--constraint" in comando:
-            with open(comando[comando.index("--constraint") + 1], encoding="utf-8") as file:
-                vincoli = file.read()
-        visti.append((comando, vincoli))
+        with open(comando[comando.index("--requirement") + 1], encoding="utf-8") as file:
+            visti.append((comando, file.read()))
         numero = len(visti)
-        return [_voce(f"pezzo{numero}", str(numero), f"https://i/p{numero}.whl")]
+        nome = {1: "numpy", 2: "packaging"}.get(numero, f"pezzo{numero}")
+        return [_voce(nome, str(numero), f"https://i/p{numero}.whl")]
 
     monkeypatch.setattr(conto_, "a_vuoto", a_vuoto)
     monkeypatch.setattr(conto_, "chiedi_il_peso", lambda _: 10)
@@ -129,6 +127,8 @@ def test_il_conto_usa_gli_stessi_comandi_e_le_versioni_appena_decise(tmp_path, m
     lavoratore = librerie.Installatore()
     piano = lavoratore._piano_dei_pesi(["modelli", "miglioria"], None, tmp_path)
     assert set(piano) >= {"modelli", "modelli_soli", "miglioria", "miglioria_timm"}
-    della_miglioria = next(v for c, v in visti if any(p.startswith("diffusers==") for p in c))
-    assert "pezzo1==1" in della_miglioria and "pezzo2==2" in della_miglioria
+    assert "numpy==" in visti[0][1] and "packaging==" in visti[0][1]
+    della_miglioria = next(elenco for _, elenco in visti if "diffusers==" in elenco)
+    assert "numpy==" not in della_miglioria and "packaging==" not in della_miglioria
+    assert all("--require-hashes" not in c and "sha256" not in elenco for c, elenco in visti)
     assert json.dumps(piano["modelli"]) == '{"p1.whl": 10}'

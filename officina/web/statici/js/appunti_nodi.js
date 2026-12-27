@@ -3,9 +3,14 @@ import { chiedi, manda, mandaInBlocco, numeroAParole, scattiAParole } from "./co
 const CHIAVE = "officina.nodi-copiati";
 const ascoltatori = new Set();
 
+try {
+    localStorage.removeItem(CHIAVE);
+} catch (errore) {
+}
+
 export function copiati() {
     try {
-        const letto = JSON.parse(localStorage.getItem(CHIAVE) || "null");
+        const letto = JSON.parse(sessionStorage.getItem(CHIAVE) || "null");
         return letto && Array.isArray(letto.nodi) && letto.nodi.length ? letto : null;
     } catch (errore) {
         return null;
@@ -21,14 +26,12 @@ export function quandoCambiano(funzione) {
     funzione(copiati());
 }
 
-window.addEventListener("storage", (evento) => { if (evento.key === CHIAVE) avvisa(); });
-
 export async function copiaDa(scattoId) {
     const risposta = await chiedi(`/api/scatti/${scattoId}/nodi`);
     const nodi = (risposta.nodi || []).map(({ nodo_id, nome, percorso }) => ({ nodo_id, nome, percorso }));
     if (!nodi.length) throw new Error("Questo scatto non ha ancora nodi da copiare.");
     try {
-        localStorage.setItem(CHIAVE, JSON.stringify({ da: scattoId, nodi }));
+        sessionStorage.setItem(CHIAVE, JSON.stringify({ da: scattoId, nodi }));
     } catch (errore) {
         throw new Error("Non riesco a tenere i nodi copiati in questa finestra.");
     }

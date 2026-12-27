@@ -25,6 +25,7 @@ from officina.programma import (
     pagine,
     scheda,
     segreti,
+    tracce_finestra,
 )
 from officina.programma.aggiornarsi import Aggiornarsi
 from officina.programma.finestre import ICONA, Finestre
@@ -1778,6 +1779,7 @@ class Programma(ColFisso, Finestre, Aggiornarsi):
                 partenza = None
             guardia = finestra_ferma.Guardia(self.tocca_la_finestra)
             guardia.parti()
+            tracce_finestra.pulisci()
             try:
                 self.webview.start(partenza, private_mode=False,
                                    storage_path=str(carta.casa() / "finestra"),
@@ -1792,6 +1794,7 @@ class Programma(ColFisso, Finestre, Aggiornarsi):
                 guardia.ferma()
         finally:
             self.spegni_entro()
+            tracce_finestra.pulisci(tentativi=tracce_finestra.TENTATIVI)
             self.istanza.lascia()
         if self.da_installare_dopo is not None:
             aggiornamenti.installa(self.da_installare_dopo)

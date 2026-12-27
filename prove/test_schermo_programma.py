@@ -44,10 +44,10 @@ def test_il_portatile_sceglie_di_fare_da_schermo_e_si_collega(fisso):
     assert programma.passo() == "schermo-cerca"
     assert carta.cartella_dati() is None
 
+    codice, _ = fisso.mostra_il_codice()
     trovati = programma.cerca_il_fisso()["fissi"]
     assert trovati and trovati[0]["password"] is True
 
-    codice, _ = fisso.mostra_il_codice()
     risposta = programma.abbina_il_fisso("127.0.0.1", fisso.porta_tcp, codice,
                                          "cavallo-batteria")
     assert risposta["stato"]["passo"] == "apertura"

@@ -242,6 +242,7 @@ def test_il_ponte_rifiuta_i_comandi_che_arrivano_da_altre_pagine(porta, archivio
 
 
 def test_il_fisso_si_trova_nella_rete_di_casa(porta):
+    porta.mostra_il_codice()
     trovati = collega.cerca(secondi=1.0)
     assert any(voce["impronta"] == porta.certificato.impronta for voce in trovati)
 
@@ -287,6 +288,7 @@ def test_appena_aperta_la_porta_risponde_anche_se_il_filo_parte_tardi(casa, monk
     vecchia, porta_mod.porta = porta_mod.porta, nuova
     try:
         nuova.apri(_Password("cavallo-batteria"))
+        nuova.mostra_il_codice()
         trovati = collega.cerca(secondi=1.2)
     finally:
         nuova.chiudi()

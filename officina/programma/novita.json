@@ -1,7 +1,39 @@
 [
   {
-    "numero": 41,
+    "numero": 42,
     "versione": null,
+    "data": "27 dicembre",
+    "titolo": "Altre protezioni per i tuoi dati",
+    "semplice": [
+      [
+        "scudo",
+        "Chiudendo il programma, la finestra dimentica le pagine che hai aperto. I nomi di persone e luoghi non finiscono più nei titoli."
+      ],
+      [
+        "chiave",
+        "Il fisso si fa trovare nella rete solo dai tuoi portatili, oppure mentre mostra il codice. Per collegare un portatile nuovo, apri prima il codice sul fisso."
+      ],
+      [
+        "scudo",
+        "Quando migliori una foto arrivata da un altro computer, l'originale resta cifrato per tutto il lavoro."
+      ],
+      [
+        "scudo",
+        "Le librerie dei modelli e del miglioramento si installano solo se sono identiche a quelle previste."
+      ],
+      [
+        "scintilla",
+        "La prova sul video prova a togliere solo il pezzo in più, senza mangiare i bordi della tua sagoma, e ti dice quale modo funziona meglio. Le tue sagome non cambiano."
+      ]
+    ],
+    "tecnico": [
+      "Falle 3, 5, 15, 19, 23 e 24. programma.json: copia_esterna, fisso e portatili chiusi con DPAPI. Pacchetti di sincronia senza il nome del computer in chiaro. officina/programma/impronte_librerie.txt con --require-hashes; torch resta senza impronte nostre.",
+      "Prova sul video 13: due_largo (resto staccato dal bordo) e tre tagli senza scheda, grosso, dove_serve e grosso_dove_serve. Tolti dalla prova due_foto e due_tutto: il resto trovato era fra 5 e 17 volte la sagoma."
+    ]
+  },
+  {
+    "numero": 41,
+    "versione": "2.0.0-beta.340",
     "data": "26 dicembre",
     "titolo": "Prova sul video: due pezzi insieme",
     "semplice": [
