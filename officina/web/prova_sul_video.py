@@ -21,7 +21,7 @@ from officina.web import (
 )
 
 COSA = "la prova sul video"
-VERSIONE = "15"
+VERSIONE = "16"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -45,7 +45,7 @@ CON_IL_MANCA = (PRUDENTE, DENTRO)
 PRUDENZE = (0.0, 2.0, 4.0)
 PRUDENZA_DENTRO = 2.0
 GUIDA_CONTRO_OGGI = ("5", "6", "7", "8", "9", "10", "11",
-                     "12", "13", VERSIONE)
+                     "12", "13", "14", "15", VERSIONE)
 MISURE = {DUE_LATI: (VECCHIA, AVANTI), FUTURO: (FUTURO, VECCHIA),
           LONTANE_FUTURO: (LONTANE_FUTURO, VECCHIA),
           "insieme_e_lontane": (LONTANE_FUTURO, LONTANE),
@@ -1404,27 +1404,31 @@ class ProvaSulVideo:
         intere = nei_due("due sensi", versi, opz)
         prima = min(f for f, dati in tenute.items() if dati)
         uscite = {**arrivi[0], prima: arrivi[1].get(prima)}
-        tagliate = self._tagliate_nei_due_sensi(video, tenute, letti, versi, opz, intere, uscite,
-                                                nei_due)
+        tagliate, misurate = self._tagliate_nei_due_sensi(video, tenute, versi, opz, intere,
+                                                          uscite, arrivi, nei_due)
         modi = {}
-        for come, sensi in ((due_sensi.SENZA, intere), (due_sensi.CON, tagliate)):
+        for come, sensi, fidati in (
+                (due_sensi.SENZA, intere, fiducia), (due_sensi.CON, tagliate, fiducia),
+                (due_sensi.MISURATO, misurate.get("sensi"), misurate.get("fiducia"))):
             for modo in due_sensi.MODI if sensi else ():
-                unite = due_sensi.unisci(modo, *sensi, letti, fiducia, self._controlla)
+                unite = due_sensi.unisci(modo, *sensi, letti, fidati, self._controlla)
                 conti = self._conti_dei(gruppi_, {
                     f: esito(risposte[f], unite.get(f)) for f in letti})
                 if conti.get("tutti"):
                     modi[f"{modo}, {come}"] = conti
         return {"fiducia": [[*fra, *(round(v, 4) for v in voti)]
-                            for fra, voti in sorted(fiducia.items())], "modi": modi}
+                            for fra, voti in sorted(fiducia.items())], "modi": modi,
+                "misurati": misurate.get("scelte", [])}
 
-    def _tagliate_nei_due_sensi(self, video: tuple, tenute: dict, letti: list[int],
+    def _tagliate_nei_due_sensi(self, video: tuple, tenute: dict,
                                 versi: tuple[list, list], opz: dict, intere: list[dict],
-                                uscite: dict, nei_due) -> list[dict] | None:
+                                uscite: dict, arrivi: list[dict],
+                                nei_due) -> tuple[list[dict] | None, dict]:
         from officina.ritocco import due_pezzi
 
         cerca, taglia = causa_dell_errore, taglio_del_resto
         larghe = {cerca.DUE_USCITA: uscite}
-        per_modo = []
+        per_modo, corte, prove = [], {}, {}
         for nome in cerca.TAGLI:
             resti, misure_ = self._i_resti(video, tenute, nome, larghe)
             serve = taglia.dove_serve(misure_)
@@ -1434,11 +1438,48 @@ class ProvaSulVideo:
             per_modo.append([{f: taglia.taglia(base.get(f), altra.get(f)) for f in base}
                              for base, altra in zip(intere, due, strict=True)]
                             if serve else None)
+            corte[nome] = per_modo[-1] or intere
+            finte = tuple([t for t in verso if t.da in serve]
+                          for verso in due_sensi.controprove(tenute))
+            provate = (nei_due(f"controprova {nome}", finte, {due_pezzi.DUE_PEZZI: resti})
+                       if any(finte) else [{}, {}])
+            prove[nome] = [{f: taglia.taglia(base.get(f), altra.get(f)) for f in base}
+                           for base, altra in zip(arrivi, provate, strict=True)]
         if not any(per_modo):
-            return None
+            return None, {}
         uno, altro = (sensi or intere for sensi in per_modo)
         return [{f: taglia.metti_insieme(taglia.A_META, una.get(f), due.get(f)) for f in una}
-                for una, due in zip(uno, altro, strict=True)]
+                for una, due in zip(uno, altro, strict=True)], self._col_taglio_misurato(
+                    tenute, versi, intere, corte, arrivi, prove)
+
+    def _col_taglio_misurato(self, tenute: dict, versi: tuple[list, list], intere: list[dict],
+                             corte: dict[str, list[dict]], arrivi: list[dict],
+                             prove: dict[str, list[dict]]) -> dict:
+        quali = due_sensi.varianti(corte)
+        voti = {}
+        for n, finte in enumerate(due_sensi.controprove(tenute)):
+            for t in finte:
+                self._controlla()
+                f = t.inizio
+                sue = {nome: due[n].get(f) for nome, due in prove.items()}
+                voti[n, t.da, f] = {q: float(esito(tenute[f], due_sensi.variante(
+                    q, arrivi[n].get(f), sue))["iou"]) for q in quali}
+        scelte, solita = due_sensi.scegli_le_varianti(voti), due_sensi.di_solito(voti)
+        di_chi = {(n, da): scelta for (n, da, _), scelta in scelte.items()}
+        sensi: list[dict] = [{}, {}]
+        for n, verso in enumerate(versi):
+            for t in verso:
+                quale = di_chi.get((n, t.da), solita)
+                for f in range(t.inizio, t.fine + 1):
+                    if f in intere[n]:
+                        self._controlla()
+                        sensi[n][f] = due_sensi.variante(
+                            quale, intere[n][f], {nome: due[n].get(f) for nome, due in corte.items()})
+        fidati = {(una, altra): tuple(voti[chi][scelte[chi]] for chi in (
+            (0, una, altra), (1, altra, una))) for una, altra in due_sensi.coppie(tenute)}
+        return {"sensi": sensi, "fiducia": fidati, "scelte": [
+            [da, f, *scelte[n, da, f], round(suoi[due_sensi.INTERA, 1.0], 4),
+             round(suoi[scelte[n, da, f]], 4)] for (n, da, f), suoi in sorted(voti.items())]}
 
     def _con_due_pezzi(self, video: tuple, file_id: int, chiave: int, risposte: dict,
                        tenute: dict, letti: list[int], tue: set[int], opz: dict, causa: dict,

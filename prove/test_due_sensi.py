@@ -137,9 +137,38 @@ def test_la_prova_misura_i_due_sensi_e_la_seconda_volta_li_ritrova(
     assert [voce[:2] for voce in dati["fiducia"]] == [[0, 20], [20, 40]]
     assert all(0 < voto < 1 for voce in dati["fiducia"] for voto in voce[2:])
     assert set(dati["modi"]) == {f"{modo}, {come}" for modo in due_sensi.MODI
-                                 for come in (due_sensi.SENZA, due_sensi.CON)}
+                                 for come in (due_sensi.SENZA, due_sensi.CON,
+                                              due_sensi.MISURATO)}
+    assert len(dati["misurati"]) == 4
+    assert all(voce[5] >= voce[4] for voce in dati["misurati"])
     base = fatto["due_pezzi"][fatto["modo"]]["conti"]["tutti"]
     assert dati["modi"][f"{due_sensi.VICINO}, {due_sensi.SENZA}"]["tutti"]["con"] == base["con"]
     assert "dai due sensi, controprova" in "\n".join(causa.dettagli(fatto))
     al_clic.chiamate.clear()
     assert _corri(prova, pronto)["causa"] == fatto and not al_clic.chiamate
+
+
+def test_la_quota_sposta_il_taglio_dal_corto_al_lungo():
+    corta, lunga = _chiusa(_scatola(60, 100)), _chiusa(_scatola(10, 100))
+    cime = [int(numpy.flatnonzero(_aperta(due_sensi.variante(
+        ("due_uscita", quota), lunga, {"due_uscita": corta}))[:, 60])[0])
+        for quota in due_sensi.QUOTE]
+    assert cime[0] == 60 and cime == sorted(cime, reverse=True)
+    for cima, atteso in zip(cime, (60, 47, 35, 22), strict=True):
+        assert abs(cima - atteso) <= 2
+    assert due_sensi.variante((due_sensi.INTERA, 1.0), lunga, {"due_uscita": corta}) is lunga
+    assert due_sensi.variante(("due_uscita", 0.5), lunga, {"due_uscita": lunga}) is lunga
+
+
+def test_ogni_tratto_prende_il_taglio_che_arriva_meglio():
+    uno, due, tre = due_sensi.varianti(["due_uscita"])[:3]
+    voti = {(0, 0, 20): {uno: 0.6, due: 0.9, tre: 0.8}, (0, 20, 40): {uno: 0.95, due: 0.5, tre: 0.8}}
+    assert due_sensi.scegli_le_varianti(voti) == {(0, 0, 20): due, (0, 20, 40): uno}
+    assert due_sensi.di_solito(voti) == tre
+    assert due_sensi.scegli_le_varianti({}) == {}
+    assert due_sensi.di_solito({}) == (due_sensi.INTERA, 1.0)
+
+
+def test_a_pari_voto_non_si_taglia():
+    voti = {(0, 0, 20): dict.fromkeys(due_sensi.varianti(["due_uscita"]), 0.9)}
+    assert due_sensi.scegli_le_varianti(voti) == {(0, 0, 20): (due_sensi.INTERA, 1.0)}

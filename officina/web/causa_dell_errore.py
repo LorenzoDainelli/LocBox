@@ -23,7 +23,8 @@ DUE_LARGO = "due_largo"
 DI_NUOVO = "di_nuovo"
 I_DUE_PEZZI = TAGLI = (DUE_USCITA, DUE_LARGO)
 AVANTI_, INDIETRO_ = "avanti", "indietro"
-NEI_DUE_SENSI = tuple(f"{cosa}, {verso}" for cosa in ("controprova", "due sensi", *TAGLI)
+NEI_DUE_SENSI = tuple(f"{cosa}, {verso}" for cosa in ("controprova", "due sensi", *TAGLI,
+                                                        *(f"controprova {t}" for t in TAGLI))
                       for verso in (AVANTI_, INDIETRO_))
 PASSAGGI = (DOPPIE, USCITE, GIUDICE, ANDATA, RITORNO, SCELTE, QUADRUPLE)
 TUTTI = (*PASSAGGI[:2], DUE_FOTO, *I_DUE_PEZZI, DUE_TUTTO, DI_NUOVO, *NEI_DUE_SENSI,

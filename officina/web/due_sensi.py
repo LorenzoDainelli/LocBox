@@ -5,7 +5,7 @@ from itertools import pairwise
 from officina.ritocco import maschere, segui
 from officina.web import taglio_del_resto
 
-VERSIONE = "1"
+VERSIONE = "2"
 DUE_SENSI = "due_sensi"
 FASCIA = 0.06
 POCO = 0.02
@@ -13,7 +13,10 @@ ATTACCATO = 2.0
 VICINO, DISTANZA, PROVA, SCELTA = ("solo dalla più vicina", "pesa la distanza",
                                    "pesa la controprova", "sceglie la controprova")
 MODI = (VICINO, DISTANZA, PROVA, SCELTA)
-SENZA, CON = "senza taglio", "con il taglio"
+SENZA, CON, MISURATO = "senza taglio", "con il taglio", "con il taglio misurato"
+INTERA = "intera"
+QUOTE = (0.0, 0.25, 0.5, 0.75)
+SUO = 0.5
 
 
 def _ferme(tenute: dict[int, bytes]) -> list[int]:
@@ -142,11 +145,72 @@ def unisci(modo: str, avanti: dict[int, bytes], indietro: dict[int, bytes], lett
     return fuori
 
 
+def varianti(tagli) -> list[tuple]:
+    return [(INTERA, 1.0), *((nome, quota) for nome in tagli for quota in QUOTE),
+            (taglio_del_resto.A_META, 0.5)]
+
+
+def fino_a(corta, lunga, quota: float):
+    import cv2
+    import numpy
+
+    fuori = corta.copy()
+    pezzi = lunga & ~corta
+    if not corta.any() or not pezzi.any():
+        return fuori
+    lontano = cv2.distanceTransform((~corta).astype(numpy.uint8), cv2.DIST_L2, 5)
+    quanti, etichette = cv2.connectedComponents(pezzi.astype(numpy.uint8), connectivity=8)
+    for n in range(1, quanti):
+        qui = etichette == n
+        distanze = lontano[qui]
+        vicino, fondo = float(distanze.min()), float(distanze.max())
+        fuori[qui] = distanze <= vicino + quota * (fondo - vicino)
+    return fuori
+
+
+def variante(quale: tuple, intera: bytes | None, tagliate: dict[str, bytes | None]) -> bytes | None:
+    nome, quota = quale
+    if nome == INTERA or intera is None:
+        return intera
+    if nome == taglio_del_resto.A_META:
+        return taglio_del_resto.metti_insieme(nome, *tagliate.values())
+    corta = tagliate.get(nome)
+    if corta is None or corta == intera or not quota:
+        return intera if corta is None else corta
+    prima, dopo = maschere.apri(corta), maschere.apri(intera)
+    if prima is None or dopo is None:
+        return intera
+    dopo = maschere.per_misura(dopo, prima.larghezza, prima.altezza)
+    fuori = fino_a(maschere.intera(prima), maschere.intera(dopo), quota)
+    return maschere.comprimi(fuori, (0, 0), prima.larghezza, prima.altezza)
+
+
+def scegli_le_varianti(voti: dict[tuple, dict[tuple, float]]) -> dict[tuple, tuple]:
+    if not voti:
+        return {}
+    quali = list(next(iter(voti.values())))
+    medie = {q: sum(suoi[q] for suoi in voti.values()) / len(voti) for q in quali}
+    return {chi: max(quali, key=lambda q, suoi=suoi: SUO * suoi[q] + (1.0 - SUO) * medie[q])
+            for chi, suoi in voti.items()}
+
+
+def di_solito(voti: dict[tuple, dict[tuple, float]]) -> tuple:
+    if not voti:
+        return INTERA, 1.0
+    quali = list(next(iter(voti.values())))
+    return max(quali, key=lambda q: sum(suoi[q] for suoi in voti.values()))
+
+
 def righe(dati: dict | None, numeri) -> list[str]:
     if not dati:
         return []
     fuori = ["    dai due sensi, controprova (arrivo sulla sagoma nota): " + " · ".join(
         f"{una}-{altra} avanti {a} indietro {i}" for una, altra, a, i in dati["fiducia"])]
+    misurati = dati.get("misurati") or []
+    if misurati:
+        fuori.append("    dai due sensi, taglio misurato: " + " · ".join(
+            f"{da} verso {arrivo} {nome} {quota} voto {prima} diventa {dopo}"
+            for da, arrivo, nome, quota, prima, dopo in misurati))
     for nome, conti in dati["modi"].items():
         fuori.append(f"    dai due sensi, {nome}: {numeri(conti['tutti'])}")
         fuori.extend(f"      {quali}: {numeri(conto)}" for quali, conto in conti.items()
@@ -154,6 +218,28 @@ def righe(dati: dict | None, numeri) -> list[str]:
     return fuori
 
 
-__all__ = ["CON", "DISTANZA", "DUE_SENSI", "MODI", "PROVA", "SCELTA", "SENZA", "VERSIONE",
-           "VICINO", "controprove", "coppie", "fondi", "pesi", "quanto_ci_si_fida", "righe",
-           "tratti", "unisci"]
+__all__ = [
+    "CON",
+    "DISTANZA",
+    "DUE_SENSI",
+    "INTERA",
+    "MISURATO",
+    "MODI",
+    "PROVA",
+    "SCELTA",
+    "SENZA",
+    "VERSIONE",
+    "VICINO",
+    "controprove",
+    "coppie",
+    "di_solito",
+    "fondi",
+    "pesi",
+    "quanto_ci_si_fida",
+    "righe",
+    "scegli_le_varianti",
+    "tratti",
+    "unisci",
+    "variante",
+    "varianti",
+]

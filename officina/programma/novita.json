@@ -1,7 +1,24 @@
 [
   {
-    "numero": 45,
+    "numero": 46,
     "versione": null,
+    "data": "27 dicembre",
+    "titolo": "La prova sul video misura quanto tagliare",
+    "semplice": [
+      [
+        "scintilla",
+        "La Prova sul video impara dalle tue sagome quanto pezzo in più togliere in ogni tratto, invece di fermarsi sempre a metà. Per ora è solo un test: le Sagome non cambiano."
+      ]
+    ],
+    "tecnico": [
+      "Controprove anche con i due tagli: si provano 10 misure del taglio e si tiene quella che arriva meglio sulla sagoma nota, mediata con tutti gli altri tratti.",
+      "La fiducia fra avanti e indietro si ricalcola con il taglio scelto.",
+      "I risultati finiscono nei dettagli tecnici, alla voce «con il taglio misurato»."
+    ]
+  },
+  {
+    "numero": 45,
+    "versione": "2.0.0-beta.344",
     "data": "27 dicembre",
     "titolo": "La prova sul video guarda da tutti e due i lati",
     "semplice": [
