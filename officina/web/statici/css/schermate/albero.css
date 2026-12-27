@@ -31,7 +31,7 @@
 
 .mappa-corpo[hidden], .mappa-testa [hidden] { display: none !important; }
 .mappa .mappa-testa { gap: 10px; padding: 10px 18px; background: var(--fondo); border-bottom: 0.5px solid var(--linea); }
-.mappa-testa .campo-cerca { width: 280px; }
+.mappa-testa .campo-cerca { width: clamp(150px, 100vw - 1240px, 280px); }
 .mappa-schede button { display: inline-flex; align-items: center; gap: 6px; }
 .mappa-schede button[aria-selected="true"] { background: var(--carta); color: var(--ink); font-weight: 500; box-shadow: inset 0 0 0 0.5px var(--linea-forte); }
 .mappa-testa #mostra-archiviati.piena { background: var(--carta-sopra); color: var(--ink); }
@@ -44,3 +44,6 @@
 
 .mappa .pannello-nodo h2 { margin: -6px 0 0; font: var(--peso-titolo) 26px/1.2 var(--serif); }
 .mappa .pannello-nodo .bollino { justify-self: start; }
+.mappa-tecnici { position: relative; flex: none; }
+.mappa-tecnici .tecnici-riserva { position: absolute; z-index: 6; right: 0; top: calc(100% + 8px); width: 420px; padding: 14px 16px; background: var(--carta); border: 0.5px solid var(--linea); border-radius: 12px; }
+.mappa-tecnici .tasto-tecnici { height: 28px; font-size: var(--testo-minore); font-weight: 500; }

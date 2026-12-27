@@ -1,7 +1,22 @@
 [
   {
-    "numero": 43,
+    "numero": 44,
     "versione": null,
+    "data": "27 dicembre",
+    "titolo": "L'albero si racconta senza nomi",
+    "semplice": [
+      [
+        "albero",
+        "Nell'Albero dei nodi c'è il tasto «Dettagli tecnici»: copia solo la forma, cioè quanti figli ha ogni nodo. Niente nomi, niente foto."
+      ]
+    ],
+    "tecnico": [
+      "GET /api/albero/forma: figli per nodo e per livello, fratelli ordinati per grandezza. Nomi, criteri, esempi e identificativi restano fuori."
+    ]
+  },
+  {
+    "numero": 43,
+    "versione": "2.0.0-beta.342",
     "data": "27 dicembre",
     "titolo": "La prova sul video si avvicina alla soluzione",
     "semplice": [

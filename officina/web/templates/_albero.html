@@ -24,6 +24,14 @@
         <button class="tasto-comando nudo piccolo solo-cose" id="mostra-archiviati" type="button">mostra archiviati</button>
         <button class="tasto-comando nudo piccolo solo-cose" id="rimetti-a-fuoco" type="button">{{ icona('bersaglio', 14) }} Rimetti a fuoco</button>
         <button class="tasto-comando piccolo solo-cose" id="nuovo-nodo" type="button">{{ icona('piu', 14) }} Nuovo nodo <kbd data-tasto-di="albero.nuovo">N</kbd></button>
+        <div class="mappa-tecnici solo-cose">
+            <button class="tasto-linea tasto-tecnici" type="button" id="albero-tecnici"><span class="tecnici-prima">Dettagli tecnici</span><span class="tecnici-dopo" aria-hidden="true">{{ icona('spunta', 16) }}Copiati!</span></button>
+            <div class="tecnici-riserva" hidden>
+                <p>Non sono riuscito a copiare. Il testo è selezionato: premi Ctrl+C.</p>
+                <pre class="tecnici-testo"></pre>
+            </div>
+            <span class="solo-lettori" role="status"></span>
+        </div>
         <span class="minuscolo tenue torna-esc"><kbd>Esc</kbd> torna</span>
     </div>
 

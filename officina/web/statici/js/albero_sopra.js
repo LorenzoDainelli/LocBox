@@ -1,4 +1,4 @@
-import { siStaScrivendo } from "/statici/js/comune.js";
+import { chiedi, siStaScrivendo } from "/statici/js/comune.js";
 import { quale, usatoQui } from "/statici/js/tasti.js";
 
 const $ = (nome) => document.getElementById(nome);
@@ -34,6 +34,8 @@ async function riempi(dove) {
         await import("/statici/js/albero.js?genere=oggetti&prefisso=oggetti-");
 
         await import("/statici/js/mappa_persone.js");
+        const { tastoTecnici } = await import("/statici/js/tasto_tecnici.js");
+        tastoTecnici($("albero-tecnici"), () => chiedi("/api/albero/forma").then((esito) => esito.testo));
         const chiudi = $("chiudi-albero");
         if (chiudi) chiudi.addEventListener("click", chiudi_albero);
         const da = document.querySelector(".voce[aria-current='page'] .voce-nome")?.textContent.trim()

@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from officina.archivio import accesso
 from officina.archivio.database import tutti, uno
 from officina.errori import ErroreOfficina
-from officina.modello import etichette, fotografie, frasi, nodi, persone
+from officina.modello import etichette, forma_albero, fotografie, frasi, nodi, persone
 from officina.parole import a_parole
 from officina.web import vista
 
@@ -46,6 +46,12 @@ def albero_schermata(richiesta: Request):
         "dati": vista.json_per_la_pagina({"nodi": forma,
                                          "senza_etichetta": senza}),
     })
+
+
+@strada.get("/api/albero/forma")
+def albero_forma():
+    with accesso.aperto().lettura() as connessione:
+        return {"testo": forma_albero.resoconto(connessione)}
 
 
 def forma_dell_albero(connessione, con_archiviati: bool = True) -> list[dict]:
