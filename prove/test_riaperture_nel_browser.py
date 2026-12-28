@@ -65,6 +65,28 @@ def test_il_pannello_di_un_luogo_mostra_la_sua_stanza(archivio_pieno):
         gestore.stop()
 
 
+def test_la_linguetta_cliccata_mentre_l_albero_si_apre_non_si_perde(archivio_pieno):
+    prepara(archivio_pieno)
+    gestore, browser, pagina, _ = apri(archivio_pieno, 1440, 900)
+    ferme = []
+    try:
+        pagina.route("**/statici/js/mappa_persone.js*", ferme.append)
+        pagina.goto("http://prova/officina?albero=1")
+        pagina.wait_for_function("() => document.getElementById('scheda-luoghi')")
+        pagina.evaluate("() => document.getElementById('scheda-luoghi').click()")
+        pagina.wait_for_timeout(300)
+        pagina.unroute("**/statici/js/mappa_persone.js*")
+        while not ferme:
+            pagina.wait_for_timeout(50)
+        ferme[0].fallback()
+        pagina.wait_for_selector("#luoghi-mappa-luoghi", state="visible", timeout=8000)
+        assert pagina.get_attribute("#scheda-luoghi", "aria-selected") == "true"
+        assert not pagina.is_visible("#mappa-cose")
+    finally:
+        browser.close()
+        gestore.stop()
+
+
 def test_invio_su_annulla_non_cancella_niente(archivio):
     gestore, browser, pagina, _ = apri(archivio, 1440, 900)
     mandate = []

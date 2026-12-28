@@ -56,6 +56,10 @@
       [
         "video",
         "Prova sul video: due test nuovi. Il primo ingrandisce attorno all'oggetto, prendendo i dettagli dal video originale. Il secondo rifà la prova partendo da sagome diverse, per vedere se il risultato regge."
+      ],
+      [
+        "albero",
+        "Albero: se clicchi «Luoghi» o «Persone» mentre l'albero si sta ancora aprendo, il clic non si perde più."
       ]
     ],
     "tecnico": [

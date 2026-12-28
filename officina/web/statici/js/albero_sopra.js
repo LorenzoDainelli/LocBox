@@ -98,6 +98,12 @@ export async function apri_albero(scheda = "cose") {
     dove.hidden = false;
     document.body.classList.add("con-albero-sopra");
     laBarra(true);
+    let voluta = scheda;
+    const segnaLaVoluta = (evento) => {
+        const linguetta = evento.target.closest("[role='tab'][id^='scheda-']");
+        if (linguetta) voluta = linguetta.id.slice("scheda-".length);
+    };
+    dove.addEventListener("click", segnaLaVoluta, true);
     try {
         await riempi(dove);
     } catch (errore) {
@@ -109,9 +115,11 @@ export async function apri_albero(scheda = "cose") {
             + (document.body.dataset.dove === "foto" ? "foto" : "officina")
             + (scheda !== "cose" ? `&scheda=${scheda}` : "");
         return;
+    } finally {
+        dove.removeEventListener("click", segnaLaVoluta, true);
     }
 
-    document.dispatchEvent(new CustomEvent("albero-scheda", { detail: scheda }));
+    document.dispatchEvent(new CustomEvent("albero-scheda", { detail: voluta }));
     document.dispatchEvent(new CustomEvent("albero-aperto"));
 }
 
