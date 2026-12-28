@@ -1127,7 +1127,7 @@ class Programma(ColFisso, Finestre, Aggiornarsi):
         self.guasto = messaggio
         if self.principale is not None:
             self.principale.load_html(pagine.attesa(
-                "Non sono riuscito ad aprire l'archivio", messaggio, gira=False,
+                "Non sono riuscito ad aprire l'archivio", messaggio, fotina="ferma",
                 versione=self.versione, tecnico=tecnico, rimetti=rimetti))
         elif self.finestrina is not None:
             self.finestrina.evaluate_js("window.location.reload()")

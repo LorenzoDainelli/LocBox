@@ -1,4 +1,4 @@
-<!doctype html>
+{% from "_fotina_viva.html" import fotina_viva %}{% from "_passi.html" import passi as elenco %}<!doctype html>
 <html lang="it" {{ attributi|safe }}>
 <head>
 <meta charset="utf-8">
@@ -7,6 +7,8 @@
 {{ fondamenta }}
 {{ componenti }}
 {{ carattere }}
+{{ stile_fotina }}
+{{ stile_scena }}
 [hidden] { display: none !important; }
 body { overflow: hidden; user-select: none; }
 .finestrina {
@@ -19,47 +21,26 @@ body { overflow: hidden; user-select: none; }
 .passo[hidden] { display: none; }
 .passo[data-passo="chiave"], .passo[data-passo="schermo-cerca"] { overflow-y: auto; }
 .passo[data-passo="chiave"] > *, .passo[data-passo="schermo-cerca"] > * { flex-shrink: 0; }
-.passo h1 { font: 400 25px/1.2 var(--serif); letter-spacing: -0.01em; text-wrap: balance; }
+.passo h1 { font-size: 30px; font-weight: 650; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
 .passo.al-centro { align-items: center; justify-content: center; text-align: center; gap: 16px; }
-.passo.al-centro p { color: var(--attenuato); font: 15.5px/1.5 var(--serif); }
-.passo.al-centro .campo { width: 100%; height: 42px; }
-.passo.al-centro .tasto-comando.largo { width: 100%; height: 40px; }
+.passo.al-centro p { color: var(--tenue); font-size: 16px; line-height: 24px; }
+.passo.al-centro .nota { font-size: 14px; line-height: 20px; }
+.posto-fotina { width: 176px; height: 176px; flex: none; margin-bottom: 8px; }
+.posto-fotina .fv { width: 100%; height: 100%; }
+.posto-fotina.piccolo { width: 84px; height: 84px; margin: 0 auto; }
+[data-passo="schermo-cerca"].passo { text-align: center; gap: 12px; }
+[data-passo="schermo-cerca"] h1 + p { margin: 0 auto; color: var(--tenue); font-size: 16px; line-height: 24px; }
+[data-passo="schermo-cerca"] .campo { width: 100%; height: 44px; font-size: 16px; }
+[data-passo="schermo-cerca"] .scelte .tasto-comando { justify-content: center; text-align: center; min-height: 40px; padding-block: 0; font-size: 15px; }
+[data-passo="schermo-cerca"] .scelte .tasto-comando.accento { min-height: 44px; font-size: 16px; font-weight: 600; }
+.passo.al-centro .campo, .passo.al-centro .tasto-comando.largo { height: 44px; font-size: 16px; }
+.passo.al-centro .tasto-comando.largo { font-weight: 600; }
+.av-passi li { font-size: 18px; line-height: 26px; text-align: left; }
+.passo.al-centro .campo { width: 100%; }
+.passo.al-centro .tasto-comando.largo { width: 100%; }
 .nota { font-size: var(--testo-minore); color: var(--tenue); }
-.fotina.dorme .occhi span { height: 2px; margin-top: 7px; animation: none; }
-.fotina.sveglia .occhi span { animation: si-sveglia 1.2s var(--uscita) both, fotina-batte 4s 1.4s infinite; }
-@keyframes si-sveglia { from { transform: scaleY(.15); } }
-.passi { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 280px; text-align: left; }
-.passi li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--tenue); transition: color var(--passo) var(--uscita); }
-.passi li.fatto, .passi li.adesso { color: var(--ink); }
-.spunta { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 0.5px solid var(--linea-forte); color: transparent; flex: none; transition: background var(--passo) var(--uscita), color var(--passo) var(--uscita); }
-.passi li.fatto .spunta { background: var(--accento); border-color: var(--accento); color: var(--su-accento); }
-.passi li.adesso .spunta { border-color: var(--accento); box-shadow: 0 0 0 3px var(--alone); }
-.linea { width: 280px; height: 3px; border-radius: 999px; background: var(--pozzo); overflow: hidden; }
-.linea span { display: block; height: 100%; width: 6%; border-radius: inherit; background: var(--accento); transition: width 1s var(--uscita); }
-.passi li { transition: color var(--passo) var(--uscita), transform var(--passo) var(--uscita), opacity var(--passo) var(--uscita); }
-.passi li:not(.fatto):not(.adesso) { opacity: .62; }
-.passi li.adesso { transform: translateX(3px); }
-.passi li.adesso .spunta { animation: spunta-respira 1.6s ease-in-out infinite; }
-@keyframes spunta-respira { 0%, 100% { box-shadow: 0 0 0 3px var(--alone); } 50% { box-shadow: 0 0 0 6px transparent; } }
-.spunta path { stroke-dasharray: 22; stroke-dashoffset: 22; }
-.passi li.fatto .spunta { animation: spunta-scatta 420ms cubic-bezier(.2, 1.5, .4, 1) both; }
-.passi li.fatto .spunta path { stroke-dashoffset: 0; transition: stroke-dashoffset 360ms 120ms var(--uscita); }
-@keyframes spunta-scatta { from { transform: scale(.55); } to { transform: none; } }
-.linea span { position: relative; overflow: hidden; }
-.linea span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--su-accento) 55%, transparent), transparent); transform: translateX(-100%); animation: linea-luccica 1.8s ease-in-out infinite; }
-@keyframes linea-luccica { to { transform: translateX(100%); } }
-.esce { animation: esce 520ms var(--uscita) forwards !important; }
-@keyframes esce { to { opacity: 0; transform: scale(.97) translateY(-6px); filter: blur(2px); } }
-.si-spegne { animation: si-spegne 1.6s 400ms var(--uscita) forwards; }
-@keyframes si-spegne { to { opacity: .55; transform: scale(.985); } }
-@media (prefers-reduced-motion: reduce) {
-    .passi li.adesso .spunta, .passi li.fatto .spunta, .linea span::after, .esce, .si-spegne { animation: none !important; }
-    .passi li.adesso { transform: none; }
-    .spunta path { stroke-dashoffset: 0; }
-}
 .tempi-apertura { display: grid; gap: 6px; justify-items: center; max-width: 520px; text-align: center; }
 .tempi-apertura ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-.scena-apertura { width: 280px; min-height: 110px; display: grid; place-items: center; }
 .passo p { margin: 0; max-width: 60ch; }
 .scelte { display: flex; flex-direction: column; gap: var(--s2); margin-top: auto; }
 .scelte .tasto-comando { width: 100%; justify-content: flex-start; height: auto; min-height: var(--altezza-comando); padding: var(--s3) var(--s4); white-space: normal; text-align: left; }
@@ -123,17 +104,13 @@ body { overflow: hidden; user-select: none; }
 @keyframes va-e-viene { from { transform: translateX(-100%); } to { transform: translateX(333%); } }
 input.campo { user-select: text; }
 .fissi { display: grid; gap: var(--s2); }
-.fisso { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: 12px; border: 0.5px solid var(--linea-forte); cursor: pointer; }
+.fisso { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: 8px; background: var(--superficie); font-size: 16px; cursor: pointer; }
+.fisso:hover { background: var(--carta-sopra); }
+.fissi > p { text-align: center; font-size: 16px; line-height: 24px; }
 .fisso input { accent-color: var(--accento); }
-.radar { position: relative; display: grid; place-items: center; width: 180px; height: 120px; margin: 0 auto; }
-.radar i { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 1.5px solid var(--accento); opacity: 0; animation: radar-onda 1.5s cubic-bezier(0, .55, .45, 1) infinite; }
-.radar i:nth-child(2) { animation-delay: .5s; }
-.radar i:nth-child(3) { animation-delay: 1s; }
-.radar-qui { position: relative; z-index: 1; display: grid; place-items: center; width: 64px; height: 42px; border-radius: 10px; background: var(--superficie); border: .5px solid var(--linea-forte); box-shadow: var(--ombra); font-size: 10px; color: var(--attenuato); }
-@keyframes radar-onda { from { transform: scale(1); opacity: .8; } to { transform: scale(3); opacity: 0; } }
-.fisso.trovato { animation: fisso-trovato 520ms cubic-bezier(.2, 1.4, .4, 1) both; }
-@keyframes fisso-trovato { from { opacity: 0; transform: scale(.6); box-shadow: 0 0 0 0 var(--bene); } 60% { box-shadow: 0 0 0 3px var(--bene); } to { opacity: 1; transform: none; box-shadow: 0 0 0 0 transparent; } }
-@media (prefers-reduced-motion: reduce) { .radar i, .fisso.trovato { animation: none; } .radar i { opacity: .4; } }
+.fisso.trovato { animation: fisso-trovato 420ms cubic-bezier(.34, 1.4, .64, 1) both; }
+@keyframes fisso-trovato { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .fisso.trovato { animation: none; } }
 .fisso .nota { margin-left: auto; }
 </style>
 </head>
@@ -189,10 +166,10 @@ input.campo { user-select: text; }
     </section>
 
     <section class="passo" data-passo="schermo-cerca" hidden>
+        <div class="posto-fotina piccolo"></div>
         <h1>Collegati al fisso</h1>
         <p class="attenuato">Sul fisso apri Impostazioni, «Il portatile», e premi «Apri la porta»: comparirà un codice di sei cifre.</p>
         <div class="fissi" data-fissi>
-            <div class="radar" aria-hidden="true"><i></i><i></i><i></i><span class="radar-qui">portatile</span></div>
             <p class="nota">Cerco il fisso nella rete di casa…</p>
         </div>
         <input class="campo" type="text" data-indirizzo placeholder="L'indirizzo scritto sul fisso, per esempio 192.168.1.20" spellcheck="false" hidden>
@@ -210,7 +187,7 @@ input.campo { user-select: text; }
     </section>
 
     <section class="passo al-centro" data-passo="schermo-entra" hidden>
-        <span class="fotina grande dorme" aria-hidden="true"><span class="cornice"><span class="monte"></span><span class="monte due"></span><span class="sole"></span><span class="occhi"><span></span><span></span></span></span></span>
+        <div class="posto-fotina"></div>
         <h1>Bentornato.</h1>
         <p data-campo="fisso-stato">Cerco il fisso…</p>
         <input class="campo" type="password" autocomplete="off" data-password-entra placeholder="La password del forziere del fisso" hidden>
@@ -365,7 +342,7 @@ input.campo { user-select: text; }
     </section>
 
     <section class="passo al-centro" data-passo="password" hidden>
-        <span class="fotina grande dorme" aria-hidden="true"><span class="cornice"><span class="monte"></span><span class="monte due"></span><span class="sole"></span><span class="occhi"><span></span><span></span></span></span></span>
+        <div class="posto-fotina"></div>
         <h1>Bentornato.</h1>
         <p>L'archivio è chiuso nel forziere. Scrivi la password e lo apro.</p>
         <input class="campo" type="password" autocomplete="current-password" data-password>
@@ -376,14 +353,9 @@ input.campo { user-select: text; }
     </section>
 
     <section class="passo al-centro" data-passo="apertura" hidden>
-        <div class="scena-apertura" data-scena-apertura aria-hidden="true"><span class="fotina grande sveglia"><span class="cornice"><span class="monte"></span><span class="monte due"></span><span class="sole"></span><span class="occhi"><span></span><span></span></span></span></span></div>
+        <div class="posto-fotina"></div>
         <h1 data-campo="titolo-apertura">Apro il tuo archivio</h1>
-        <ol class="passi" data-passi>
-            <li class="adesso"><span class="spunta"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Apro l'archivio</span></li>
-            <li><span class="spunta"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Preparo le proposte</span></li>
-            <li><span class="spunta"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Ci siamo</span></li>
-        </ol>
-        <div class="linea" data-linea><span></span></div>
+        <ol class="av-passi" data-passi>{{ elenco(["Apro l'archivio", "Preparo le proposte", "Ci siamo"]) }}</ol>
         <p class="nota" data-campo="detto-apertura"></p>
         <div class="tempi-apertura" data-tempi-apertura hidden>
             <p class="nota" data-tempo-adesso></p>
@@ -400,7 +372,8 @@ input.campo { user-select: text; }
         </div>
     </section>
 </main>
-<script>{{ scene }}</script>
+<div hidden>{{ fotina_viva() }}</div>
+<script>{{ viva }}</script>
 <script>
 (function () {
     "use strict";
@@ -410,7 +383,24 @@ input.campo { user-select: text; }
 
     function api() { return window.pywebview && window.pywebview.api; }
 
+    var fotina = null;
+    var CAMPI_CHE_GUARDA = { password: "[data-password]", "schermo-entra": "[data-password-entra]" };
+    function chiama_fotina(nome) {
+        var sezione = document.querySelector("[data-passo='" + nome + "']");
+        var posto = sezione && sezione.querySelector(".posto-fotina");
+        if (!posto) { return; }
+        var viva = document.querySelector(".fv");
+        posto.appendChild(viva);
+        if (!fotina) { fotina = window.fotina = window.fotinaViva(viva, { sonnecchia: true }); }
+        fotina.guardaIlCampo(CAMPI_CHE_GUARDA[nome] ? sezione.querySelector(CAMPI_CHE_GUARDA[nome]) : null);
+        if (nome === "apertura") {
+            fotina.cambia("assonnata");
+            setTimeout(fotina.sveglia, 1100);
+        } else { fotina.cambia(""); }
+    }
+
     function mostra(nome) {
+        if (nome !== adesso) { chiama_fotina(nome); }
         adesso = nome;
         passi.forEach(function (p) { p.hidden = p.getAttribute("data-passo") !== nome; });
         var campo = document.querySelector("[data-passo='" + nome + "'] input");
@@ -462,6 +452,7 @@ input.campo { user-select: text; }
         if (stato.passo === "password") {
             var tasto_windows = sezione.querySelector("[data-con-windows]");
             tasto_windows.hidden = !stato.sigillo;
+            sezione.querySelector("[data-fai='apri_il_forziere']").classList.toggle("accento", !stato.sigillo);
             scrivi(sezione, "con-windows", stato.sigillo === "hello" ? "Apri con Windows Hello" : "Apri con la password di Windows");
             if (stato.sigillo && !windows_chiesto) {
                 windows_chiesto = true;
@@ -652,11 +643,10 @@ input.campo { user-select: text; }
     }
 
     var sorveglia_apertura = null;
-    var tempi_di_fotina = null;
     window.finisci = function () {
         var sezione = document.querySelector("[data-passo='apertura']");
         if (!sezione || sezione.hidden) { return false; }
-        if (tempi_di_fotina) { tempi_di_fotina.finisci(); }
+        if (fotina) { fotina.parte(); }
         setTimeout(function () { sezione.classList.add("esce"); }, 300);
         return true;
     };
@@ -664,11 +654,6 @@ input.campo { user-select: text; }
         if (sorveglia_apertura) { return; }
         var sezione = document.querySelector("[data-passo='apertura']");
         var righe = sezione.querySelectorAll("[data-passi] li");
-        var linea = sezione.querySelector("[data-linea] span");
-        var scena = sezione.querySelector("[data-scena-apertura]");
-        if (window.FotinaScena && scena) {
-            try { tempi_di_fotina = window.FotinaScena.treTempi(scena, "sveglia"); } catch (e) {}
-        }
         var tempi = sezione.querySelector("[data-tempi-apertura]");
         var ultimi = null;
         function a_parole(secondi) {
@@ -682,7 +667,11 @@ input.campo { user-select: text; }
         sezione.querySelector("[data-copia-tempi]").addEventListener("click", function () {
             if (!ultimi) { return; }
             var testo = "Apertura dell'archivio\n" + testo_dei_tempi(ultimi).join("\n");
-            try { navigator.clipboard.writeText(testo); } catch (e) {}
+            var scritta = this.querySelector("span");
+            navigator.clipboard.writeText(testo).then(function () {
+                scritta.textContent = "Copiati";
+                setTimeout(function () { scritta.textContent = "Copia i dettagli tecnici"; }, 1600);
+            }, function () {});
         });
         function mostra_i_tempi(d) {
             ultimi = d;
@@ -705,8 +694,8 @@ input.campo { user-select: text; }
             }
             if (!api() || !api().come_va_l_apertura) { return; }
             api().come_va_l_apertura().then(function (quanti) {
+                if (quanti > sezione.querySelectorAll("[data-passi] li.fatto").length) { fotina.salta(); }
                 righe.forEach(function (r, i) { r.className = i < quanti ? "fatto" : (i === quanti ? "adesso" : ""); });
-                linea.style.width = Math.max(6, Math.round(quanti * 100 / righe.length)) + "%";
             });
         }, 250);
     }
@@ -749,7 +738,7 @@ input.campo { user-select: text; }
         apri_con_windows: function () {
             mostra("apertura");
             return api().apri_con_windows().then(function (r) {
-                if (r && r.errore) { mostra("password"); }
+                if (r && r.errore) { mostra("password"); fotina.no(); setTimeout(function () { fotina.cambia(""); }, 950); }
                 return r;
             });
         },
@@ -761,6 +750,8 @@ input.campo { user-select: text; }
             return api().apri_il_forziere(valore).then(function (r) {
                 if (r && r.errore) {
                     mostra("password");
+                    fotina.no();
+                    setTimeout(function () { fotina.cambia(""); }, 950);
                     if (campo.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
                         campo.animate([0, -9, 8, -6, 4, -2, 0].map(function (x) { return { transform: "translateX(" + x + "px)" }; }),
                                       { duration: 480 });
@@ -811,11 +802,8 @@ input.campo { user-select: text; }
         var cerco = document.createElement("p");
         cerco.className = "nota";
         cerco.textContent = "Cerco il fisso nella rete di casa…";
-        var radar = document.createElement("div");
-        radar.className = "radar";
-        radar.setAttribute("aria-hidden", "true");
-        radar.innerHTML = '<i></i><i></i><i></i><span class="radar-qui">portatile</span>';
-        zona.replaceChildren(radar, cerco);
+        if (fotina) { fotina.cambia(""); }
+        zona.replaceChildren(cerco);
         api().cerca_il_fisso().then(function (r) {
             var fissi = (r && r.fissi) || [];
             var voci = [];
@@ -847,6 +835,9 @@ input.campo { user-select: text; }
                 voci.push(voce);
             });
             zona.replaceChildren.apply(zona, voci);
+            if (fotina && fissi.length) { fotina.parte(); }
+            if (fotina && !fissi.length) { fotina.no(); }
+            setTimeout(function () { if (fotina && adesso === "schermo-cerca") { fotina.cambia(""); } }, 1200);
             chiedi_la_password();
         });
     }
@@ -879,11 +870,13 @@ input.campo { user-select: text; }
             if (!r || giro !== giro_del_fisso || sezione.hidden) { return; }
             var dove = r.nome || "il fisso";
             if (r.trovato) {
+                if (tentativo > 1) { fotina.salta(); }
                 scrivi(sezione, "fisso-stato", dove + " è acceso e la porta è aperta." +
                        (r.password ? " Scrivi la password del forziere del fisso." : ""));
                 sezione.querySelector("[data-password-entra]").hidden = !r.password;
                 var con_windows = sezione.querySelector("[data-entra-windows]");
                 con_windows.hidden = !(r.password && r.sigillo);
+                sezione.querySelector("[data-fai='entra_nel_fisso']").classList.toggle("accento", con_windows.hidden);
                 scrivi(sezione, "entra-windows", r.sigillo === "hello" ? "Entra con Windows Hello" : "Entra con la password di Windows");
                 if (r.password && r.sigillo && !windows_chiesto) {
                     windows_chiesto = true;

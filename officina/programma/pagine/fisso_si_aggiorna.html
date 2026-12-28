@@ -1,0 +1,36 @@
+{% extends "attesa.html" %}
+{% block sotto %}{% from "_passi.html" import passi as elenco %}<ol class="av-passi" id="passi"></ol><template id="passo">{{ elenco([""]) }}</template>
+<div id="avviso" class="av-avviso" hidden><p>L'aggiornamento sta durando più del solito: con un archivio grande il fisso può metterci qualche minuto a ripartire. Continuo a provare da solo.</p>
+<button class="tasto-comando" type="button" id="riprova">Riprova</button></div>{% endblock %}
+{% block codice %}<script>
+(function () {
+    var passi = document.getElementById("passi");
+    var avviso = document.getElementById("avviso");
+    var finito = false;
+    function mostra(d) {
+        if (passi.children.length !== d.passi.length) {
+            passi.replaceChildren.apply(passi, d.passi.map(function (nome) {
+                var voce = document.getElementById("passo").content.firstElementChild.cloneNode(true);
+                voce.className = "";
+                voce.lastElementChild.textContent = nome;
+                return voce;
+            }));
+        }
+        window.segna(d.fatti);
+        avviso.hidden = !d.avviso;
+    }
+    async function guarda(subito) {
+        if (finito) { return; }
+        try {
+            var r = await fetch("/__schermo/aggiorna/stato" + (subito ? "?subito=1" : ""), { cache: "no-store" });
+            var d = await r.json();
+            mostra(d);
+            if (d.vai) { finito = true; location.replace(d.vai); return; }
+            if (d.scelta) { finito = true; if (window.pywebview) { window.pywebview.api.ricollegati(); } return; }
+        } catch (e) {}
+        setTimeout(guarda, 1000);
+    }
+    document.getElementById("riprova").onclick = function () { guarda(true); };
+    guarda();
+})();
+</script>{% endblock %}

@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from officina import registro
 from officina.errori import ErroreOfficina
-from officina.programma import NOME, carta, segreti
+from officina.programma import NOME, carta, pagine, segreti
 from officina.schermo import (AGGIORNA, CAVO, CHIUSO, DOMANDA, INTESTAZIONE, PORTA_TCP,
                               PORTA_UDP, STRADA, certificato, patto)
 from officina.schermo import rete as rete_di_casa
@@ -439,68 +439,6 @@ def esci(ponte: "Ponte") -> None:
         connessione.close()
 
 
-PAGINA_CHIUSA = """<!doctype html><html lang="it"><head><meta charset="utf-8">
-<title>Collegamento chiuso</title><style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1B1C1D;
-color:#F1F2F2;font:15px/1.5 system-ui,sans-serif}
-@media (prefers-color-scheme: light){body{background:#F5F6F6;color:#17191A}}
-main{display:grid;gap:14px;justify-items:center;text-align:center;max-width:420px;padding:24px}
-h1{font:400 26px/1.2 Georgia,serif;margin:0}p{margin:0;opacity:.75}
-button{height:36px;padding:0 16px;border-radius:10px;border:0;background:#FF8A66;
-color:#17191A;font:inherit;cursor:pointer}</style></head><body><main>
-<h1>Il collegamento con il fisso è chiuso</h1>
-<p>Il fisso l'ha chiuso, oppure non risponde più. Sul portatile non è rimasto niente.</p>
-<button type="button" onclick="window.pywebview && window.pywebview.api.ricollegati()">Ricollegati</button>
-</main></body></html>"""
-
-
-PAGINA_AGGIORNA = """<!doctype html><html lang="it"><head><meta charset="utf-8">
-<title>Il fisso si aggiorna</title><style>
-:root{--fondo:#1B1C1D;--testo:#F1F2F2;--tenue:rgba(241,242,242,.6);--riga:rgba(241,242,242,.14);--accento:#FF8A66}
-@media (prefers-color-scheme: light){:root{--fondo:#F5F6F6;--testo:#17191A;--tenue:rgba(23,25,26,.6);--riga:rgba(23,25,26,.12)}}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--fondo);
-color:var(--testo);font:15px/1.5 system-ui,sans-serif}
-main{display:grid;gap:16px;width:min(440px,calc(100% - 48px))}
-h1{font:400 26px/1.2 Georgia,serif;margin:0;text-align:center}
-p{margin:0;color:var(--tenue);text-align:center}
-ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-li{display:flex;gap:10px;align-items:center;color:var(--tenue)}
-li::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--riga);flex:none;box-sizing:border-box}
-li.fatto{color:var(--testo)}li.fatto::before{background:var(--accento);border-color:var(--accento)}
-li.ora{color:var(--testo)}li.ora::before{border-color:var(--accento);border-top-color:transparent;animation:gira 1s linear infinite}
-@keyframes gira{to{transform:rotate(360deg)}}
-.barra{height:6px;border-radius:3px;background:var(--riga);overflow:hidden}
-.barra i{display:block;height:100%;width:0;background:var(--accento);transition:width .4s}
-#avviso{display:grid;gap:10px;justify-items:center}
-button{height:36px;padding:0 16px;border-radius:10px;border:0;background:var(--accento);
-color:#17191A;font:inherit;cursor:pointer}</style></head><body><main>
-<h1>Il fisso si sta aggiornando</h1>
-<p id="detto">Resto qui: quando il fisso riparte mi ricollego da solo.</p>
-<div class="barra"><i id="barra"></i></div>
-<ol id="passi"></ol>
-<div id="avviso" hidden><p>L'aggiornamento sta durando più del solito: con un archivio grande il fisso può metterci qualche minuto a ripartire. Continuo a provare da solo.</p>
-<button type="button" id="riprova">Riprova</button></div>
-</main><script>
-const passi=document.getElementById("passi"),barra=document.getElementById("barra"),avviso=document.getElementById("avviso");
-let finito=false;
-async function guarda(subito){
-if(finito)return;
-try{
-const r=await fetch("/__schermo/aggiorna/stato"+(subito?"?subito=1":""),{cache:"no-store"});
-const d=await r.json();
-passi.replaceChildren(...d.passi.map((nome,i)=>{const li=document.createElement("li");li.textContent=nome;
-if(i<d.fatti)li.className="fatto";else if(i===d.fatti)li.className="ora";return li}));
-barra.style.width=Math.round(100*d.fatti/Math.max(1,d.passi.length))+"%";
-avviso.hidden=!d.avviso;
-if(d.vai){finito=true;location.replace(d.vai);return}
-if(d.scelta){finito=true;if(window.pywebview)window.pywebview.api.ricollegati();return}
-}catch(e){}
-setTimeout(guarda,1000)}
-document.getElementById("riprova").onclick=()=>guarda(true);
-guarda();
-</script></body></html>"""
-
-
 class Ponte:
 
     def __init__(self, fisso: Fisso, sessione: str, quando_chiuso=None,
@@ -816,7 +754,7 @@ class Ponte:
 
     def _chiuso(self, gestore: BaseHTTPRequestHandler) -> None:
         self._segna_chiuso()
-        corpo = PAGINA_CHIUSA.encode()
+        corpo = pagine.collegamento_chiuso().encode()
         gestore.send_response(200)
         gestore.send_header("content-type", "text/html; charset=utf-8")
         gestore.send_header("cache-control", "no-store")
@@ -982,7 +920,7 @@ class Ponte:
     def _del_ponte(self, gestore: BaseHTTPRequestHandler) -> bool:
         percorso, _, domanda = gestore.path.partition("?")
         if percorso == "/__schermo/aggiorna":
-            self._manda(gestore, PAGINA_AGGIORNA.encode(), "text/html; charset=utf-8")
+            self._manda(gestore, pagine.fisso_si_aggiorna().encode(), "text/html; charset=utf-8")
             return True
         if percorso == "/__schermo/tempi":
             self._manda(gestore, json.dumps({"testo": self.tempi()}).encode(), "application/json")
@@ -1011,7 +949,7 @@ class Ponte:
         if self.aggiornamento is not None:
             if pagina:
                 self.ultima_pagina = gestore.path
-                self._manda(gestore, PAGINA_AGGIORNA.encode(), "text/html; charset=utf-8")
+                self._manda(gestore, pagine.fisso_si_aggiorna().encode(), "text/html; charset=utf-8")
             else:
                 gestore.send_error(503, "Il fisso si sta aggiornando.")
             return
@@ -1056,7 +994,7 @@ class Ponte:
             risposta.read()
             self._parte_l_aggiornamento()
             if pagina:
-                self._manda(gestore, PAGINA_AGGIORNA.encode(), "text/html; charset=utf-8")
+                self._manda(gestore, pagine.fisso_si_aggiorna().encode(), "text/html; charset=utf-8")
             else:
                 gestore.send_error(503, "Il fisso si sta aggiornando.")
             return

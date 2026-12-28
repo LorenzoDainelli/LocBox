@@ -6,6 +6,10 @@
     "titolo": "Ctrl+Z in tutto il programma e Albero ridisegnato",
     "semplice": [
       [
+        "computer",
+        "Aspetto nuovo per il programma che si apre e si chiude, per «Il programma non risponde» e per il portatile che cerca il fisso, aspetta che si aggiorni o perde il collegamento. Fotina si sveglia, guarda e si addormenta con i passi veri."
+      ],
+      [
         "annulla",
         "Ctrl+Z annulla e Ctrl+Y rifà in Etichetta, Galleria, Persone e Luoghi: nodi, persone, luoghi, oggetti, cuori, date e unioni. Ogni pagina ha la sua storia, che dura finché il programma è aperto."
       ],
@@ -59,7 +63,8 @@
       "<code>/api/annulla</code> e <code>/api/rifai</code> prendono la pagina in <code>zona</code>. Fino a 50 gesti per pagina, solo in memoria. Nelle pagine lo usa <code>disfa.js</code>.",
       "<code>albero_satelliti.js</code> prova da 1 a 8 colonne e la dorsale più o meno lunga, e tiene la disposizione che resta più grande sullo schermo. La scheda è in <code>albero_scheda.js</code>.",
       "La striscia delle scene chiedeva un fotogramma per ogni scena mentre il video partiva: nella prova locale 24 richieste, e partenza da circa 4,7 a 0,5 secondi.",
-      "Prova sul video 19: <code>ritocco/da_vicino.py</code> segue l'oggetto con una finestra quadrata ritagliata dal video originale e riporta le sagome a misura piena; <code>web/prove_da_vicino.py</code> tiene i conti a misura piena, senza il bordo e con altre partenze."
+      "Prova sul video 19: <code>ritocco/da_vicino.py</code> segue l'oggetto con una finestra quadrata ritagliata dal video originale e riporta le sagome a misura piena; <code>web/prove_da_vicino.py</code> tiene i conti a misura piena, senza il bordo e con altre partenze.",
+      "Le pagine fuori dal programma usano <code>pagine/scena.css</code> e la stessa Fotina di Blocco (<code>fotina_viva.js</code>); quelle del collegamento chiuso e del fisso che si aggiorna sono uscite da <code>schermo/collega.py</code>."
     ]
   },
   {

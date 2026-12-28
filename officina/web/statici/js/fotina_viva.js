@@ -147,7 +147,7 @@ export function fotinaViva(tasto, { campo = null, attesa = () => 0, umoreDiParte
     }
 
     function parti() {
-        if (document.hidden || gira) return;
+        if (document.hidden || gira || !tasto.isConnected) return;
         if (!movimentoAcceso()) {
             Object.assign(stato, dove(0));
             disegna();
@@ -216,6 +216,7 @@ export function fotinaViva(tasto, { campo = null, attesa = () => 0, umoreDiParte
     return {
         cambia, sveglia, salta, spingi,
         umore: () => umore,
+        guardaIlCampo(nuovo) { campo = nuovo; },
         parte() {
             cambia("felice");
             spingi("y", -520);

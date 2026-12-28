@@ -35,19 +35,24 @@ def _fino_a(pagina, condizione: str) -> None:
     pagina.wait_for_function(f"() => {condizione}", timeout=20_000)
 
 
-def _tempo(pagina) -> float:
-    return pagina.evaluate("window.tempiDiFotina.scena.t")
+def _umore(pagina) -> str:
+    return pagina.evaluate("window.fotina.umore()")
 
 
-@pytest.mark.parametrize("modo,resta", [("sveglia", 4.6), ("addormenta", 9.0)])
-def test_l_ingresso_e_breve_e_poi_resta_finche_il_lavoro_non_finisce(navigatore, modo, resta):
+def _corpo(pagina) -> str:
+    return pagina.evaluate("document.querySelector('.fv-corpo').getAttribute('transform')")
+
+
+@pytest.mark.parametrize("modo,prima,resta", [("sveglia", "assonnata", ""), ("addormenta", "", "")])
+def test_l_ingresso_e_breve_e_poi_resta_finche_il_lavoro_non_finisce(navigatore, modo, prima, resta):
     html = pagine.attesa("Prova", passi=["Uno", "Due"], fotina=modo)
     pagina, errori = _apri(navigatore, html)
+    assert _umore(pagina) == prima
     pagina.wait_for_timeout(1300)
-    assert _tempo(pagina) >= resta - 0.01
+    assert _umore(pagina) == resta
     pagina.wait_for_timeout(3000)
-    assert pagina.evaluate("!document.querySelector('.attesa-piena').classList.contains('esce')")
-    opacita = pagina.evaluate("getComputedStyle(document.querySelector('.attesa-piena')).opacity")
+    assert pagina.evaluate("!document.querySelector('.av').classList.contains('esce')")
+    opacita = pagina.evaluate("getComputedStyle(document.querySelector('.av')).opacity")
     assert float(opacita) > 0.99
     assert errori == []
     pagina.close()
@@ -58,8 +63,8 @@ def test_il_gesto_si_ripete_mentre_aspetta(navigatore):
     visti = set()
     for _ in range(70):
         pagina.wait_for_timeout(100)
-        visti.add(round(_tempo(pagina), 1))
-    assert any(6.2 <= t <= 7.4 for t in visti)
+        visti.add(_corpo(pagina))
+    assert len(visti) > 40
     assert errori == []
     pagina.close()
 
@@ -70,7 +75,7 @@ def test_tutti_i_passi_fatti_non_basta_a_uscire_ci_vuole_finisci(navigatore, mod
     pagina.wait_for_timeout(200)
     pagina.evaluate("window.segna(2)")
     pagina.wait_for_timeout(1200)
-    stile = "getComputedStyle(document.querySelector('.attesa-piena')).opacity"
+    stile = "getComputedStyle(document.querySelector('.av')).opacity"
     assert float(pagina.evaluate(stile)) > 0.99
     assert pagina.evaluate("window.finisci()") is True
     pagina.wait_for_timeout(finestre.DURATA_DELL_USCITA * 1000)
@@ -82,8 +87,55 @@ def test_tutti_i_passi_fatti_non_basta_a_uscire_ci_vuole_finisci(navigatore, mod
 def test_l_uscita_parte_anche_a_meta_dell_ingresso(navigatore):
     pagina, errori = _apri(navigatore, pagine.attesa("Prova", passi=["Uno"]))
     pagina.evaluate("window.finisci()")
-    _fino_a(pagina, "window.tempiDiFotina.scena.t >= 5.7")
-    assert 5.7 <= _tempo(pagina) <= 5.75
+    assert _umore(pagina) == "felice"
+    pagina.wait_for_timeout(1300)
+    assert _umore(pagina) == "felice"
+    assert errori == []
+    pagina.close()
+
+
+def test_chiudendo_fotina_si_addormenta_un_passo_alla_volta(navigatore):
+    pagina, errori = _apri(navigatore, pagine.attesa("Prova", passi=["Uno", "Due", "Tre"], fotina="addormenta"))
+    pagina.evaluate("window.segna(1)")
+    assert _umore(pagina) == ""
+    assert pagina.evaluate("[...document.querySelectorAll('#passi li')].map(x => x.className)") == ["fatto", "adesso", ""]
+    pagina.evaluate("window.segna(2)")
+    assert _umore(pagina) == "assonnata"
+    pagina.evaluate("window.finisci()")
+    assert _umore(pagina) == "sonno"
+    assert errori == []
+    pagina.close()
+
+
+def test_il_fisso_si_aggiorna_segue_i_passi_e_poi_torna_alla_pagina(navigatore):
+    pagina = navigatore.new_page(viewport={"width": 1320, "height": 860})
+    errori: list[str] = []
+    pagina.on("pageerror", lambda e: errori.append(str(e)))
+    stati = [{"passi": ["Uno", "Due"], "fatti": 0, "avviso": False, "scelta": False},
+             {"passi": ["Uno", "Due"], "fatti": 1, "avviso": True, "scelta": False},
+             {"passi": ["Uno", "Due"], "fatti": 2, "vai": "/tornato"}]
+    pagina.route("http://ponte/", lambda r: r.fulfill(body=pagine.fisso_si_aggiorna(), content_type="text/html"))
+    pagina.route("http://ponte/tornato", lambda r: r.fulfill(body="<p>eccomi</p>", content_type="text/html"))
+    pagina.route("http://ponte/__schermo/**", lambda r: r.fulfill(json=stati.pop(0)))
+    pagina.goto("http://ponte/")
+    pagina.wait_for_function("() => document.querySelectorAll('#passi li').length === 2")
+    assert not pagina.is_visible("#avviso")
+    pagina.wait_for_function("() => document.querySelectorAll('#passi li.fatto').length === 1")
+    assert pagina.is_visible("#riprova")
+    pagina.wait_for_url("http://ponte/tornato")
+    assert errori == []
+    pagina.close()
+
+
+def test_dal_collegamento_chiuso_ci_si_ricollega(navigatore):
+    pagina = navigatore.new_page(viewport={"width": 1320, "height": 860})
+    errori: list[str] = []
+    pagina.on("pageerror", lambda e: errori.append(str(e)))
+    pagina.add_init_script("window.volte = 0; window.pywebview = {api: {ricollegati: () => { window.volte += 1; }}};")
+    pagina.route("http://ponte/", lambda r: r.fulfill(body=pagine.collegamento_chiuso(), content_type="text/html"))
+    pagina.goto("http://ponte/")
+    pagina.click("text=Ricollegati")
+    assert pagina.evaluate("window.volte") == 1
     assert errori == []
     pagina.close()
 
@@ -91,7 +143,13 @@ def test_l_uscita_parte_anche_a_meta_dell_ingresso(navigatore):
 def test_senza_movimento_niente_si_rompe(navigatore):
     pagina, errori = _apri(navigatore, pagine.attesa("Prova", passi=["Uno"]), fermo=True)
     pagina.wait_for_timeout(300)
-    assert _tempo(pagina) == pytest.approx(4.6)
+    fermo = _corpo(pagina)
+    pagina.wait_for_timeout(1500)
+    assert _umore(pagina) == ""
+    visto = _corpo(pagina)
+    pagina.wait_for_timeout(500)
+    assert _corpo(pagina) == visto
+    assert fermo and visto
     assert pagina.evaluate("window.finisci()") is True
     assert errori == []
     pagina.close()

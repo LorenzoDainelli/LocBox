@@ -32,10 +32,10 @@ def test_un_guasto_del_disco_dice_solo_i_numeri():
 
 
 def test_la_pagina_del_guasto_ha_il_tasto_copia_per_claude():
-    pagina = pagine.attesa("Non sono riuscito ad aprire l'archivio", "detto", gira=False,
+    pagina = pagine.attesa("Non sono riuscito ad aprire l'archivio", "detto",
                            tecnico="Versione 1\nGuasto: X")
     assert 'id="copia-tecnico"' in pagina and "Guasto: X" in pagina
-    senza = pagine.attesa("Titolo", "detto", gira=False)
+    senza = pagine.attesa("Titolo", "detto")
     assert 'id="copia-tecnico"' not in senza
 
 
@@ -43,9 +43,9 @@ def test_col_database_rotto_la_finestra_offre_di_rimettere_la_copia(monkeypatch)
     from officina.programma import avvio
     from officina.sicuro import sempre
 
-    con = pagine.attesa("Titolo", "detto", gira=False, rimetti="26 dicembre")
+    con = pagine.attesa("Titolo", "detto", rimetti="26 dicembre")
     assert "Rimetti la copia del 26 dicembre" in con and "rimetti_una_copia" in con
-    assert "rimetti_una_copia" not in pagine.attesa("Titolo", "detto", gira=False)
+    assert "rimetti_una_copia" not in pagine.attesa("Titolo", "detto")
 
     fatti = []
 

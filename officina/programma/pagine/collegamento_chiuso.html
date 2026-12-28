@@ -1,0 +1,5 @@
+{% extends "attesa.html" %}
+{% block sotto %}<button class="tasto-comando accento" type="button" id="ricollega">Ricollegati</button>{% endblock %}
+{% block codice %}<script>
+document.getElementById("ricollega").onclick = function () { if (window.pywebview) { window.pywebview.api.ricollegati(); } };
+</script>{% endblock %}
