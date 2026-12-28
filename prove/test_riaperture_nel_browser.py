@@ -70,7 +70,7 @@ def test_la_linguetta_cliccata_mentre_l_albero_si_apre_non_si_perde(archivio_pie
     gestore, browser, pagina, _ = apri(archivio_pieno, 1440, 900)
     ferme = []
     try:
-        pagina.route("**/statici/js/mappa_persone.js*", ferme.append)
+        pagina.route("**/statici/js/mappa_persone.js*", lambda strada: ferme.append(strada))
         pagina.goto("http://prova/officina?albero=1")
         pagina.wait_for_function("() => document.getElementById('scheda-luoghi')")
         pagina.evaluate("() => document.getElementById('scheda-luoghi').click()")
