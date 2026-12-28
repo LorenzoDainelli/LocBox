@@ -103,6 +103,8 @@ def test_il_tasto_chiede_e_poi_toglie(apri, live, larga, alta):  # noqa: F811
         pagina.locator("#apri-sagome").click()
         pagina.wait_for_selector("#sg-live-striscia .sg-fg.utente")
         tasto = pagina.locator("#sg-togli-tutte")
+        pagina.locator('[data-sn-apre="altro"]').click()
+        tasto.wait_for()
         misure = tasto.bounding_box()
         assert misure["y"] + misure["height"] <= alta
         tasto.click()
