@@ -54,7 +54,7 @@ def test_la_galleria_ha_la_tendina_della_risoluzione(importato, monkeypatch):
     monkeypatch.setattr(comune, "gia_ripreso", True)
     cliente = TestClient(app, client=("127.0.0.1", 51000))
     pagina = html.unescape(cliente.get("/").text)
-    assert 'data-gruppo="misura"' in pagina
+    assert "<h3>Risoluzione</h3>" in pagina
     for nome, quanti in vista.MISURE.values():
         assert nome in pagina and quanti in pagina
     assert 'data-numero="misura:4k"' in pagina

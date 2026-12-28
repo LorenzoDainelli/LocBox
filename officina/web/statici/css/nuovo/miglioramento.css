@@ -1,0 +1,31 @@
+.mv-barra { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; height: 60px; }
+.mv-ala { flex: 1 1 0; min-width: 0; }
+.mv-comando { display: flex; justify-content: flex-end; min-width: max-content; }
+.mv-barra .ba { height: 60px; }
+.mv-barra .ba-pillola { top: 12px; bottom: 12px; }
+.mv-barra .ba-t:is([aria-selected="true"]) { box-shadow: inset 0 0 0 1px var(--altre); }
+.mv-barra .ba-t .mg-male { color: var(--male); }
+.mv-barra .tasto-linea { height: 36px; margin: 0; }
+.mv-barra .ambito { flex: none; margin: 0; }
+.mv-barra .ambito-riga > .maiuscoletto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mv-barra .ambito-bottone { height: 36px; border-color: transparent; background: none; color: var(--attenuato); font-size: 15px; }
+.mv-barra .ambito-bottone:hover { background: var(--carta-sopra); color: var(--ink); }
+.pagina-miglioramento:has(> .mv-fine) { gap: 0; max-width: 1500px; padding-top: 0; }
+.pagina-miglioramento:has(> .mv-fine) .mg-lavoro { margin-top: 0; }
+.pagina-miglioramento:has(> .mv-fine) .mg-pannello { padding-top: 32px; }
+.mv-scena { grid-template-columns: auto minmax(340px, 1fr); gap: 40px; align-items: center; min-height: min(540px, calc(100vh - 252px)); }
+.mv-scena .mg-foto { display: block; width: fit-content; height: auto; max-width: 62vw; border-radius: 14px; background: none; }
+.mv-scena .mg-foto img { height: min(540px, calc(100vh - 304px)); width: auto; max-width: 100%; object-fit: cover; }
+.mv-scena .mg-foto img:first-child { position: static; display: block; }
+.mv-scena .mg-foto-fatta { width: 100%; }
+.mv-scena .mg-scena-dati { gap: 4px; }
+.mv-scena .mg-percento { font-size: clamp(40px, 5vw, 72px); font-weight: 650; line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; }
+.mv-quanti { margin-top: 6px; font-size: 24px; font-weight: 650; letter-spacing: -.015em; line-height: 1.25; }
+.mv-scena .mg-previsione { color: var(--tenue); }
+.mv-scena .mg-scena-nome { margin-top: 20px; }
+.mv-scena .mg-scena-nome b { font-size: 17px; font-weight: 650; }
+.pagina-miglioramento .mv-fine { align-items: center; margin-top: 24px; padding: 20px 0 40px; border-top: 1px solid var(--linea); }
+.lv-fantasma { position: fixed; z-index: 80; border-radius: 12px; object-fit: cover; pointer-events: none; }
+.mg-mosaico > img { transition: scale .32s var(--uscita); }
+.mg-mosaico > img:hover { scale: 1.05; }
+@media (prefers-reduced-motion: reduce) { .mg-mosaico > img { transition-duration: 0s; } }

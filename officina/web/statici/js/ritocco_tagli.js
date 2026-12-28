@@ -26,6 +26,7 @@ function disegna() {
     $("tt-va").textContent = quanti > 1 ? "✓ Si uniscono senza perdite" : "";
     $("tt-unisci").disabled = quanti < 2;
     $("tt-editor").disabled = quanti < 2;
+    pagina.classList.toggle("tt-sceglie", quanti > 0);
 }
 
 function spegni(no) {
@@ -34,7 +35,11 @@ function spegni(no) {
         const motivo = perche.get(Number(m.dataset.scatto));
         m.classList.toggle("non-va", Boolean(motivo));
         m.setAttribute("aria-disabled", motivo ? "true" : "false");
-        m.title = motivo ? `Non si unisce senza perdite: ${motivo}` : "";
+        const detto = motivo ? `Non si unisce senza perdite: ${motivo}` : "";
+        const scritta = m.parentElement.querySelector("[data-perche]");
+        if (!scritta) { m.title = detto; return; }
+        scritta.dataset.perche = scritta.dataset.perche || scritta.textContent;
+        scritta.textContent = detto || scritta.dataset.perche;
     });
 }
 
@@ -88,3 +93,10 @@ $("tt-editor")?.addEventListener("click", () => {
 });
 
 disegna();
+
+$("tt-lascia")?.addEventListener("click", () => {
+    scelti.length = 0;
+    disegna();
+    spegni([]);
+    domanda += 1;
+});

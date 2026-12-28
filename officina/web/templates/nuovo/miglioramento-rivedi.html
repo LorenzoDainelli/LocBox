@@ -1,0 +1,67 @@
+{% extends "vecchia/miglioramento-rivedi.html" %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/rivedi.css') }}">{% endblock %}
+
+{% block posto %}
+<div class="rv-alto" data-rv-alto>
+    <a class="al-ic" href="/miglioramento" aria-label="Torna al lavoro">{{ icona('indietro', 20) }}</a>
+    {% if scelta %}
+    <p><b>Da rivedere</b> <span class="numeri" data-restano>{% if scelta.da_decidere == 0 %}nessuna da decidere{% elif scelta.da_decidere == 1 %}ne resta 1 da decidere{% else %}ne restano {{ scelta.da_decidere|numero }} da decidere{% endif %}</span></p>
+    {% if scelta.ci_sono and not scelta.archivio and not scelta.mancano_copie %}
+    <div class="rv-attrezzi">
+        <div class="ba" data-barra-animata role="group" aria-label="Come metterle">
+            <button class="ba-t" type="button" data-modo="tendina" aria-pressed="false">Tendina</button>
+            <button class="ba-t" type="button" data-modo="affiancate" aria-pressed="true">Affiancate</button>
+        </div>
+        <button class="rv-t" type="button" data-zoom="meno" aria-label="Rimpicciolisci">&minus;</button>
+        <button class="rv-t numeri" type="button" data-zoom="intera" id="quanto-zoom">intera</button>
+        <button class="rv-t" type="button" data-zoom="piu" aria-label="Ingrandisci">+</button>
+    </div>
+    {% endif %}
+    <form method="post" action="/miglioramento/scelte/applica" data-ho-finito class="rv-niente"><button class="tasto-comando" type="submit">Ho finito</button></form>
+    {% else %}
+    <p><b>Da rivedere</b></p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block rv_testa %}<h1 class="solo-lettori">Da rivedere</h1>{% endblock %}
+
+{% block rv_comandi %}
+{% if scelta.genere == 'video' %}
+<div class="rv-film">
+    <button type="button" id="suona" aria-label="Fai partire">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" data-icona="suona"><path d="M7 4.500v15l12-7.500z" fill="currentColor"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" data-icona="pausa" hidden><path d="M6 4.500h4v15H6zM14 4.500h4v15h-4z" fill="currentColor"/></svg>
+    </button>
+    <input id="tempo" type="range" min="0" max="1" step="0.01" value="0" aria-label="Punto del video">
+    <span class="numeri" id="quando">0:00</span>
+    <span class="rv-audio" role="group" aria-label="Quale audio senti">Audio
+        <button class="piena" type="button" data-audio="prima">originale</button>
+        <button type="button" data-audio="dopo">migliorato</button></span>
+</div>
+{% endif %}
+<button class="rv-va rv-prima" type="button" data-decidi="prima" aria-label="Quella prima"{% if scelta.quante < 2 %} hidden{% endif %}>{{ icona('indietro', 20) }}</button>
+<button class="rv-va rv-dopo" type="button" data-decidi="dopo" aria-label="Quella dopo"{% if scelta.quante < 2 %} hidden{% endif %}>{{ icona('avanti', 20) }}</button>
+{% endblock %}
+
+{% block rv_decidi %}
+<div class="rv-giu">
+    <div class="rv-str" role="group" aria-label="Quelle da rivedere" data-rv-striscia></div>
+    <div class="rv-dec">
+        <button class="tasto-comando" type="button" data-decidi="rifiuta" aria-pressed="{{ 'true' if scelta.in_sospeso == 'rifiuta' else 'false' }}"{% if scelta.bloccata %} disabled{% endif %}>{{ icona('x', 18) }}Rifiuta <kbd data-tasto-di="rivedi.rifiuta">R</kbd></button>
+        <button class="tasto-comando principale" type="button" data-decidi="approva" data-tasto-a aria-pressed="{{ 'true' if scelta.in_sospeso == 'approva' else 'false' }}"{% if not scelta.ci_sono or scelta.bloccata %} disabled{% endif %}>{{ icona('spunta', 18) }}Approva <kbd data-tasto-di="rivedi.approva">A</kbd></button>
+    </div>
+    <p class="rv-nota">
+        {% if scelta.scatto_id %}<a class="nome-di-file" href="/scatto/{{ scelta.scatto_id }}">{{ scelta.nome }}</a>{% else %}<b class="nome-di-file">{{ scelta.nome }}</b>{% endif %}
+        {% if scelta.ritoccato %}<span data-ritoccato>È ritoccato: se approvi, il pixelato si rifà sopra la versione migliorata.</span>
+        {% elif scelta.dall_archivio %}<span data-nell-archivio>Se approvi, la migliorata va nell'Archivio sicuro e l'originale resta custodito lì, in «{{ scelta.va_in }}».</span>
+        {% else %}<span>Se approvi, l'originale va in «{{ scelta.va_in }}».</span>{% endif %}
+        {% if scelta.live %}<span data-live>È una Live: foto e video si decidono insieme.</span>{% endif %}
+    </p>
+</div>
+{% endblock %}
+
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/lavoro_vivo.js') }}"></script>
+{% endblock %}

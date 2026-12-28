@@ -1,7 +1,54 @@
 [
   {
-    "numero": 48,
+    "numero": 49,
     "versione": null,
+    "data": "28 dicembre",
+    "titolo": "Tutte le pagine hanno il nuovo aspetto",
+    "semplice": [
+      [
+        "pannello",
+        "Le pagine sono quelle provate nell'emulatore: la barra sta in alto e il menu si apre a tutta pagina dal nome in alto a sinistra. I tuoi dati non sono cambiati."
+      ],
+      [
+        "scintilla",
+        "Le pagine si muovono come nell'emulatore. Se in Windows hai spento le animazioni, restano ferme."
+      ],
+      [
+        "etichetta",
+        "In Etichetta scrivi il nome e lo scegli dall'elenco. Le Sagome si fanno direttamente sulla foto."
+      ],
+      [
+        "albero",
+        "L'Albero dei nodi ha i satelliti: clicchi un nodo e compaiono intorno quelli sotto di lui. Nelle Impostazioni puoi rimettere Rami o Originale."
+      ],
+      [
+        "foto",
+        "In Stampa veloce scegli con un clic sulla foto. Un altro clic la lascia, il doppio clic la ingrandisce."
+      ],
+      [
+        "tavolozza",
+        "LocBox adesso è sempre scuro. In Impostazioni, Aspetto, scegli il colore dell'app: quelli pronti o uno qualsiasi."
+      ],
+      [
+       "copia",
+       "Premi col tasto destro su Impostazioni, in alto a destra: copi i dettagli tecnici della pagina o della prova che stai guardando. Non contengono nomi."
+      ],
+      [
+        "info",
+        "Mancano ancora Ritaglia, Raddrizza e Luce. Da sistemare, Doppioni, Oggetti e le gare hanno la barra nuova ma la pagina di prima."
+      ]
+    ],
+    "tecnico": [
+      "<code>officina/web/aspetto_nuovo.py</code>: <code>PRONTE</code> elenca i 35 fogli accesi. Con la variabile <code>OFFICINA_ASPETTO_NUOVO</code> vuota tornano quelli di prima.",
+      "<code>officina/programma/aspetto.py</code>: <code>SEMPRE_SCURO</code> fa leggere sempre il tema scuro. La scelta di prima resta scritta nella carta.",
+      "Movimenti: <code>moti.js</code> è il modulo comune; ogni pagina ha il suo, per esempio <code>lavoro_vivo.js</code>, <code>stampa_viva.js</code>, <code>albero_vivo.js</code>. Si fermano con <code>prefers-reduced-motion</code>.",
+      "<code>officina/web/tecnici.py</code>: <code>FONTI</code> dice da dove viene il testo di ogni pagina. Le pagine senza una fonte danno conti, tempi delle loro richieste ed errori.",
+      "Le scene di Natale nella barra in alto si vedono dal primo dicembre al 6 gennaio."
+    ]
+  },
+  {
+    "numero": 48,
+    "versione": "2.0.0-beta.347",
     "data": "28 dicembre",
     "titolo": "Circa 50 difetti corretti",
     "semplice": [

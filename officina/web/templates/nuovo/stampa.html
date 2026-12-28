@@ -1,0 +1,62 @@
+{% extends "vecchia/stampa.html" %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/stampa.css') }}">{% endblock %}
+{% block st_stile %}{% endblock %}
+
+{% block st_sopra %}
+<header class="st-testa">
+    <div class="st-tit">
+        <a class="st-ico" href="/miglioramento" aria-label="Torna a Miglioramento">{{ icona("indietro", 18) }}</a>
+        <h1>Stampa veloce</h1>
+        <span class="st-forma" id="st-forma" hidden></span>
+        <span class="st-nota" id="st-adesso"></span>
+        <span class="st-nota" id="st-caricamento"></span>
+    </div>
+    <p class="st-chi" data-st-con-foto hidden><b id="st-nome"></b><span id="st-quale"></span></p>
+    <div class="st-comandi">
+        <details class="st-altro" data-st-con-foto hidden>
+            <summary class="st-ico" aria-label="Altro">{{ icona("puntini", 18) }}</summary>
+            <div class="st-menu">
+                <button type="button" id="st-togli">Togli questa foto</button>
+                <button type="button" id="st-svuota">Svuota tutto</button>
+                <p>Un clic sulla foto la sceglie, un altro la lascia. Rotella per ingrandire, trascina per spostare, doppio clic per il 100%. Tasti: 1, 2, 3 scelgono, 0 nessuna, frecce per cambiare foto.</p>
+                <p>Ogni volto si confronta con l'originale: se è cambiato c'è scritto sotto.</p>
+            </div>
+        </details>
+        <label class="st-q" data-st-con-foto hidden>{{ icona("piu", 18) }}Aggiungi<input type="file" accept="image/*,.heic,.heif" multiple hidden data-st-altre></label>
+        <a class="st-q" id="st-scarica" href="/api/stampa/scarica" hidden>{{ icona("scarica", 18) }}Scarica <span id="st-approvate">0</span></a>
+        <button class="tasto-linea" id="st-ferma" type="button" hidden>Ferma</button>
+        <button class="tasto-comando principale" id="st-avvia" type="button" hidden>Avvia</button>
+    </div>
+</header>
+<div class="st-barra"><div id="st-barra-dentro"></div></div>
+<div class="st-zip" id="st-zip" role="status" aria-live="polite" hidden></div>
+<section class="st-carica" id="st-carica">
+    <h2>Trascina qui le foto</h2>
+    <p>SeedVR2 le porta a {{ lato }} sul lato lungo.</p>
+    <label class="tasto-comando principale">{{ icona("piu", 16) }}Scegli le foto<input type="file" id="st-file" accept="image/*,.heic,.heif" multiple hidden></label>
+</section>
+{% endblock %}
+
+{% block st_sotto %}
+<section id="st-guarda" class="st-guarda" data-fissa hidden>
+    <div class="st-pannelli" id="st-pannelli"></div>
+    <button class="st-freccia" id="st-prima" type="button" aria-label="Foto prima">{{ icona("indietro", 18) }}</button>
+    <button class="st-freccia" id="st-dopo" type="button" aria-label="Foto dopo">{{ icona("avanti", 18) }}</button>
+    <button id="st-chiudi" type="button" hidden></button><button id="st-nessuna" type="button" hidden></button>
+</section>
+<section id="st-elenco" class="st-elenco" aria-label="Le foto"></section>
+{% endblock %}
+
+{% block coda %}
+{{ super() }}
+<script type="module" src="{{ statico('/statici/js/stampa_viva.js') }}"></script>
+<script type="module">
+const prima = document.getElementById("st-file");
+document.querySelector("[data-st-altre]").addEventListener("change", (evento) => {
+    prima.files = evento.target.files;
+    prima.dispatchEvent(new Event("change"));
+    evento.target.value = "";
+});
+</script>
+{% endblock %}

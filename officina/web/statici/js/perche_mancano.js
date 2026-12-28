@@ -161,6 +161,7 @@ for (const via of document.querySelectorAll("[data-pm-via]")) {
         }
         pulsanti.forEach((pulsante) => { pulsante.disabled = false; });
     };
+    via.togli = togli;
     si.addEventListener("click", () => togli(""));
     for (const scelta of scelte) scelta.addEventListener("click", () => togli(scelta.dataset.pmViaTagliScelta));
 }

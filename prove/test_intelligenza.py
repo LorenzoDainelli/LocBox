@@ -16,7 +16,7 @@ def test_la_pagina_ha_le_quattro_carte_e_la_fila(archivio_pieno):
     assert pagina.status_code == 200
     for chiave in ("impronte", "volti", "corpi", "scritte"):
         assert f'data-lavoro="{chiave}"' in pagina.text, chiave
-        assert f'data-passo="{chiave}"' in pagina.text, chiave
+        assert f'data-passo="{chiave}"' in pagina.text or f'data-arco="{chiave}"' in pagina.text, chiave
     assert 'action="/intelligenza/avvia"' in pagina.text
 
 

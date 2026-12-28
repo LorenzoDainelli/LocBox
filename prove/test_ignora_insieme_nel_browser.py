@@ -34,7 +34,7 @@ def test_si_spuntano_i_gruppi_e_diventano_un_solo_ignorato(
             pagina.click("dialog.finestrina [data-si]")
         pagina.click("#pe-linguetta-ignorati")
         assert pagina.locator(".pe-ignorata").count() == prima + 1
-        pagina.locator("#pe-ignorati [data-unisci-via]").click()
+        pagina.locator("[data-unisci-via]").first.click()
         for numero in range(2):
             pagina.locator(".pe-ignorata .pe-faccia").nth(numero).click()
         assert via.inner_text() == "Sono la stessa persona"

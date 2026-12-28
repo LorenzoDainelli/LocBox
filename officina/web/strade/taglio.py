@@ -255,9 +255,11 @@ def pagina_taglio(richiesta: Request, scatto_id: int):
 def pagina_tagli(richiesta: Request):
     with accesso.aperto().lettura() as connessione:
         gruppi = tagli.galleria(connessione)
+        coperti = tagli.coperti(connessione)
     return base.pagine.TemplateResponse(richiesta, "ritocco-tagli.html", {
         **base.comune(richiesta, "ritocco"),
         "gruppi": gruppi,
+        "coperti": coperti,
     })
 
 

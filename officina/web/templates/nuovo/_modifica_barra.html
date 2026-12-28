@@ -1,0 +1,6 @@
+{% macro linguette(qui, da_rivedere=0) %}
+<div class="ba" data-barra-animata role="navigation" aria-label="Modifica">
+    <a class="ba-t" href="/ritocco"{% if qui == 'lavori' %} aria-current="page"{% endif %}>Lavori{% if da_rivedere %} <em>{{ da_rivedere|numero }}</em>{% endif %}</a>
+    <a class="ba-t" href="/ritocco/tagli"{% if qui == 'fatti' %} aria-current="page"{% endif %}>Fatti</a>
+</div>
+{% endmacro %}

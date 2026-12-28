@@ -279,6 +279,8 @@ def test_gli_strumenti_dicono_il_loro_tasto(cliente, pronto, con_sam):
         browser, pagina, errori = _apri(p, cliente, 1440, 900)
         _apri_l_editor(pagina, pronto)
         for strumento in ("clic", "pennello", "gomma", "contorno"):
-            assert pagina.inner_text(f'[data-strumento="{strumento}"] kbd').strip()
+            tasto = pagina.locator(f'.sg-velo button[data-strumento="{strumento}"]')
+            scritto = tasto.locator("kbd").inner_text() if tasto.locator("kbd").count() else tasto.get_attribute("title").rpartition("(")[2]
+            assert 0 < len(scritto.strip(" )")) < 12
         assert errori == []
         browser.close()

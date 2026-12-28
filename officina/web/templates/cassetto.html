@@ -59,7 +59,9 @@
         tasto.addEventListener("click", async () => {
             await mandaModulo(`/api/persone/forse/${coppia}`,
                               { risposta: tasto.dataset.risposta });
-            if (tasto.dataset.risposta === "si" && window.movimenti?.unisciPersone) {
+            if (window.movimenti?.rispostaSuiDoppioni) {
+                await window.movimenti.rispostaSuiDoppioni(tasto.dataset.risposta);
+            } else if (tasto.dataset.risposta === "si" && window.movimenti?.unisciPersone) {
                 const lati = document.querySelectorAll(".mz-coppia .mz-lato");
                 await window.movimenti.unisciPersone(lati[0], lati[1]);
             }

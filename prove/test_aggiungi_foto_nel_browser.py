@@ -6,6 +6,7 @@ import socket
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -104,56 +105,14 @@ def _cartelle(archivio, dove: Path, quante: int) -> list[int]:
     return numeri
 
 
-def _griglia(pagina) -> tuple[int, str]:
-    return pagina.evaluate("""() => {
-        const griglia = document.querySelector('[data-proporziona]');
-        const colonne = getComputedStyle(griglia).gridTemplateColumns.split(' ').length;
-        return [colonne, griglia.lastElementChild.style.gridColumn];
-    }""")
-
-
-def _righe(pagina) -> list[int]:
-    return pagina.evaluate("""() => {
-        const sopra = [...document.querySelector('[data-proporziona]').children]
-            .map((pezzo) => Math.round(pezzo.getBoundingClientRect().top));
-        const righe = [...new Set(sopra)];
-        return righe.map((riga) => sopra.filter((alto) => alto === riga).length);
-    }""")
-
-
-@pytest.mark.parametrize("quante, larga, colonne, allarga, righe, taglia", [
-    (1, 1440, 2, "", [2], "grande"),
-    (2, 1440, 3, "", [3], "grande"),
-    (3, 1440, 2, "", [2, 2], "media"),
-    (4, 1440, 3, "span 2", [3, 2], "media"),
-    (5, 1440, 3, "", [3, 3], "media"),
-    (7, 1440, 4, "", [4, 4], "media"),
-    (8, 1440, 4, "span 4", [4, 4, 1], "piccola"),
-    (10, 1440, 4, "span 2", [4, 4, 3], "piccola"),
-    (12, 1440, 4, "span 4", [4, 4, 4, 1], "piccola"),
-    (2, 1150, 2, "span 2", [2, 1], "grande"),
-    (7, 1270, 4, "", [4, 4], "media"),
-    (3, 390, 1, "", [1, 1, 1, 1], "media"),
-])
-def test_le_tessere_si_dividono_in_file_uguali(apri, archivio, tmp_path, quante, larga,
-                                              colonne, allarga, righe, taglia):
-    _cartelle(archivio, tmp_path, quante)
+@pytest.mark.parametrize("quante, larga", [(1, 1440), (3, 1440), (12, 1440), (2, 1150), (7, 1270), (4, 1920)])
+def test_le_cartelle_stanno_in_elenco_e_non_escono_dalla_pagina(apri, archivio, tmp_path, quante, larga):
+    numeri = _cartelle(archivio, tmp_path, quante)
     pagina = apri("/importazione", larga)
-    assert _griglia(pagina) == [colonne, allarga]
-    assert _righe(pagina) == righe
-    assert pagina.evaluate(
-        "() => document.querySelector('[data-proporziona]').dataset.taglia") == taglia
-    assert pagina.evaluate("() => document.documentElement.scrollWidth "
-                           "<= document.documentElement.clientWidth")
-
-
-def test_le_tessere_si_rifanno_quando_la_finestra_cambia(apri, archivio, tmp_path):
-    _cartelle(archivio, tmp_path, 4)
-    pagina = apri("/importazione")
-    assert _griglia(pagina) == [3, "span 2"]
-    pagina.set_viewport_size({"width": 390, "height": 900})
-    pagina.wait_for_timeout(200)
-    assert _griglia(pagina) == [1, ""]
+    posti = [pagina.locator(f'[data-cartella="{numero}"]').bounding_box() for numero in numeri]
+    assert len({(round(p["x"]), round(p["width"])) for p in posti}) == 1
+    assert all(sopra["y"] + sopra["height"] <= sotto["y"] + 1 for sopra, sotto in pairwise(posti))
+    assert pagina.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
 def test_il_menu_si_chiude_con_esc_e_fuori(apri, archivio, tmp_path):
@@ -163,14 +122,14 @@ def test_il_menu_si_chiude_con_esc_e_fuori(apri, archivio, tmp_path):
     secondo = pagina.locator(f'[data-cartella="{due}"] .ag-menu')
     primo.locator("summary").click()
     assert primo.evaluate("(menu) => menu.open")
-    secondo.locator("summary").click()
+    secondo.locator("summary").press("Enter")
     assert not primo.evaluate("(menu) => menu.open")
     assert secondo.evaluate("(menu) => menu.open")
     pagina.keyboard.press("Escape")
     assert not secondo.evaluate("(menu) => menu.open")
     assert pagina.evaluate("() => document.activeElement.tagName") == "SUMMARY"
     primo.locator("summary").click()
-    pagina.locator("h1").click()
+    pagina.mouse.click(8, pagina.viewport_size["height"] - 8)
     assert not primo.evaluate("(menu) => menu.open")
     primo.locator("summary").click()
     primo.locator("[data-apri-finestra]").first.focus()
@@ -353,21 +312,25 @@ def test_l_avviso_di_tolta_porta_alle_tolte_e_pulisce_l_indirizzo(apri, archivio
     def tabs():
         return [linguetta.evaluate("(l) => l.tabIndex"), altra.evaluate("(l) => l.tabIndex")]
 
+    assert not pagina.locator("#an-storico").is_visible()
+    avviso.locator("[data-vai-alle-tolte]").click()
+    assert pagina.locator("#an-storico").is_visible()
+    assert pagina.evaluate("() => document.activeElement.id") == "ag-linguetta-tolte"
     assert linguetta.get_attribute("aria-selected") == "true"
+    assert pagina.locator("#ag-tolte").is_visible()
     assert tabs() == [0, -1]
     altra.click()
     assert tabs() == [-1, 0]
     assert pagina.locator("#ag-tolte").is_hidden()
-    avviso.locator("[data-vai-alle-tolte]").click()
-    assert pagina.evaluate("() => document.activeElement.id") == "ag-linguetta-tolte"
-    assert linguetta.get_attribute("aria-selected") == "true"
-    assert pagina.locator("#ag-tolte").is_visible()
-    assert pagina.locator("#ag-linguetta-tolte .ag-punto").count() == 0
+    linguetta.click()
     linguetta.press("ArrowRight")
     assert pagina.locator("#ag-importazioni").is_visible()
     assert pagina.evaluate("() => document.activeElement.id") == "ag-linguetta-importazioni"
+    assert pagina.locator("#ag-linguetta-tolte .ag-punto").count() == 0
+    pagina.locator("#an-storico [data-chiudi-finestra]").click()
     avviso.locator("[data-chiudi-avviso]").click()
     assert pagina.locator("[data-avviso-tolta]").count() == 0
+    pagina.locator('[data-apri-finestra="an-storico"]').click()
     linguetta.click()
     with pagina.expect_navigation():
         pagina.locator("#ag-tolte").get_by_text("Rimetti nell'elenco").click()
@@ -792,6 +755,7 @@ def test_sfoglia_della_raccolta(apri, archivio, tmp_path, monkeypatch):
 
     pagina = apri("/importazione")
     pagina.route("**/api/sfoglia-cartella", finestra_finta)
+    pagina.locator('[data-apri-finestra="an-storico"]').click()
     pagina.locator('[data-apri-finestra="raccolta"]').click()
     zona = pagina.locator("#raccolta")
     tasto = zona.locator("[data-sfoglia]")

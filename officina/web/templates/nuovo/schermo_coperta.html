@@ -10,7 +10,9 @@
     <link rel="stylesheet" href="{{ statico('/statici/css/componenti.css') }}">
     <link rel="stylesheet" href="{{ statico('/statici/css/nuovo/fotina_viva.css') }}">
     <link rel="stylesheet" href="{{ statico('/statici/css/nuovo/fisso.css') }}">
+    <link rel="stylesheet" href="{{ statico('/statici/css/nuovo/volo.css') }}">
     <script src="{{ statico('/statici/js/da_programma.js') }}"></script>
+    <script src="{{ statico('/statici/js/volo_della_fotina.js') }}"></script>
 </head>
 <body class="{% if not impostazioni.movimento %}senza-movimento{% endif %}"
       style="--gesto: {{ impostazioni.durata_gesto_ms }}ms; --scena: {{ impostazioni.durata_scena_ms }}ms">
@@ -25,6 +27,7 @@
         </form>
     </div>
 </main>
+<template id="fi-spunta"><svg class="fi-ok" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4.5 12.5l5 5 10-11"/></svg></template>
 <script type="module" src="{{ statico('/statici/js/fisso_nuovo.js') }}"></script>
 </body>
 </html>

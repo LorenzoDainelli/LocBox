@@ -27,7 +27,8 @@ export function anima(riga) {
         casa = accesa < 0 ? null : posti[accesa];
     };
     const scrivi = () => {
-        pillola.style.clipPath = `inset(0 ${riga.offsetWidth - ora[0] - ora[1]}px 0 ${ora[0]}px round 8px)`;
+        pillola.style.setProperty("--sinistra", `${ora[0]}px`);
+        pillola.style.setProperty("--destra", `${riga.offsetWidth - ora[0] - ora[1]}px`);
     };
     const vai = (quando) => {
         passo = 0;

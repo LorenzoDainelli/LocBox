@@ -277,18 +277,25 @@ function decodifica(grezzo) {
     const q = grezzo.q || 100;
     const terra = new Path2D();
     const confini = new Path2D();
-    const traccia = (percorso, delta, chiudi) => {
+    const traccia = (percorso, delta, chiudi, spostata = 0) => {
+        let ovest = Infinity;
+        let est = -Infinity;
         let x = 0;
         let y = 0;
         for (let i = 0; i < delta.length; i += 2) {
-            x += delta[i];
+            const passo = i ? Math.round(delta[i] / (360 * q)) * 360 * q : 0;
+            x += delta[i] - passo;
+            ovest = Math.min(ovest, x);
+            est = Math.max(est, x);
             y += delta[i + 1];
-            const px = mx(x / q) * MONDO;
+            const px = (mx(x / q) + spostata) * MONDO;
             const py = my(y / q) * MONDO;
             if (i === 0) percorso.moveTo(px, py);
             else percorso.lineTo(px, py);
         }
         if (chiudi) percorso.closePath();
+        if (!spostata && ovest < -181 * q) traccia(percorso, delta, chiudi, 1);
+        if (!spostata && est > 181 * q) traccia(percorso, delta, chiudi, -1);
     };
     for (const anello of grezzo.terra || []) traccia(terra, anello, true);
     for (const linea of grezzo.confini || []) traccia(confini, linea, false);

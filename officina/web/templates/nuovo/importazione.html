@@ -1,0 +1,30 @@
+{% extends "vecchia/importazione.html" %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/importazione.css') }}">{% endblock %}
+
+{% block ag_testa %}
+{% if momento in ("vuota", "pronta", "piano") and ultime_foto %}
+<div class="an-ventaglio" aria-hidden="true">
+    {% for foto in ultime_foto %}<img style="--k:{{ loop.index0 - (ultime_foto|length - 1) / 2 }}" src="/miniatura/{{ foto }}" alt="">{% endfor %}
+</div>
+{% endif %}
+{% if momento == "vuota" %}
+<h1 class="an-titolo">Scegli le tue cartelle</h1>
+<p class="tenue an-sotto-titolo">I file restano dove sono: LocBox li legge e basta.</p>
+{% else %}<h1 class="solo-lettori">Aggiungi scatti</h1>{% endif %}
+{% endblock %}
+
+{% block ag_storico %}
+<button class="tasto-linea an-prima" type="button" data-apri-finestra="an-storico">{{ "Importazioni di prima" if mandate or tolte else "Altro" }}</button>
+<dialog class="finestra an-storico" id="an-storico" aria-label="Importazioni di prima">
+    <header><h2>Importazioni di prima</h2><button class="tasto-comando nudo piccolo" type="button" data-chiudi-finestra aria-label="Chiudi">{{ icona('x', 18) }}</button></header>
+    <div class="finestra-dentro">
+        {% if not mandate and not tolte %}<p class="tenue">Ancora nessuna importazione finita.</p>{% endif %}
+        {{ super() }}
+    </div>
+</dialog>
+{% endblock %}
+
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/lavoro_vivo.js') }}"></script>
+{% endblock %}

@@ -264,10 +264,9 @@ def non_e_lui(connessione: sqlite3.Connection, volti: list[int]) -> int:
     if not volti:
         raise OperazioneNonPermessa("Non hai scelto nessun volto.")
     nuova = crea(connessione)
-    segnaposti = ",".join("?" * len(volti))
     connessione.execute(
-        f"UPDATE volti SET persona_id = ?, deciso_da = 'utente' "
-        f"WHERE id IN ({segnaposti})", (nuova, *volti))
+        "UPDATE volti SET persona_id = ?, deciso_da = 'utente' "
+        "WHERE id IN (SELECT value FROM json_each(?))", (nuova, json.dumps([int(v) for v in volti])))
     return nuova
 
 

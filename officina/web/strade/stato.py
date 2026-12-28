@@ -40,6 +40,15 @@ def stato(richiesta: Request):
     return RedirectResponse(f"/impostazioni?{parametri}", status_code=303)
 
 
+@strada.get("/impostazioni/modelli", response_class=HTMLResponse)
+def modelli_delle_impostazioni(richiesta: Request):
+    return base.pagine.TemplateResponse(richiesta, "_im_modelli.html", {
+        "request": richiesta,
+        "modelli": modelli.come_stanno_i_modelli(accesso.aperto().dove.modelli),
+        "scaricamento": comune.lavoro_modelli.come_va(),
+    })
+
+
 @strada.get("/impostazioni/dettagli", response_class=HTMLResponse)
 def dettagli_tecnici(richiesta: Request):
     from officina.programma import librerie

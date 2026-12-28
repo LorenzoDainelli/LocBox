@@ -35,7 +35,7 @@ from prove.test_sicuro_servizio import ATTESA, LEGGERO, PAROLA, Casa, _con_le_fo
 costo_leggero = servizio_di_prova.costo_leggero
 portatile = accessi.portatile
 
-PILLOLA = 'class="pillola minuscolo ft-dall-archivio"'
+PILLOLA = 'class="sc-nota ft-dall-archivio"'
 PERSA = '<div class="dentro-la-lastra ft-non-si-apre ft-persa" id="foto-persa"'
 CHIUSA = '<div class="dentro-la-lastra ft-non-si-apre" id="archivio-chiuso">'
 SI_STA_APRENDO = '<div class="dentro-la-lastra ft-non-si-apre" id="archivio-si-apre"'

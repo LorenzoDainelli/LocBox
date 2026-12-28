@@ -54,6 +54,7 @@ def test_il_pannello_di_un_luogo_mostra_la_sua_stanza(archivio_pieno):
     posti = prepara(archivio_pieno)
     gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 900)
     try:
+        pagina.add_init_script("localStorage.setItem('albero.vista', 'originale')")
         pagina.goto("http://prova/officina?albero=1")
         pagina.get_by_role("tab", name="Luoghi").click()
         pagina.locator(f'#luoghi-albero-mondo .nodo[data-nodo="{posti["cucina"]}"]').first.click(timeout=8000)

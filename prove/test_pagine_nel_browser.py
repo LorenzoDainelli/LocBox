@@ -100,9 +100,10 @@ def test_con_la_coda_piena_le_pagine_del_miglioramento_non_hanno_errori(navigato
 
 
 def _dove(pagina, testo: str) -> None:
-    pagina.wait_for_function(
-        "(testo) => document.querySelector('[data-rv-dove]')?.textContent.trim() === testo",
-        arg=testo, timeout=20000)
+    pagina.wait_for_function("""(testo) => {
+        const tutte = [...document.querySelectorAll('[data-rv-striscia] > button')];
+        return `${tutte.findIndex((una) => una.hasAttribute('aria-current')) + 1} di ${tutte.length}` === testo;
+    }""", arg=testo, timeout=20000)
 
 
 def test_dalla_revisione_si_approva_si_torna_indietro_e_si_cambia_idea(navigatore, migliorati):
@@ -119,11 +120,11 @@ def test_dalla_revisione_si_approva_si_torna_indietro_e_si_cambia_idea(navigator
         _decidi(pagina, "approva", via=False)
         _dove(pagina, "2 di 2")
         assert "ne resta 1 da decidere" in pagina.locator("[data-restano]").inner_text()
-        assert pagina.locator("#rv-scelta").is_hidden()
+        approvata = pagina.locator('[data-decidi="approva"]')
+        assert approvata.get_attribute("aria-pressed") == "false"
         pagina.locator('[data-decidi="prima"]').click()
         _dove(pagina, "1 di 2")
-        pagina.wait_for_selector("#rv-scelta:not([hidden])")
-        assert "Approvata" in pagina.locator("#rv-scelta").inner_text()
+        pagina.wait_for_selector('[data-decidi="approva"][aria-pressed="true"]')
         _decidi(pagina, "rifiuta", via=False)
         _dove(pagina, "2 di 2")
         _decidi(pagina, "approva")

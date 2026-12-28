@@ -9,18 +9,18 @@
 <main class="zona-principale">
 <div class="pagina pagina-luogo">
 
-    <nav class="lg-catena" aria-label="Dentro quali luoghi sta">
+    {% block catena_del_luogo %}<nav class="lg-catena" aria-label="Dentro quali luoghi sta">
         <a id="lg-indietro" href="/luoghi">‹ Tutti i luoghi</a>
         {% for antenato in luogo.catena %}<span class="tenue" aria-hidden="true">›</span><a href="/luoghi/{{ antenato.id }}">{{ antenato.nome }}</a>{% endfor %}
-    </nav>
+    </nav>{% endblock %}
 
-    <div class="lu-testa">
+    {% block testa_del_luogo %}<div class="lu-testa">
         <div>
             <h1 class="titolo-pagina" id="lg-nome">{{ luogo.nome }}</h1>
             <p class="tenue numeri" id="lg-quante">{{ luogo.scatti|numero }} foto</p>
         </div>
         <a class="tasto-comando nudo" id="lg-galleria" href="{{ in_galleria }}"{% if not luogo.scatti %} hidden{% endif %}>{{ icona('foto', 15) }} Guardale nella Galleria</a>
-    </div>
+    </div>{% endblock %}
 
     <section class="lg-dentro" id="lg-dentro" aria-labelledby="lg-dentro-titolo"{% if not figli %} hidden{% endif %}>
         <h2 id="lg-dentro-titolo">Luoghi qui dentro</h2>
@@ -44,7 +44,7 @@
     <details class="lu-altro" id="lg-altro">
         <summary>{{ icona('avanti', 15) }} Altro</summary>
         <div class="lu-altro-dentro">
-            {% call voce_di_altro("lg-cambia", "Cambia questo luogo") %}
+            {% block cambia_il_luogo %}{% call voce_di_altro("lg-cambia", "Cambia questo luogo") %}
                 <div class="in-fila">
                     <button class="tasto-comando" type="button" data-azione="rinomina">Cambia nome</button>
                     <button class="tasto-comando" type="button" data-azione="dentro">Nuovo luogo qui dentro</button>
@@ -52,7 +52,7 @@
                     <button class="tasto-comando" type="button" data-azione="unisci">Unisci con…</button>
                     <button class="tasto-comando nudo" type="button" data-azione="togli">{{ icona('cestino', 14) }} Elimina il luogo</button>
                 </div>
-            {% endcall %}
+            {% endcall %}{% endblock %}
             {% call voce_di_altro("lg-dove", "Dov'è") %}
                 {% if dove %}
                 <p class="in-fila">
@@ -86,6 +86,7 @@
         </div>
     </details>
 
+    {% block accanto_al_luogo %}{% endblock %}
     <p class="lu-esito" id="lu-esito" role="status" aria-live="polite" hidden></p>
     <template id="lu-segno-luogo">{{ icona('luoghi', 34) }}</template>
     <template id="lg-segno-apri">{{ icona('fuori', 15) }}</template>

@@ -19,7 +19,7 @@ from officina.web.miglioramento import MUTO
 QUANTI_IN_CODA = 200
 QUANTI_NON_RIUSCITI = 100
 QUANTI_DA_RIVEDERE = 5000
-QUANTI_A_VISTA = 4
+QUANTI_A_VISTA = 24
 CARTELLA = "revisione-ritocco"
 PRIMA = da_guardare.PRIMA
 DOPO = da_guardare.DOPO
@@ -63,7 +63,8 @@ def _i_file(connessione: sqlite3.Connection, lavoro_id: int) -> list[dict]:
         fuori.append({"id": media["id"], "genere": media["genere"], "ruolo": media["ruolo"],
                       "nome": (percorso.name if percorso is not None
                                else percorsi[0]["nome"] if percorsi else ""),
-                      "durata": scatti.durata_a_parole(media["durata_ms"])})
+                      "durata": scatti.durata_a_parole(media["durata_ms"]),
+                      "proporzione": scatti.proporzione(media["larghezza"], media["altezza"])})
     fuori.sort(key=lambda file: (file["genere"] == "video", file["id"]))
     return fuori
 
@@ -118,6 +119,7 @@ def _riga(connessione: sqlite3.Connection, riga: sqlite3.Row) -> dict:
         "stato": riga["stato"],
         "nome": _nome(file),
         "file_id": file[0]["id"] if file else None,
+        "proporzione": file[0]["proporzione"] if file else scatti.proporzione(None, None),
         "dettaglio": _dettaglio(connessione, riga),
         "guasto": riga["guasto"] or "",
     }

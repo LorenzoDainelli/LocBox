@@ -19,7 +19,8 @@
 .pn-pagina .pe-pannello { display: grid; gap: 40px; }
 .pn-pagina .pe-griglia.grande { grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); justify-content: stretch; gap: 32px 20px; }
 .pn-pagina .pe-griglia.piccola { grid-template-columns: repeat(auto-fill, 104px); gap: 24px 24px; }
-.pn-pagina .pe-tondo { max-width: 128px; border: 0; transition: transform var(--scelta) var(--molla), box-shadow var(--gesto); }
+.pn-pagina .pe-tondo { position: relative; max-width: 128px; border: 0; overflow: visible; transition: transform var(--scelta) var(--uscita), box-shadow var(--gesto), translate 260ms var(--uscita), scale 260ms var(--uscita), opacity var(--scelta); }
+.pn-pagina .pe-tondo img { border-radius: 50%; }
 .pn-pagina .pe-faccia { gap: 3px; }
 .pn-pagina .pe-faccia:hover .pe-tondo { transform: scale(1.05); box-shadow: 0 0 0 3px var(--altre); }
 .pn-pagina .pe-faccia b { margin-top: 8px; color: var(--ink); font-size: 15px; font-weight: 600; }
@@ -52,7 +53,7 @@
 .pn-poi { display: flex; gap: 8px; margin-left: -12px; }
 .pn-coda { display: flex; justify-content: safe center; gap: 10px; padding: 12px 4px; overflow-x: auto; scrollbar-width: none; }
 .pn-coda a { flex: none; width: 46px; border-radius: 50%; opacity: .5; transition: opacity var(--gesto), transform var(--scelta) var(--molla); }
-.pn-coda a:hover { opacity: 1; transform: translateY(-3px); }
+.pn-coda a:is(:hover, :focus-visible) { opacity: 1; transform: translateY(-3px); }
 .pn-coda a[aria-current] { opacity: 1; box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--ink); }
 .pn-stessa { text-align: center; }
 .pn-coppia { max-width: 900px; margin: 32px auto; gap: 48px; }
@@ -67,8 +68,8 @@
 .pn-scatti::after { content: ""; flex: 1000 1 0; }
 .pn-scatti a { position: relative; flex: calc(var(--p) * 100) 1 calc(var(--p) * 160px); min-width: 0; height: 165px; border-radius: 8px; overflow: hidden; background: var(--carta-sopra); }
 .pn-scatti img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform var(--scena) var(--uscita); }
-.pn-scatti a:hover img { transform: scale(1.03); }
-.pn-scatti em { position: absolute; left: 8px; bottom: 8px; padding: 3px 7px; border-radius: 5px; background: rgba(18, 19, 20, .62); color: #FFF; font-size: 12px; font-style: normal; font-weight: 600; }
+.pn-scatti a:hover img { transform: scale(1.07) translate(var(--mx, 0px), var(--my, 0px)); }
+.pn-scatti em { position: absolute; left: 8px; bottom: 8px; padding: 3px 7px; border-radius: 5px; background: color-mix(in srgb, var(--palco) 62%, transparent); color: #FFF; font-size: 12px; font-style: normal; font-weight: 600; }
 .pn-scatti.basse a { flex: 0 1 calc(var(--p) * 104px); height: 104px; }
 
 .sc-riga { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
@@ -103,6 +104,35 @@
 .pn-resto .ag-fascia { margin-bottom: 32px; }
 .pn-resto [role="tabpanel"]:not([hidden]) { animation: pn-arriva var(--scelta) var(--uscita); }
 @media (max-width: 1240px) { .pn-prima .pe-cerca { width: 170px; } .pn-chi { grid-template-columns: 280px minmax(0, 1fr); gap: 28px; } }
-.senza-movimento :is(.pn-selezione, .pn-resto [role="tabpanel"], .pe-tondo) { animation: none; transition: none; }
-@media (prefers-reduced-motion: reduce) { .pn-selezione, .pn-resto [role="tabpanel"], .pn-pagina .pe-tondo { animation: none !important; transition: none; } }
+.pn-pagina .pe-faccia { position: relative; touch-action: pan-y; user-select: none; -webkit-user-drag: none; }
+.pn-pagina .pe-faccia:active .pe-tondo { transform: scale(.94); }
+.pe-sceglie .pn-pagina .pe-faccia.scelto .pe-tondo { transform: scale(.94); }
+.pn-ok { position: absolute; top: 9%; right: 9%; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid #FFF; border-radius: 50%; background: color-mix(in srgb, var(--palco) 45%, transparent); color: var(--su-accento); opacity: 0; transition: opacity var(--gesto), background var(--gesto), border-color var(--gesto), transform var(--scelta) var(--molla); }
+.pn-ok svg { width: 14px; height: 14px; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset 260ms var(--uscita); }
+.pe-sceglie .pn-ok { opacity: 1; }
+.pe-sceglie .pe-faccia:hover .pn-ok { transform: scale(1.12); }
+.pe-sceglie .scelto .pn-ok { border-color: var(--accento); background: var(--accento); }
+.pe-sceglie .scelto .pn-ok svg { stroke-dashoffset: 0; }
+.pn-onda { position: absolute; inset: 0; border: 3px solid var(--accento); border-radius: 50%; pointer-events: none; }
+.pn-attesa { opacity: 0; }
+.pn-ombra { position: fixed; z-index: 95; top: 0; left: 0; width: 92px; pointer-events: none; transition: rotate var(--gesto) var(--uscita); }
+.pn-ombra .pe-tondo { display: block; width: 92px; border: 0; }
+.pn-ombra .pn-ok { display: none; }
+.pn-unisci-a { position: fixed; z-index: 96; padding: 5px 9px; border-radius: 6px; background: var(--ink); color: var(--fondo); font-size: 13px; font-weight: 600; white-space: nowrap; translate: -50% 0; pointer-events: none; }
+.pn-trascina, .pn-trascina * { cursor: grabbing !important; }
+.pn-pagina .pe-faccia.pn-qui .pe-tondo { box-shadow: 0 0 0 4px var(--ink); transform: scale(1.1); }
+.pn-pagina .pe-faccia.pn-via { opacity: .3; }
+.pn-spente .pe-tondo img { transition: filter var(--scelta), opacity var(--scelta); }
+.pn-spente .pe-ignorata:is(:hover, :focus-within) .pe-tondo img { filter: none; opacity: 1; }
+.pn-rimetti { transition: background var(--gesto); }
+.pn-mazzo .mz-f { transition: transform var(--gesto) var(--uscita); }
+.pn-mazzo .mz-f:hover { transform: scale(1.08); }
+.pn-mazzo .mz-f:active, .pn-coda a:active { transform: scale(.92); }
+.pn-coppia .mz-lato { transition: translate var(--scena) var(--uscita), opacity 240ms; }
+.pn-voce { transition: background var(--gesto), color var(--gesto); }
+.pn-schede { position: relative; }
+.pn-schede.viva button::after { display: none; }
+.pn-schede > i { position: absolute; bottom: -1px; height: 2px; background: var(--accento); pointer-events: none; }
+.senza-movimento :is(.pn-selezione, .pn-resto [role="tabpanel"], .pe-tondo, .pn-ok, .pn-ok svg, .pn-ombra, .mz-f, .mz-lato, .pn-spente img, .pn-scatti img, .pn-coda a) { animation: none; transition-duration: 0s; }
+@media (prefers-reduced-motion: reduce) { .pn-selezione, .pn-resto [role="tabpanel"], .pn-pagina .pe-tondo, .pn-ok, .pn-ok svg, .pn-ombra, .mz-f, .mz-lato, .pn-scatti img, .pn-coda a { animation: none !important; transition-duration: 0s; } }
 .pn-senza .pe-faccia b { display: none; }

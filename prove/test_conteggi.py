@@ -133,12 +133,13 @@ def test_due_filtri_uguali_nell_indirizzo_ma_diversi_dentro(con_nodi):
 
 def test_ogni_conto_della_galleria_ha_il_suo_marcatore(cliente):
     testo = cliente.get("/").text
-    for chiave in ("cosa_vedi:tutti", "cosa_vedi:senza_etichetta",
+    for chiave in ("cosa_vedi:senza_etichetta",
                    "cosa_vedi:senza_data", "cosa_vedi:schermate",
                    "cosa_vedi:fuori_archivio", "cosa_vedi:cuore",
                    "cosa_vedi:evidenziati", "generi:foto", "generi:live",
                    "generi:video"):
         assert f'data-numero="{chiave}"' in testo, chiave
+    assert 'class="ga-conto conto-risultati"' in testo
 
 
 def test_la_galleria_non_scrive_piu_nessun_conto_da_sola(cliente):
@@ -177,7 +178,7 @@ def test_un_valore_che_nel_modello_non_c_e_non_fa_cadere_la_pagina():
 
 def test_il_punto_delle_migliaia_non_finisce_dove_lo_legge_javascript():
     colpevoli = []
-    for foglio in sorted(MODELLI.glob("*.html")):
+    for foglio in sorted(MODELLI.rglob("*.html")):
         testo = foglio.read_text(encoding="utf-8")
         for pezzo in re.finditer(r'data-[a-z-]+="\{\{[^"]*\|numero[^"]*\}\}"', testo):
             colpevoli.append(f"{foglio.name}: {pezzo.group(0)}")

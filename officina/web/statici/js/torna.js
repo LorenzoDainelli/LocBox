@@ -159,7 +159,7 @@ export function rimettiLaGriglia(lei, posto) {
     const scheda = posto.scheda && el.querySelector(`.scheda[data-id="${CSS.escape(posto.scheda)}"]`);
     if (!scheda) return;
     const r = scheda.getBoundingClientRect(), z = el.getBoundingClientRect();
-    if (r.top < z.top || r.bottom > z.bottom) scheda.scrollIntoView({ block: "center" });
+    if (r.bottom <= z.top || r.top >= z.bottom) scheda.scrollIntoView({ block: "center" });
     scheda.classList.add("appena-vista");
     setTimeout(() => scheda.classList.remove("appena-vista"), 1600);
 }

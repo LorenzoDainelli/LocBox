@@ -229,8 +229,7 @@ def test_pagina_nel_browser(archivio, monkeypatch, tmp_path):
                          files=[("foto", (nome, _jpeg(*misura).getvalue(), "image/jpeg"))])
         pagina.reload(wait_until="load")
         pagina.locator("#st-elenco img").nth(1).wait_for(state="attached", timeout=10000)
-        assert pagina.locator("#st-forma").is_visible()
-        assert "1" in pagina.locator("#st-forma").inner_text()
+        sync_api.expect(pagina.locator("#st-forma")).to_have_text("1 non è 2:3")
         stampa_vera = strada.la_stampa(archivio)
         prima = stampa_vera.come_va()["foto"][0]
         fatta = stampa_vera.file_di(prima, "seedvr2")
@@ -253,10 +252,10 @@ def test_pagina_nel_browser(archivio, monkeypatch, tmp_path):
         dopo = [img.bounding_box() for img in pagina.locator(".st-vetro img").all()]
         assert abs(dopo[0]["width"] - dopo[1]["width"]) <= 1
         assert dopo[0]["width"] > larghe[0]
-        pagina.click("#st-nessuna")
+        pagina.keyboard.press("0")
         pagina.wait_for_timeout(300)
-        pagina.click("#st-chiudi")
-        assert not pagina.locator("#st-guarda").is_visible()
+        assert pagina.locator("#st-guarda").is_visible()
+        assert strada.la_stampa(archivio).come_va()["foto"][0]["scelta"] is None
         browser.close()
     strada.la_stampa(archivio).ferma()
     assert errori == []
@@ -610,13 +609,12 @@ def test_la_pagina_dice_se_un_volto_e_cambiato(archivio, monkeypatch):
         pagina.goto("http://127.0.0.1:9/stampa")
         pagina.set_content(html)
         pagina.locator("#st-elenco img").first.wait_for(state="attached", timeout=10000)
-        tessera = pagina.locator(".st-tessera").first.inner_text()
+        assert pagina.locator(".st-mini").first.get_attribute("data-come") == "nota"
         pagina.locator("#st-elenco img").first.click()
         pagina.locator(".st-pannello").nth(2).wait_for(state="attached", timeout=10000)
         pannelli = [p.inner_text() for p in pagina.locator(".st-pannello").all()]
         browser.close()
     strada.la_stampa(archivio).ferma()
-    assert "volto cambiato in SeedVR2 + grana" in tessera
     assert "2 volti uguali all'originale" in pannelli[1]
     assert "1 volto troppo piccolo" in pannelli[1]
     assert "1 volto cambiato: guarda" in pannelli[2]

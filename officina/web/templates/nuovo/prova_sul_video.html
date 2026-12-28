@@ -1,0 +1,44 @@
+{% extends "vecchia/prova_sul_video.html" %}
+{% from "nuovo/_banco_barra.html" import barra as schede_del_banco %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/banco.css') }}">{% endblock %}
+{% block posto %}{{ schede_del_banco("prova") }}{% endblock %}
+
+{% block pv_testa %}<h1 class="solo-lettori">Prova sul video</h1>{% endblock %}
+{% block pv_comandi %}{% endblock %}
+
+{% block pv_corpo %}
+<section class="bn-scena" id="bn-scena" hidden>
+    <div class="bn-video" id="bn-video" role="group" aria-label="I video"></div>
+    <div class="bn-mezzo">
+        <img class="bn-foto" id="bn-foto" alt="">
+        <p class="bn-grosso"><b class="numeri" id="bn-voto"></b> <span class="tenue" id="bn-oggi"></span></p>
+        <dl class="bn-numeri" id="bn-numeri"></dl>
+        <p class="tenue" id="bn-come"></p>
+        <div class="bn-tasti">
+            <button class="tasto-linea" type="button" id="bn-rifai"></button>
+            <button class="bn-quieto" type="button" id="bn-tutti" hidden></button>
+        </div>
+    </div>
+    <div class="bn-modi">
+        <div class="bn-seg" id="bn-verso" role="group" aria-label="Da dove parte">
+            <button type="button" data-verso="misure" aria-pressed="true">Solo in avanti</button><button type="button" data-verso="risultati" aria-pressed="false">Dai due lati</button>
+        </div>
+        <div class="bn-seg" id="bn-gruppo" role="group" aria-label="Quali fotogrammi">
+            <button type="button" data-gruppo="totale" aria-pressed="true">In tutto</button><button type="button" data-gruppo="difficili" aria-pressed="false">Difficili</button><button type="button" data-gruppo="vicine" aria-pressed="false">Vicine</button><button type="button" data-gruppo="lontane" aria-pressed="false">Lontane</button>
+        </div>
+        <div class="bn-elenco" id="bn-elenco"></div>
+    </div>
+</section>
+<div class="bn-lavoro">{{ comandi_della_prova() }}</div>
+<details class="bn-dettagli" id="bn-dettagli">
+    <summary>Tutti i numeri e la fila</summary>
+    {{ super() }}
+</details>
+{{ dettagli_tecnici() }}
+{% endblock %}
+
+{% block coda %}
+{{ super() }}
+<script type="module" src="{{ statico('/statici/js/prova_sul_video_vista.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/segue_tasti.js') }}"></script>
+{% endblock %}

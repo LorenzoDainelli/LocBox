@@ -30,6 +30,13 @@ function puoIgnorare() {
     return !tuttiIgnorati() || quali.length > 1;
 }
 
+function spunta(id) {
+    if (scelti.has(id)) scelti.delete(id); else scelti.add(id);
+    disegna();
+    facce().filter((faccia) => faccia.dataset.gruppo === id)
+        .forEach((faccia) => faccia.dispatchEvent(new CustomEvent("faccia-scelta", { bubbles: true, detail: scelti.has(id) })));
+}
+
 function disegna() {
     document.body.classList.toggle("pe-sceglie", fase === "spunta");
     document.body.classList.toggle("pe-sceglie-meta", fase === "meta");
@@ -127,9 +134,24 @@ document.addEventListener("click", (evento) => {
     evento.preventDefault();
     const id = faccia.dataset.gruppo;
     if (fase === "spunta") {
-        if (scelti.has(id)) scelti.delete(id); else scelti.add(id);
-        disegna();
+        spunta(id);
     } else if (fase === "meta" && faccia.dataset.haNome) {
         unisciIn(faccia);
     }
 }, true);
+
+document.addEventListener("persona-tenuta", ({ target: faccia }) => {
+    if (fase === "meta") return;
+    fase = "spunta";
+    spunta(faccia.dataset.gruppo);
+});
+
+document.addEventListener("persona-portata", async ({ target: faccia, detail: meta }) => {
+    const erano = [...scelti];
+    scelti.clear();
+    scelti.add(faccia.dataset.gruppo);
+    await unisciIn(meta);
+    scelti.clear();
+    erano.forEach((id) => scelti.add(id));
+    disegna();
+});

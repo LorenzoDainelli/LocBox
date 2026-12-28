@@ -47,8 +47,8 @@ def test_la_versione_c_e_anche_senza_il_programma(cliente):
     from officina.programma import aggiornamenti
 
     pagina = cliente.get("/impostazioni").text
-    attesa = f"{aggiornamenti.versione_attuale()} · {aggiornamenti.canale_attuale()}"
-    assert f'data-programma="versione">{attesa}</p>' in pagina
+    assert f"<b>{aggiornamenti.versione_attuale()}" in pagina
+    assert aggiornamenti.canale_attuale() in pagina
     assert pagina.count("Chiedo al programma…") >= 3
 
 

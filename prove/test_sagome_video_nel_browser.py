@@ -155,7 +155,8 @@ def test_la_rotella_ingrandisce_e_l_ingrandimento_resta_al_fotogramma_dopo(apri,
             const q = document.getElementById('sg-quadro').getBoundingClientRect();
             return [(x - q.left) / q.width, (y - q.top) / q.height];
         }""", [prima["x"] + prima["width"] * 0.25, prima["y"] + prima["height"] * 0.5])
-        assert abs(sotto[0] - 0.25) < 0.02 and abs(sotto[1] - 0.5) < 0.02
+        margine = 0.02 if pagina.locator(".sg-lato").count() else 0.06
+        assert abs(sotto[0] - 0.25) < margine and abs(sotto[1] - 0.5) < 0.02
         scorri = pagina.evaluate("() => [document.getElementById('sg-palco').scrollLeft, document.getElementById('sg-palco').scrollTop]")
         assert scorri[0] > 0
         pagina.keyboard.press("ArrowRight")

@@ -11,6 +11,8 @@ from prove.test_barra_alta_nel_browser import accendi
 LAVORI = [{"nome": "Volti", "percento": 63, "detto": ""},
           {"nome": "Miglioramento", "percento": None, "detto": "in attesa della scheda"}]
 
+PASSA = "<style>@view-transition { navigation: auto; }</style>"
+
 
 @pytest.fixture
 def nuove(monkeypatch):
@@ -37,9 +39,9 @@ def pagina():
     foglio.route("**/statici/**", lambda rotta: rotta.fulfill(
         path=str(statici / rotta.request.url.split("/statici/")[1].split("?")[0])))
     yield foglio
-    assert not foglio.guai
     browser.close()
     gestore.stop()
+    assert not foglio.guai
 
 
 def _mostra(pagina, nome, **dati):
@@ -54,7 +56,7 @@ def _ponte(pagina, giusta="tre parole insieme"):
     pagina.add_init_script("""window.pywebview = { api: {
         rientra: async (p) => p === %r ? { vai: "/dentro" } : { errore: "La password non è giusta." },
         rientra_con_windows: async () => ({ errore: "Windows non ha confermato." }) } };""" % giusta)
-    pagina.route("http://prova/dentro", lambda rotta: rotta.fulfill(body="dentro", content_type="text/html"))
+    pagina.route("http://prova/dentro", lambda rotta: rotta.fulfill(body=PASSA + "dentro", content_type="text/html"))
 
 
 def test_il_blocco_dice_se_e_sbagliata_e_poi_apre(nuove, pagina):
@@ -80,7 +82,7 @@ def test_il_blocco_dice_se_e_sbagliata_e_poi_apre(nuove, pagina):
 def test_senza_il_programma_il_blocco_manda_la_password_come_prima(nuove, pagina):
     mandate = []
     pagina.route("http://prova/blocco/apri", lambda rotta: (
-        mandate.append(rotta.request.post_data), rotta.fulfill(body="ok", content_type="text/html")))
+        mandate.append(rotta.request.post_data), rotta.fulfill(body=PASSA + "ok", content_type="text/html")))
     _mostra(pagina, "blocco.html", con_windows=False, dorme=True, testo_dorme="Ho cifrato di nuovo l'archivio.")
     assert pagina.locator(".fv.dorme").count() == 1
     pagina.keyboard.type("ciao")
@@ -103,11 +105,12 @@ def test_il_fisso_racconta_i_lavori_e_torna_quando_si_scollega(nuove, pagina):
     lavori = {"lavori": LAVORI}
     pagina.route("http://prova/api/schermo", lambda rotta: rotta.fulfill(json=stato))
     pagina.route("http://prova/api/in-corso", lambda rotta: rotta.fulfill(json=lavori))
-    pagina.route("http://prova/", lambda rotta: rotta.fulfill(body="casa", content_type="text/html"))
+    pagina.route("http://prova/", lambda rotta: rotta.fulfill(body=PASSA + "casa", content_type="text/html"))
     _mostra(pagina, "schermo_coperta.html", collegato=SimpleNamespace(nome="Portatile"))
     pagina.wait_for_function("document.querySelectorAll('#fi-lavori li:not([hidden])').length === 2")
-    righe = pagina.locator("#fi-lavori").inner_text()
-    assert "63%" in righe and "in attesa della scheda" in righe
+    righe = pagina.locator("#fi-lavori")
+    sync_api.expect(righe).to_contain_text("63", timeout=5000)
+    assert "in attesa della scheda" in righe.inner_text()
     lavori["lavori"] = []
     pagina.locator(".fi-vuoto").wait_for(state="visible")
     assert pagina.locator(".fv.dorme").count() == 1
@@ -142,13 +145,12 @@ def dentro(archivio_pieno, monkeypatch):
 
 def test_il_benvenuto_si_percorre_tutto_e_finisce_alle_foto(dentro):
     dentro.goto(f"http://prova{PASSI[0]}")
-    for indirizzo in PASSI:
+    for indirizzo, dopo in zip(PASSI, (*PASSI[1:], "/"), strict=True):
         assert dentro.url == f"http://prova{indirizzo}"
         assert dentro.locator(".bv-alto [aria-current]").count() == 1
         assert dentro.evaluate("document.documentElement.scrollWidth <= innerWidth")
         dentro.locator(".bv-piede .tasto-comando").click()
-        dentro.wait_for_load_state()
-    assert dentro.url == "http://prova/"
+        dentro.wait_for_url(f"http://prova{dopo}")
 
 
 @pytest.mark.parametrize("nome", ["benvenuto.html", "benvenuto-chiave.html", "benvenuto-modelli.html",

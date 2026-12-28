@@ -37,9 +37,9 @@
             </div>
             {% endif %}
             <div class="tg-cartello"><span id="tg-modo">Video intero</span><span class="tg-pezzo-qui" id="tg-pezzo-qui" hidden></span></div>
-            <div class="tg-tempo numeri" id="tg-tempo">00:00:00.00</div>
+            {% block tg_tempo %}<div class="tg-tempo numeri" id="tg-tempo">00:00:00.00</div>{% endblock %}
             <p class="tg-stato piccolo" id="tg-stato" role="status">Preparo il video…</p>
-            <div class="tg-trasporto">
+            {% block tg_trasporto %}<div class="tg-trasporto">
                 <button type="button" data-salta="-1" title="Punto di taglio prima (←)" data-tasto-titolo="taglia.salta_prima" aria-label="Punto di taglio prima">⏮</button>
                 <button type="button" id="tg-gira" title="Play / pausa (Spazio)" data-tasto-titolo="taglia.gira" aria-label="Play o pausa">▶</button>
                 <button type="button" data-salta="1" title="Punto di taglio dopo (→)" data-tasto-titolo="taglia.salta_dopo" aria-label="Punto di taglio dopo">⏭</button>
@@ -48,7 +48,7 @@
                 <span class="tg-sep"></span>
                 <button type="button" id="tg-inizio" title="Inizio del pezzo"{% if perche_non_si_taglia %} disabled{% endif %}>[ Inizio <kbd data-tasto-di="taglia.inizio">I</kbd></button>
                 <button type="button" id="tg-fine" title="Fine del pezzo"{% if perche_non_si_taglia %} disabled{% endif %}>Fine ] <kbd data-tasto-di="taglia.fine">O</kbd></button>
-            </div>
+            </div>{% endblock %}
         </div>
 
         <aside class="tg-pezzi" aria-label="Pezzi">
@@ -86,12 +86,12 @@
         </aside>
 
         <div class="tg-linea">
-            <div class="tg-linea-testa">
+            {% block tg_linea_testa %}<div class="tg-linea-testa">
                 <span id="tg-dove">Tutto il video</span>
                 <span class="tg-spinta"></span>
                 <span class="tenue" id="tg-legenda" hidden>● Persone viste</span>
                 <label class="tg-zoom">Ingrandisci <input type="range" id="tg-zoom" min="0" max="100" value="0" aria-label="Ingrandisci la linea del tempo"></label>
-            </div>
+            </div>{% endblock %}
             <div class="tg-panoramica" id="tg-panoramica" title="Tutto il video: clicca per spostarti"></div>
             <div class="tg-piste" id="tg-piste">
                 <span></span><div class="tg-pista tg-righello" id="tg-righello"></div>

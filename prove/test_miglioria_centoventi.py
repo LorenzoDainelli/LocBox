@@ -1,19 +1,27 @@
 from __future__ import annotations
 
 import json
+import re
 from fractions import Fraction
 from pathlib import Path
 
 import pytest
 
-from officina.miglioria import catena, centoventi, coda, fluido, lavoro, previsione, rifai
-from officina.miglioria import video
+from officina.miglioria import (
+    catena,
+    centoventi,
+    coda,
+    fluido,
+    lavoro,
+    previsione,
+    rifai,
+    video,
+)
 from officina.web import miglioramento as miglioramento_web
 from prove.miglioria_finta import _gira
 from prove.test_miglioria import _riga, cartella, importato
 from prove.test_miglioria_pezzi import _filmato, _lavoro, _quadri, piccolo
-from prove.test_miglioria_rifai import (NUOVA, _di, _eventi, _ritoccata,
-                                        _scritta)
+from prove.test_miglioria_rifai import NUOVA, _di, _eventi, _ritoccata, _scritta
 from prove.test_web_miglioramento import cliente
 
 __all__ = ["cartella", "cliente", "importato", "piccolo"]
@@ -259,7 +267,7 @@ def test_la_fusione_vuole_tutti_e_due_i_modelli(importato, monkeypatch):
 def test_le_impostazioni_dicono_che_i_modelli_mancano(cliente, importato):
     from officina.miglioria import scaricamento
 
-    assert 'id="fps120-mancano"' in cliente.get("/impostazioni").text
+    assert "I modelli dei 120 FPS non sono ancora scaricati." in cliente.get("/impostazioni").text
     casa = scaricamento.dove(importato.dove.modelli, "gimmvfi")
     casa.mkdir(parents=True)
     (casa / scaricamento.PRONTO).write_text("{}", encoding="utf-8")
@@ -391,6 +399,7 @@ def test_le_impostazioni_hanno_l_interruttore_e_la_scelta(cliente, importato):
     testo = cliente.get("/impostazioni").text
     assert "Porta i video a 120 FPS" in testo
     assert "Chi fa i 120 FPS" in testo
-    assert "Finché non ne scegli" in testo and "come dice la gara" not in testo
+    assert "come dice la gara" not in testo
+    assert re.search(r'class="piena" type="button" data-chiave="miglioria_120_motore" data-valore="">Nessuno<', testo)
     for nome in ("GIMM-VFI", "LDF-VFI", "Fusione"):
         assert nome in testo

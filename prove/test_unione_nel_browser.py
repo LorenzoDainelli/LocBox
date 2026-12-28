@@ -35,7 +35,6 @@ def test_dalla_galleria_dei_tagli_si_sceglie_in_ordine_e_si_unisce(tre_video):
         pagina.goto("http://prova/ritocco")
         pagina.locator("a[href='/ritocco/tagli']").click()
         pagina.wait_for_url("**/ritocco/tagli")
-        assert pagina.locator("[data-gruppo]").count() == 3
         assert pagina.locator(".tt-mattonella").count() == 6
         assert pagina.locator("#tt-unisci").is_disabled()
 
@@ -44,7 +43,7 @@ def test_dalla_galleria_dei_tagli_si_sceglie_in_ordine_e_si_unisce(tre_video):
         di_tre = pagina.locator(f".tt-mattonella[data-scatto='{fatti['IMG_0003.MP4'][0]}']")
         secondo_di_due.click()
         pagina.wait_for_function("() => document.querySelectorAll('.tt-mattonella.non-va').length === 2")
-        assert "misure diverse" in di_tre.get_attribute("title")
+        assert "misure diverse" in di_tre.locator("..").locator("[data-perche]").inner_text()
         di_tre.click(force=True)
         assert di_tre.get_attribute("aria-pressed") == "false"
         assert pagina.locator("#tt-presi").inner_text().startswith("1 taglio")
@@ -72,10 +71,11 @@ def test_togliere_il_primo_scelto_rifa_il_controllo(tre_video):
         di_uno = pagina.locator(f".tt-mattonella[data-scatto='{fatti['IMG_0001.MP4'][0]}']")
         di_tre.click()
         pagina.wait_for_function("() => document.querySelectorAll('.tt-mattonella.non-va').length === 4")
-        assert compatibili.DIVERSE_IMMAGINI.format(motivo="misure diverse") in di_uno.get_attribute("title")
+        assert compatibili.DIVERSE_IMMAGINI.format(motivo="misure diverse") in di_uno.locator("..").locator("[data-perche]").inner_text()
         di_tre.click()
         pagina.wait_for_function("() => document.querySelectorAll('.tt-mattonella.non-va').length === 0")
-        assert pagina.locator("#tt-presi").inner_text() == "Scegli due o più tagli."
+        assert pagina.locator("#tt-presi").text_content() == "Scegli due o più tagli."
+        assert pagina.locator("#tt-unisci").is_disabled()
         assert errori == []
         browser.close()
 
@@ -88,7 +88,8 @@ def test_senza_tagli_la_galleria_lo_dice(archivio, monkeypatch):
     cliente = TestClient(app, client=("127.0.0.1", 51000))
     risposta = cliente.get("/ritocco/tagli")
     assert risposta.status_code == 200
-    assert "Non hai ancora tagliato" in risposta.text
+    assert "Qui non c'è ancora niente." in risposta.text
+    assert '<div class="mo-vuoto" data-mo-vuoto>' in risposta.text
 
 
 def test_l_anteprima_dell_unione_si_taglia_e_salva_solo_alla_fine(tre_video):

@@ -220,20 +220,18 @@ def test_uscendo_da_rivedi_si_applica_e_rientrando_si_aspetta(cliente, importato
 def test_il_contatore_cresce_e_resta_il_totale(cliente, importato):
     primo, secondo = _due(importato)
     pagina = _pagina(cliente, "/miglioramento/rivedi")
-    assert "1 di 2" in pagina and "ne restano 2 da decidere" in pagina
+    assert f"/miglioramento/{primo}/mostra/prima" in pagina and "ne restano 2 da decidere" in pagina
 
     _segna(cliente, primo, "approva")
     pagina = _pagina(cliente, "/miglioramento/rivedi")
     assert f"/miglioramento/{secondo}/mostra/prima" in pagina
-    assert "2 di 2" in pagina and "ne resta 1 da decidere" in pagina
+    assert "ne resta 1 da decidere" in pagina
 
     indietro = _pagina(cliente, f"/miglioramento/rivedi?quale={primo}")
-    assert "1 di 2" in indietro and "Hai scelto:" in indietro
-    assert "data-scelta-fatta>Approvata</b>" in indietro
-    assert 'id="rv-scelta" hidden' not in indietro
+    assert f"/miglioramento/{primo}/mostra/prima" in indietro
     assert re.search(r'data-decidi="approva"[^>]*aria-pressed="true"', indietro)
     assert re.search(r'data-decidi="rifiuta"[^>]*aria-pressed="false"', indietro)
-    assert "Indietro" in indietro and "Ho finito" in indietro
+    assert 'data-decidi="prima"' in indietro and "Ho finito" in indietro
 
     ordine = cliente.get("/api/miglioramento/rivedi/ordine").json()
     assert ordine["ordine"] == [primo, secondo]

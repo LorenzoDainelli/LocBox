@@ -5,6 +5,7 @@ import { disegnaRitocchi, leggiRitocchi, vediSotto } from "/statici/js/ritocchi.
 import { apriSagoma } from "/statici/js/sagoma.js";
 import { videoCheSiVede } from "/statici/js/video_che_si_vede.js";
 import { combinazione, e as tastoDi, nomeDi, quale, usaZona } from "/statici/js/tasti.js";
+import { ESCE, muovi } from "/statici/js/moti.js";
 
 usaZona("etichetta");
 
@@ -475,7 +476,10 @@ function mostraCursore() {
     const sx = p.x * k + st.vista.x;
     if (sy < 30 || sy > tela.height - 30) st.vista.y = tela.height / 2 - p.y * k;
     if (sx < 0 || sx + p.w * k > tela.width) st.vista.x = Math.min(20, tela.width / 2 - p.x * k);
+    const prima = $("mondo").style.transform;
     mettiVista();
+    const ora = $("mondo").style.transform;
+    if (prima && prima !== ora) muovi($("mondo"), [{ transform: prima }, { transform: ora }], 320, 0, ESCE, "none");
 }
 
 function testoPillola(id, riserva) {
@@ -1306,6 +1310,7 @@ function mostra(pezzo, verso = 0) {
     const nuovo = !st.pezzo || st.pezzo.scatto.id !== pezzo.scatto.id;
     st.pezzo = pezzo;
     if (nuovo) {
+        document.dispatchEvent(new CustomEvent("etichetta-si-prepara"));
         st.cursore = 0;
         st.info = false;
         st.tutte = false;
@@ -1315,7 +1320,7 @@ function mostra(pezzo, verso = 0) {
         spegniLive();
     }
     const dove = pezzo.vicini || {};
-    $("conta").textContent = dove.posizione ? `${dove.posizione} / ${dove.totale}` : `${dove.totale || 0}`;
+    $("conta").textContent = dove.posizione ? `${dove.posizione} ${$("et-vista") ? "di" : "/"} ${dove.totale}` : `${dove.totale || 0}`;
     $("nome-file").textContent = (pezzo.dettagli || {}).nome || "";
     $("quando").textContent = pezzo.scatto.quando || "";
     $("tutte").hidden = !st.tutte;
@@ -1324,7 +1329,10 @@ function mostra(pezzo, verso = 0) {
     disegnaSegni();
     disegnaInfo();
     $("dal-taglio").hidden = !pezzo.taglio_da_rivedere;
+    if (nuovo) document.dispatchEvent(new CustomEvent("etichetta-arriva"));
 }
+
+const alLimite = (verso) => document.dispatchEvent(new CustomEvent("etichetta-limite", { detail: verso }));
 
 $("b-taglio-ok")?.addEventListener("click", async () => {
     const scatto = st.pezzo && st.pezzo.scatto;
@@ -1357,13 +1365,19 @@ async function vaiA(scattoId, verso = 0, fresco = false) {
 function avanti() {
     const dove = st.pezzo && st.pezzo.vicini;
     if (dove && dove.dopo) vaiA(dove.dopo, 1);
-    else avviso("Finiti: non ci sono altri scatti");
+    else {
+        alLimite(1);
+        avviso("Finiti: non ci sono altri scatti");
+    }
 }
 
 function indietro() {
     const dove = st.pezzo && st.pezzo.vicini;
     if (dove && dove.prima) vaiA(dove.prima, -1);
-    else avviso("Sei al primo scatto");
+    else {
+        alLimite(-1);
+        avviso("Sei al primo scatto");
+    }
 }
 
 async function annulla() {
@@ -1437,28 +1451,38 @@ async function incolla() {
     } catch (errore) { segnala(errore.message); }
 }
 
-function nuovoNodo(padreId) {
-    const padre = padreId === null ? null : nodo(padreId);
+function nuovoNodo(padreId, scritto = "") {
+    const daScegliere = padreId === undefined;
+    let padre = padreId === null || daScegliere ? null : nodo(padreId);
     const luogo = st.parte === 2;
-    if (!padre && !(luogo && padreId === null)) return;
+    if (!padre && !daScegliere && !(luogo && padreId === null)) return;
     const velo = document.createElement("div");
     velo.className = "et-finestrina";
     velo.innerHTML = `<form><b>${luogo ? "Nuovo luogo" : "Nuovo nodo"}${padre ? ` dentro «${scampa(padre.nome)}»` : ""}</b>` +
         `<input class="campo" id="nuovo-nome" placeholder="${luogo ? "Nome del luogo" : "Nome del nodo"}" required autocomplete="off">` +
+        (daScegliere ? `<p class="tenue">Dentro quale?</p><div class="et-rami">${[...indice.values()].filter((n) => !foglia(n)).map((n) => `<button type="button" data-ramo="${n.id}" aria-pressed="false">${scampa(nomeCorto(n.id).join(" › "))}</button>`).join("")}</div>` : "") +
         '<div class="riga"><button class="tasto-comando nudo" type="button" data-via>Annulla</button>' +
         '<button class="tasto-comando principale" type="submit">Crea e metti sullo scatto</button></div></form>';
     document.body.appendChild(velo);
+    $("nuovo-nome").value = scritto;
     $("nuovo-nome").focus();
+    velo.addEventListener("click", (evento) => {
+        const ramo = evento.target.closest("[data-ramo]");
+        if (!ramo) return;
+        padre = nodo(Number(ramo.dataset.ramo));
+        velo.querySelectorAll("[data-ramo]").forEach((x) => x.setAttribute("aria-pressed", String(x === ramo)));
+    });
     velo.querySelector("[data-via]").addEventListener("click", () => velo.remove());
     velo.addEventListener("keydown", (evento) => { if (evento.key === "Escape") { evento.stopPropagation(); velo.remove(); } });
     velo.querySelector("form").addEventListener("submit", async (evento) => {
         evento.preventDefault();
         const nome = $("nuovo-nome").value.trim();
         if (!nome) return;
+        if (daScegliere && !padre) { avviso("Scegli dentro quale nodo metterlo."); return; }
         try {
-            const fatto = await mandaModulo(luogo ? "/api/luoghi" : "/api/nodi", { nome, genitore_id: padreId ?? "" });
+            const fatto = await mandaModulo(luogo ? "/api/luoghi" : "/api/nodi", { nome, genitore_id: padre ? padre.id : "" });
             const nuovo = luogo ? fatto.posto_id : fatto.nodo_id;
-            indice.set(nuovo, { id: nuovo, nome: fatto.nome || nome, genitore: padreId, figli: [], prof: padre ? padre.prof + 1 : 0 });
+            indice.set(nuovo, { id: nuovo, nome: fatto.nome || nome, genitore: padre ? padre.id : null, figli: [], prof: padre ? padre.prof + 1 : 0 });
             if (padre) padre.figli.push(nuovo);
             $("luoghi-vuoti").hidden = !(st.parte === 2 && !indice.size);
             velo.remove();
@@ -1469,7 +1493,90 @@ function nuovoNodo(padreId) {
     });
 }
 
+const scrivi = () => $("et-pagina").classList.contains("et-scrivi");
+
+function segnaLaVista() {
+    const tasto = $("et-vista");
+    if (!tasto) return;
+    tasto.setAttribute("aria-pressed", String(!scrivi()));
+    const testo = scrivi() ? "Scrivi cosa vedi" : "Cerca un nodo";
+    $("cerca").placeholder = testo;
+    $("cerca").setAttribute("aria-label", testo);
+}
+
+function trovaOvunque(scritto) {
+    const peso = (nome) => (piano(nome).startsWith(scritto) ? 0 : piano(nome).split(/\s+/).some((x) => x.startsWith(scritto)) ? 1 : 2);
+    const trovati = st.persone.filter((chi) => piano(chi.nome).includes(scritto))
+        .map((chi) => ({ parte: 1, id: chi.persona_id, nome: chi.nome, via: "", faccia: chi.faccia || (chi.volto ? `/volto/${chi.volto}` : "") }));
+    const [parte, prima] = [st.parte, indice];
+    for (const quale of [0, 2, 3]) {
+        st.parte = quale;
+        indice = indici[quale];
+        for (const n of indice.values()) {
+            if (!piano(n.nome).includes(scritto) || !sceglibile(n)) continue;
+            trovati.push({ parte: quale, id: n.id, nome: n.nome, via: percorso(n).slice(0, -1).map((x) => x.nome).join(" › ") });
+        }
+    }
+    st.parte = parte;
+    indice = prima;
+    return trovati.sort((a, b) => peso(a.nome) - peso(b.nome) || a.nome.length - b.nome.length).slice(0, 9);
+}
+
+function risultatiInsieme() {
+    const scritto = piano($("cerca").value.trim()), box = $("risultati");
+    $("et-pagina").classList.toggle("et-cercando", Boolean(scritto));
+    box.hidden = !scritto;
+    st.scelta = 0;
+    if (!scritto) { box.replaceChildren(); return; }
+    const { conferm } = personeDelloScatto();
+    const mio = (voce) => (voce.parte === 1 ? conferm.some((chi) => chi.persona_id === voce.id) : mie(voce.parte).includes(voce.id));
+    const trovati = trovaOvunque(scritto);
+    box.replaceChildren(...trovati.map((voce, j) => {
+        const riga = document.createElement("div");
+        riga.dataset.ris = voce.id;
+        riga.dataset.di = voce.parte;
+        riga.classList.toggle("su-di", !j);
+        riga.classList.toggle("mio", mio(voce));
+        if (voce.faccia) {
+            const faccia = document.createElement("img");
+            faccia.className = "faccina";
+            faccia.src = `${voce.faccia}?lato=44`;
+            faccia.alt = "";
+            riga.append(faccia);
+        } else riga.append($(`et-segno-${voce.parte}`).content.cloneNode(true));
+        const nome = document.createElement("b"), via = document.createElement("small");
+        nome.textContent = voce.nome;
+        via.textContent = voce.via;
+        riga.append(nome, via);
+        return riga;
+    }));
+    if (!trovati.some((voce) => voce.parte === 0 && piano(voce.nome) === scritto) && indici[0].size) {
+        const riga = document.createElement("div"), nome = document.createElement("b");
+        riga.dataset.ris = "nuovo";
+        riga.classList.toggle("su-di", !trovati.length);
+        nome.textContent = `Nuovo nodo «${$("cerca").value.trim()}»`;
+        riga.append($("et-segno-piu").content.cloneNode(true), nome);
+        box.append(riga);
+    }
+}
+
+function scegliInsieme(riga) {
+    const scritto = $("cerca").value.trim(), parte = Number(riga.dataset.di), id = Number(riga.dataset.ris);
+    $("cerca").value = "";
+    risultatiInsieme();
+    if (riga.dataset.ris === "nuovo") {
+        $("cerca").blur();
+        cambiaParte(0);
+        nuovoNodo(undefined, scritto);
+    } else if (parte === 1) gente(id, personeDelloScatto().conferm.some((chi) => chi.persona_id === id) ? "togli" : "metti");
+    else {
+        cambiaParte(parte);
+        giraEtichetta(id, parte);
+    }
+}
+
 function risultati() {
+    if (scrivi()) { risultatiInsieme(); return; }
     if (st.parte === 1) { disegnaGente(); return; }
     const scritto = piano($("cerca").value.trim());
     const box = $("risultati");
@@ -1667,6 +1774,7 @@ document.addEventListener("click", (evento) => {
     else if (d.nessuna) scappatoia("persone");
     else if (d.nonso) scappatoia("luogo");
     else if (d.altre) { st.tutte = true; $("tutte").hidden = false; disegnaPillole(); }
+    else if (d.ris && scrivi()) scegliInsieme(t);
     else if (d.ris) scegliRisultato(Number(d.ris));
     else if (d.quadro !== undefined) {
         st.fotogramma = Number(d.quadro);
@@ -1729,6 +1837,18 @@ $("b-ritocca").addEventListener("click", async () => {
         },
     });
 });
+$("et-avanti")?.addEventListener("click", avanti);
+$("et-vista")?.addEventListener("click", () => {
+    const adesso = $("et-pagina").classList.toggle("et-scrivi");
+    ricorda("etichetta.scrivi", adesso);
+    segnaLaVista();
+    $("cerca").value = "";
+    risultati();
+    $("risultati").hidden = true;
+    disegnaTutto();
+    disegnaVolti();
+    if (!adesso) mostraCursore();
+});
 $("b-cuore").addEventListener("click", giraCuore);
 $("b-stella").addEventListener("click", giraStella);
 $("z-piu").addEventListener("click", () => { st.vista.k = Math.min(2, st.vista.k * 1.15); mettiVista(); });
@@ -1748,6 +1868,10 @@ $("nota").addEventListener("change", async () => {
     } catch (errore) {  }
 });
 
+if ($("et-vista")) {
+    $("et-pagina").classList.toggle("et-scrivi", leggi("etichetta.scrivi", true));
+    segnaLaVista();
+}
 $("cerca").addEventListener("input", risultati);
 $("cerca").addEventListener("keydown", (evento) => {
     const righe = [...$("risultati").querySelectorAll("[data-ris]")];
@@ -1759,11 +1883,13 @@ $("cerca").addEventListener("keydown", (evento) => {
         righe[st.scelta].scrollIntoView({ block: "nearest" });
     } else if (evento.key === "Enter") {
         evento.preventDefault();
-        if (righe[st.scelta]) scegliRisultato(Number(righe[st.scelta].dataset.ris));
+        if (scrivi() && !$("cerca").value.trim()) avanti();
+        else if (righe[st.scelta]) (scrivi() ? scegliInsieme(righe[st.scelta]) : scegliRisultato(Number(righe[st.scelta].dataset.ris)));
     } else if (evento.key === "Escape") {
         $("cerca").value = "";
         $("risultati").hidden = true;
         $("cerca").blur();
+        if (scrivi()) risultatiInsieme();
     }
 });
 
@@ -1824,6 +1950,13 @@ document.addEventListener("keydown", (evento) => {
         "etichetta.parte_luoghi", "etichetta.parte_oggetti", "etichetta.nessuna_persona", "etichetta.non_so_dove", "etichetta.cuore",
         "etichetta.stella", "etichetta.live", "etichetta.sagome",
     ]);
+    if (scrivi()) {
+        if (["etichetta.giu", "etichetta.su", "etichetta.apri_ramo", "etichetta.scegli"].includes(comando)) return;
+        if (senzaAltri && !comando && /^[1-9]$/.test(evento.key)) {
+            [...document.querySelectorAll("#tre .et-ia")].filter((pillola) => pillola.offsetWidth)[Number(evento.key) - 1]?.click();
+            return;
+        }
+    }
     if (comando === "etichetta.dopo") { evento.preventDefault(); avanti(); }
     else if (comando === "etichetta.prima") { evento.preventDefault(); indietro(); }
     else if (comando === "etichetta.giu" || comando === "etichetta.su") {

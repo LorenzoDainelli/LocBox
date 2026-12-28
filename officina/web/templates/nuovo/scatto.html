@@ -2,6 +2,7 @@
 {% from "_icone.html" import icona %}
 {% from "_ritocca.html" import tasto_ritocca %}
 {% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/scatto.css') }}">
+<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/ritocca.css') }}">
 <script>try { if (sessionStorage.getItem("ft.pieno") === "1") document.documentElement.classList.add("ft-pieno"); } catch (errore) { }</script>{% endblock %}
 
 {% block posto %}
@@ -47,4 +48,5 @@
 {% endblock %}
 {% block coda %}{{ super() }}
 <script type="module" src="{{ statico('/statici/js/scatto_nuovo.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/segue_tasti.js') }}"></script>
 {% endblock %}

@@ -38,6 +38,12 @@ async function comeVa() {
     }
     suCosa = cosa;
     if (fatto) fatto.style.width = `${lavoro.percento || 0}%`;
+    document.querySelectorAll("[data-rt-avanza]").forEach((uno) => {
+        uno.style.setProperty("--f", (lavoro.percento || 0) / 100);
+    });
+    document.querySelectorAll("[data-rt-percento]").forEach((uno) => {
+        uno.textContent = `${Math.floor(lavoro.percento || 0)}%`;
+    });
     if (numeri) numeri.textContent = aParole(lavoro);
     if (righe) righe.textContent = (lavoro.righe || []).slice(-1).join(" ");
     if (lavoro.sta_lavorando) setTimeout(comeVa, OGNI_QUANTO);

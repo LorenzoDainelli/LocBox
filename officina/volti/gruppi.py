@@ -117,10 +117,9 @@ def _applica(connessione: sqlite3.Connection, piano: _Piano) -> Raccolto:
             fuori.volti_soli += len(volti)
             continue
         persona = persone.crea(connessione)
-        segnaposti = ",".join("?" * len(volti))
         connessione.execute(
-            f"UPDATE volti SET persona_id = ? WHERE id IN ({segnaposti})",
-            (persona, *volti))
+            "UPDATE volti SET persona_id = ? WHERE id IN (SELECT value FROM json_each(?))",
+            (persona, json.dumps([int(v) for v in volti])))
         fuori.gruppi_nuovi += 1
         fuori.volti_raggruppati += len(volti)
 

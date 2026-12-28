@@ -168,7 +168,7 @@ def test_la_pagina_della_persona_mostra_il_fascicolo(mondo):
     assert pagina.status_code == 200
     testo = pagina.text
     for pezzo in ("Il suo corpo", "ritagli presi in anni diversi", "I vestiti visti",
-                  "Felpa gialla, jeans blu", "visti 10 volte", "Come la riconosco."):
+                  "Felpa gialla, jeans blu", "visti 10 volte", "Come la riconosco"):
         assert pezzo in testo
     assert testo.count('src="/corpo/') == fascicolo.CORPI_DA_MOSTRARE + 2
     assert "Dove sta più spesso" not in testo
@@ -195,7 +195,7 @@ def test_la_persona_ha_i_numeri_gli_anni_e_i_nodi_come_il_visore(mondo):
     assert numeri["nodi"] == [{"id": vacanze, "nome": "Vacanze", "volte": 3}]
 
     testo = TestClient(app, client=("127.0.0.1", 51000)).get(f"/persone/{giulia}").text
-    for pezzo in ("Negli anni", "Nei nodi", "Vacanze", "anno con più scatti", 'id="ps-indietro"'):
+    for pezzo in ("<h2>Anni</h2>", "<h2>Nodi</h2>", "Vacanze", 'id="ps-indietro"'):
         assert pezzo in testo, pezzo
     import html
     import re

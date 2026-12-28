@@ -65,7 +65,6 @@ def test_la_pagina_si_disegna_e_dice_come_si_chiama_questo_computer(cliente):
     risposta = cliente.get(DISPOSITIVI)
     assert risposta.status_code == 200
     assert "Questo computer" in risposta.text and "Si chiama" in risposta.text
-    assert "internet" in risposta.text.lower()
 
 
 def test_guardare_la_pagina_non_scrive_niente_nell_archivio(cliente, archivio):

@@ -1,4 +1,5 @@
 import { movimentoAcceso } from "./comune.js";
+import { muovi } from "./moti.js";
 
 const RIPOSO = { y: 80, g: 0, x: 0, ox: 0, oy: 0, pa: 1, pb: 1, r: 0, s: 0, ma: 0, mb: 0, mx: 0, k: 1 };
 const MOLLE = {
@@ -11,7 +12,9 @@ const PASSO = 0.006;
 const fra = (n, a, b) => Math.max(a, Math.min(b, n));
 const caso = (a, b) => a + Math.random() * (b - a);
 
-export function fotinaViva(tasto, { campo = null, attesa = () => 0, umoreDiPartenza = "", lavora = () => false, sonnecchia = false } = {}) {
+export const arrivaInVolo = () => Boolean(window.fotinaInVolo?.());
+
+export function fotinaViva(tasto, { campo = null, attesa = () => 0, umoreDiPartenza = "", lavora = () => false, sonnecchia = false, entra = true } = {}) {
     const q = (s) => tasto.querySelector(s);
     const pezzi = {
         corpo: q(".fv-corpo"), sole: q(".fv-sole"), monte: q(".fv-monte"), occhi: q(".fv-occhi"),
@@ -69,10 +72,12 @@ export function fotinaViva(tasto, { campo = null, attesa = () => 0, umoreDiParte
         else if (umore === "guarda") { t.pa = t.pb = 1.22; t.y = 66; t.ma = t.mb = gx = 0; gy = .2; }
         else if (umore === "felice") { t.r = 1; t.y = 60; t.ma = t.mb = gx = gy = 0; }
         else if (umore === "no") { t.pa = t.pb = .36; t.ma = t.mb = 0; gy = .3; }
+        else if (umore === "segno") { t.ma = t.mb = 0; }
         else if (attesa() > 0) { const f = Math.min(1, attesa() / 30); t.y = 84 + f * 92; t.s = f; t.ma = t.mb = gx = 0; gy = -.4; }
 
+        if (umore === "segno") gx = 0;
         t.ox = gx * 9;
-        t.oy = gy * (gy < 0 ? 12 : 9);
+        t.oy = umore === "segno" ? 12 : gy * (gy < 0 ? 12 : 9);
         t.g += gx * 5;
         t.x = gx * 4;
         t.mx = -gx * 5;
@@ -191,14 +196,32 @@ export function fotinaViva(tasto, { campo = null, attesa = () => 0, umoreDiParte
     }, { passive: true });
     document.addEventListener("visibilitychange", () => { prima = performance.now(); parti(); });
 
-    cambia(umoreDiPartenza);
-    Object.assign(stato, movimentoAcceso() ? { ...RIPOSO, y: 200 } : {});
+    const inVolo = arrivaInVolo();
+    cambia(inVolo ? "segno" : umoreDiPartenza);
+    if (inVolo) {
+        stato.oy = 12;
+        setTimeout(() => {
+            if (umore !== "segno") return;
+            cambia(umoreDiPartenza);
+            spingi("y", -300);
+            spingi("k", -2.5);
+        }, 600);
+    } else if (entra && movimentoAcceso()) {
+        stato.y = 200;
+        muovi(tasto, [{ opacity: 0, transform: "scale(.86)" }, {}], 420);
+    }
     disegna();
     parti();
 
     return {
         cambia, sveglia, salta, spingi,
         umore: () => umore,
+        parte() {
+            cambia("felice");
+            spingi("y", -520);
+            spingi("k", 4);
+            spingi("g", (Math.random() < .5 ? -1 : 1) * 70);
+        },
         no() {
             cambia("no");
             [0, 130, 260, 390].forEach((quando, i) => setTimeout(() => spingi("g", (i % 2 ? 1 : -1) * (230 - i * 40)), quando));

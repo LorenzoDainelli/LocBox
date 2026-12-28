@@ -1,12 +1,13 @@
 .ba { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; }
-.ba-pillola { position: absolute; inset: 0; border-radius: 8px; background: var(--carta-sopra); opacity: 0; pointer-events: none; transition: opacity var(--gesto); }
+.ba-pillola { position: absolute; inset: 0; border-radius: 8px; background: var(--altre); clip-path: inset(0 var(--destra, 100%) 0 var(--sinistra, 0px) round 8px); opacity: 0; pointer-events: none; transition: opacity var(--gesto); }
+.ba-pillola::after { content: ""; position: absolute; inset: 0; background: var(--carta-sopra); clip-path: inset(1px calc(var(--destra, 100%) + 1px) 1px calc(var(--sinistra, 0px) + 1px) round 7px); }
 .ba-viva > .ba-pillola { opacity: 1; }
 .ba-t { position: relative; display: flex; flex: none; align-items: center; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--attenuato); font-size: 15px; white-space: nowrap; cursor: pointer; transition: color var(--gesto); }
 .ba-t:hover, .ba-t:is(.su, [aria-selected="true"], [aria-current="page"], [aria-pressed="true"]) { color: var(--ink); text-decoration: none; }
 .ba-t:is(.su, [aria-selected="true"], [aria-current="page"], [aria-pressed="true"]) { font-weight: 600; }
 :is(a, button).ba-t { padding: 0 14px; gap: 7px; }
 .ba-t em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--accento-scritto); font-variant-numeric: tabular-nums; }
-.senza-movimento .ba-pillola { transition: none; }
+.senza-movimento .ba-pillola { transition-duration: 0s; }
 
 .al-posto .tendina-filtro { position: relative; flex: none; }
 .al-posto .tendina-filtro > summary { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 8px; color: inherit; cursor: pointer; }

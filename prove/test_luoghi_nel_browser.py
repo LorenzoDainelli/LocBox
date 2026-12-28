@@ -57,7 +57,16 @@ def apri(archivio, larghezza, altezza):
     return gestore, browser, pagina, errori
 
 
+def apri_l_elenco(pagina):
+    pagina.goto("http://prova/luoghi")
+    pagina.locator('#lv-schede [data-scheda="elenco"]').click()
+    pagina.locator("#lv-elenco").wait_for(state="visible")
+
+
 def apri_la_voce(pagina, quale):
+    if quale == "#lg-cambia":
+        pagina.locator(".lg-cambia-tasto").click()
+        return
     fuori = "#lu-altro" if quale.startswith("#lu-") else "#lg-altro"
     for dettaglio in (fuori, quale):
         if not pagina.locator(dettaglio).evaluate("d => d.open"):
@@ -69,7 +78,7 @@ def test_la_pagina_dei_luoghi_funziona_nel_browser(archivio_pieno, misura):
     p = prepara(archivio_pieno)
     gestore, browser, pagina, errori = apri(archivio_pieno, *misura)
     try:
-        pagina.goto("http://prova/luoghi")
+        apri_l_elenco(pagina)
         pagina.wait_for_selector(f'.lu-tessera[data-id="{p["paese"]}"]')
         assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         assert pagina.locator(f'.lu-tessera[data-id="{p["cucina"]}"]').count() == 0, "in cima solo i primi"
@@ -91,7 +100,7 @@ def test_la_pagina_dei_luoghi_funziona_nel_browser(archivio_pieno, misura):
         pagina.wait_for_url(f"**/luoghi/{p['casa']}")
         assert pagina.locator("#lg-nome").inner_text() == "Casa finta"
         assert "luogo=" in pagina.locator("#lg-galleria").get_attribute("href")
-        assert "Paese finto" in pagina.locator(".lg-catena").inner_text()
+        assert "Paese finto" in pagina.locator(".lg-strada").inner_text()
         assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
         apri_la_voce(pagina, "#lg-cambia")
@@ -101,7 +110,7 @@ def test_la_pagina_dei_luoghi_funziona_nel_browser(archivio_pieno, misura):
             pagina.locator("#lu-pannello-si").click()
         pagina.wait_for_function("() => document.querySelector('#lg-nome').textContent === 'Soffitta finta'")
         assert "Aggiunto" in pagina.locator("#lu-esito").inner_text()
-        assert "Casa finta" in pagina.locator(".lg-catena").inner_text()
+        assert "Casa finta" in pagina.locator(".lg-strada").inner_text()
 
         pagina.goto(f"http://prova/luoghi/{p['bagno']}")
         apri_la_voce(pagina, "#lg-cambia")
@@ -114,7 +123,7 @@ def test_la_pagina_dei_luoghi_funziona_nel_browser(archivio_pieno, misura):
         pagina.wait_for_function("() => document.querySelector('#lg-nome').textContent === 'Cucina'")
         assert pagina.locator("#lu-esito [data-annulla]").count() == 1
 
-        pagina.goto("http://prova/luoghi")
+        apri_l_elenco(pagina)
         apri_la_voce(pagina, "#lu-albero")
         pagina.wait_for_selector("#pl-albero-mondo .nodo[data-nodo]")
         apri_la_voce(pagina, "#lu-dove")
@@ -140,8 +149,8 @@ def test_il_luogo_si_sceglie_e_si_legge_per_intero(archivio_pieno):
               "Camera da letto matrimoniale › Angolo della finestra sul cortile")
     gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 900)
     try:
-        pagina.goto("http://prova/luoghi")
-        pagina.locator(".lu-testa [data-nuovo-luogo]").click()
+        apri_l_elenco(pagina)
+        pagina.locator(".lv-barra [data-nuovo-luogo]").click()
         modulo = pagina.locator("#lu-nuovo")
         modulo.locator("input[name=nome]").fill("Mensola")
         campo = modulo.locator("input[name=dentro]")

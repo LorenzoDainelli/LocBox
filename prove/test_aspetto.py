@@ -26,10 +26,10 @@ def cliente(archivio, aspetto_pulito):
     return TestClient(app, client=("127.0.0.1", 51000))
 
 
-def test_si_parte_col_tema_di_windows_e_l_arancio(aspetto_pulito):
+def test_si_parte_scuri_con_l_arancio(aspetto_pulito):
     scelte = aspetto_pulito.leggi()
-    assert scelte == {"tema": "sistema", "accento": "arancio"}
-    assert aspetto_pulito.attributi_html(scelte) == ""
+    assert scelte == {"tema": "scuro", "accento": "arancio"}
+    assert aspetto_pulito.attributi_html(scelte) == 'data-theme="dark"'
 
 
 def test_le_scelte_restano_e_quelle_sbagliate_si_rifiutano(aspetto_pulito):
@@ -38,13 +38,13 @@ def test_le_scelte_restano_e_quelle_sbagliate_si_rifiutano(aspetto_pulito):
     aspetto_pulito.imposta("tema", "chiaro")
     aspetto_pulito.imposta("accento", "bianco")
     scelte = aspetto_pulito.leggi()
-    assert (scelte["tema"], scelte["accento"]) == ("chiaro", "bianco")
-    assert aspetto_pulito.attributi_html(scelte) == 'data-theme="light" data-accento="bianco"'
+    assert (scelte["tema"], scelte["accento"]) == ("scuro", "bianco")
+    assert aspetto_pulito.attributi_html(scelte) == 'data-theme="dark" data-accento="bianco"'
     with pytest.raises(ErroreOfficina):
         aspetto_pulito.imposta("tema", "viola")
     with pytest.raises(ErroreOfficina):
         aspetto_pulito.imposta("navigazione", "B")
-    assert aspetto_pulito.leggi()["tema"] == "chiaro"
+    assert aspetto_pulito.leggi()["tema"] == "scuro"
 
 
 def test_una_carta_vecchia_con_le_versioni_non_rompe_niente(aspetto_pulito):
@@ -53,14 +53,14 @@ def test_una_carta_vecchia_con_le_versioni_non_rompe_niente(aspetto_pulito):
     tutta = carta.leggi()
     tutta["aspetto"] = {"tema": "viola", "navigazione": "B", "mv_rivedi": "A", "sconosciuta": 1}
     carta.scrivi(tutta)
-    assert aspetto_pulito.leggi() == {"tema": "sistema", "accento": "arancio"}
+    assert aspetto_pulito.leggi() == {"tema": "scuro", "accento": "arancio"}
 
 
 def test_la_navigazione_e_una_sola(cliente):
     pagina = cliente.get("/stato").text
-    assert '<aside class="nav-a"' in pagina
+    assert pagina.count('<header class="alta"') == 1
     assert 'name="parole"' in pagina
-    for vecchio in ("nav-b", "nav-c", "linguette-sezione", "data-apri-vai", "data-mv-"):
+    for vecchio in ("nav-a", "nav-b", "nav-c", "linguette-sezione", "data-apri-vai", "data-mv-"):
         assert vecchio not in pagina, vecchio
 
 
@@ -88,6 +88,6 @@ def test_la_prova_delle_versioni_non_c_e_piu(cliente):
     assert cliente.post("/prova/comincia", data={"chiave": "foto", "valore": "C"},
                         follow_redirects=False).status_code in (404, 405)
     pagina = cliente.get("/impostazioni").text
-    assert "Tema" in pagina and "Accento" in pagina
+    assert "data-im-colore" in pagina and 'data-chiave="tema"' not in pagina
     for vecchio in ("data-linguetta", "data-pannello", "mini-mv", "/prova/"):
         assert vecchio not in pagina, vecchio

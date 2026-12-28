@@ -1,0 +1,64 @@
+.mo-alto { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; height: 60px; padding-right: 8px; }
+.mo-alto > span { flex: 1 1 0; min-width: 0; }
+.mo-comando { display: flex; justify-content: flex-end; }
+.mo-comando form, .mo-az form { margin: 0; }
+.mo-comando .tasto-comando { height: 36px; }
+.mo-div { width: 1px; height: 22px; background: var(--linea); }
+.zona-principale > .mo-pagina { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100dvh - 60px); max-width: none; padding: 0; overflow: hidden; }
+.mo-pagina > .avviso { margin: 14px 24px 0; }
+.m1-p { position: relative; grid-row: 2; margin-top: 18px; container-type: size; }
+.m1-c { --h: min(100cqh, 58cqw / var(--w)); position: absolute; top: 50%; left: 50%; z-index: calc(20 - var(--a)); width: calc(var(--h) * var(--w)); height: var(--h); padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--carta-sopra); box-shadow: var(--ombra); opacity: calc(1 - max(0, var(--a) - 2) * .6); transform: translate(-50%, -50%) translateX(calc(var(--s) * (min(27cqw, var(--h) * .42) + var(--a) * 7cqw))) scale(calc(1 - min(var(--a), 5) * .13)); cursor: pointer; }
+.pronto .m1-c { transition: transform .42s var(--uscita), opacity .42s var(--uscita); }
+.m1-c.lontana { visibility: hidden; }
+.mo-q { position: absolute; inset: 0; display: block; }
+.mo-q img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mo-q[data-come="coda"] img { filter: grayscale(1) brightness(.55); }
+.mo-q:is([data-come="rotto"], [data-come="fermo"]) img { filter: grayscale(1) brightness(.4); }
+.mo-q[data-come="va"] img:first-child { filter: grayscale(1) brightness(.72); }
+.mo-q .mo-col { clip-path: inset(0 calc(100% - var(--f) * 100%) 0 0); transition: clip-path 1.5s linear; }
+.mo-q i { position: absolute; inset: 0; transform: translateX(calc(var(--f) * 100%)); transition: transform 1.5s linear; }
+.mo-q i::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--su-palco); }
+.m1-giu { grid-row: 3; width: min(1000px, 100% - 48px); min-height: 170px; margin: 0 auto; }
+.m1-t { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 0 0; }
+.m1-t[hidden] { display: none; }
+.m1-t > div:first-child { min-width: 0; }
+.m1-t .g { display: block; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+.m1-t p { margin: 4px 0 0; color: var(--attenuato); font-size: 15px; }
+.m1-t a:not(.tasto-comando) { color: var(--ink); font-weight: 600; }
+.mo-az { display: flex; flex: none; align-items: center; gap: 8px; }
+.mo-az :is(.tasto-comando, .tasto-linea) { height: 40px; }
+.mo-altri { margin: 8px 0 0; font-size: 13px; }
+.mo-vuoto { display: flex; grid-row: 2; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 300px; }
+.mo-vuoto[hidden] { display: none; }
+.mo-vuoto b { font-size: 20px; font-weight: 600; }
+.mo-vuoto p { max-width: 520px; margin: 0; text-align: center; }
+
+.zona-principale > .mo-fatti { display: block; height: auto; min-height: calc(100dvh - 60px); padding: 18px 24px 90px; overflow: visible; }
+.mo-par { display: flex; flex-wrap: wrap; gap: 18px 12px; }
+.mo-par > i { flex: 99999 1 0; height: 0; }
+.mo-te { position: relative; flex: calc(var(--w) * 100) 1 calc(190px * var(--w)); min-width: 0; max-width: calc(275px * var(--w)); }
+.mo-te[hidden] { display: none; }
+.mo-im { display: block; aspect-ratio: var(--w); border-radius: 10px; overflow: hidden; background: var(--carta-sopra); }
+.mo-im img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .36s var(--uscita); }
+.mo-im:hover img { transform: scale(1.03); }
+.mo-te > em { position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, var(--palco) 74%, transparent); color: var(--su-palco); font-size: 13px; font-style: normal; pointer-events: none; }
+.mo-te > span { display: block; padding: 6px 2px 0; }
+.mo-te > span :is(b, small) { display: block; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.mo-te > span b { font-weight: 600; }
+.mo-te > span small { color: var(--tenue); font-size: 13px; }
+.mo-te:has(.non-va) { opacity: .5; }
+.mo-te:has(.non-va) small { white-space: normal; }
+.mo-te:has([aria-pressed="true"]) .mo-im { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 5px var(--accento); }
+.mo-sp.tt-mattonella { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 0; background: none; box-shadow: none; opacity: 0; transition: opacity .2s; cursor: pointer; }
+.mo-te:hover .mo-sp, .mo-sp:focus-visible, .tt-sceglie .mo-sp { opacity: 1; }
+.mo-sp .tt-spunta { position: static; width: 24px; height: 24px; }
+.mo-ri { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px; background: var(--fondo); color: var(--ink); font-size: 14px; opacity: 0; transition: opacity .2s; }
+.mo-te:hover .mo-ri, .mo-ri:focus-visible { opacity: 1; }
+.mo-molo { position: fixed; bottom: 16px; left: 50%; z-index: 7; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 18px; border-radius: 14px; background: var(--carta); box-shadow: var(--ombra); white-space: nowrap; visibility: hidden; opacity: 0; transform: translate(-50%, 24px); transition: transform .3s var(--uscita), opacity .2s; }
+.tt-sceglie .mo-molo { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
+.mo-molo p { margin: 0 10px 0 0; color: var(--attenuato); font-size: 15px; }
+.mo-molo b { color: var(--ink); font-weight: 600; }
+.mo-molo :is(.tasto-comando, .tasto-linea) { height: 40px; margin: 0; }
+#tt-avviso { position: fixed; right: 24px; bottom: 84px; left: 24px; max-width: 700px; margin: 0 auto; }
+@media (prefers-reduced-motion: reduce) { .mo-pagina * { transition-duration: 0s !important; } }
+.mo-pagina .tasto-comando, .mo-comando .tasto-comando { font-size: 15px; }

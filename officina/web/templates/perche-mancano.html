@@ -10,29 +10,31 @@
 <div class="corpo">
 <main class="zona-principale">
 <div class="pagina ia">
+{% block pm_testa %}
     <header class="ia-testa">
         <h1 class="titolo-pagina">Perché mancano le impronte</h1>
         <p class="sottotitolo">{{ cosa.in_tutto|numero }} {{ 'scatto non ha' if cosa.in_tutto == 1 else 'scatti non hanno' }} l'impronta. Qui sotto c'è cosa è successo riprovando ad aprirli.</p>
         <p><a class="tasto-comando piccolo" href="/intelligenza">{{ icona('su', 14) }} Torna all'intelligenza artificiale</a></p>
     </header>
+{% endblock %}
 
     {% if not cosa.scatti %}
     <p>Non manca nessuna impronta.</p>
     {% else %}
-    <section class="carta pm-carta">
+    <section class="carta pm-carta" id="pm-tecnici">
         <h2>Dettagli tecnici</h2>
         <p class="piccolo tenue">Dentro non ci sono nomi di file, date, cartelle, luoghi, persone né nodi.</p>
         <pre class="ia-dettaglio" id="testo-perche">{{ cosa.testo }}</pre>
         <div><button class="tasto-comando principale" type="button" id="copia-perche">Copia i dettagli tecnici</button></div>
     </section>
 
-    <section class="carta pm-carta">
+    <section class="carta pm-carta" id="pm-scatti">
         <h2>Gli scatti</h2>
         <p class="piccolo tenue">Se un file è rotto e hai la sua copia intera, premi «Scegli il file giusto»: il programma lo controlla subito. Quando hai caricato quelli che vuoi, premi «Salva» in fondo.</p>
         {% if cosa.in_tutto > cosa.scatti|length %}<p class="piccolo tenue">Qui ci sono i primi {{ cosa.scatti|length }}.</p>{% endif %}
         <ul class="dc-file">
             {% for v in cosa.scatti %}
-            <li>
+            <li data-pm-scatto="{{ v.scatto }}" data-pm-file="{{ v.file_id or '' }}" data-pm-gruppo="{{ 'aprono' if v.prova.esito == 'si_apre' else 'rovinate' if v.inizio_di or v.gemello_di else 'vuoti' if v.prova.esito == 'senza_ritagli' else 'rotti' if v.sul_disco else 'mancano' }}">
                 <span class="dc-nome-e-dove"><span class="nome-di-file">{{ v.nome or 'senza nome' }}</span>
                 <span class="dc-perche">{{ ESITI.get(v.prova.esito, v.prova.esito) }}{% if v.prova.codice %} ({{ v.prova.codice }}){% endif %}{% if v.da_parte %} · messo da parte ({{ v.da_parte }}){% endif %}{% if v.doppione.e %} · doppione di {{ v.doppione.con }}{% endif %}{% if v.prova.luce is defined %} · luce {{ v.prova.luce }} su 255{% endif %}</span>
                 {% if v.cartella %}<span class="dc-perche">Preso da: <span class="nome-di-file">{{ v.cartella }}</span></span>{% endif %}

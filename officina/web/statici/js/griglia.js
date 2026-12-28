@@ -187,6 +187,7 @@ export class Griglia {
             scritta.textContent = "Nessuno scatto con questi filtri.";
             vuoto.append(passa, scritta);
             this.elemento.append(vuoto);
+            window.movimenti?.anima(vuoto, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { d: 320 });
             return;
         }
 

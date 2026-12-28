@@ -66,9 +66,8 @@ def _pagina(cliente, dove: str) -> str:
 
 def test_la_pagina_vuota_dice_cosa_fare(cliente):
     testo = _pagina(cliente, "/ritocco")
-    assert "Niente da rivedere" in testo
-    assert "Niente in coda" in testo and "«Metti in coda»" in testo
-    assert 'action="/ritocco/avvia"' in testo
+    assert "Nessun lavoro." in testo and "Niente in coda" in testo
+    assert 'action="/ritocco/avvia"' not in testo
     assert "Non c'è niente da rivedere" in _pagina(cliente, "/ritocco/rivedi")
 
 
@@ -107,15 +106,14 @@ def test_pronto_si_rivede_si_guarda_e_si_tiene(cliente, importato):  # noqa: F81
     lavoro_id = _pronto(importato)
     file_id = _file_di(importato, "giro.mp4")
 
-    assert 'href="/ritocco/rivedi"' in _pagina(cliente, "/ritocco")
+    assert f'href="/ritocco/rivedi?lavoro={lavoro_id}"' in _pagina(cliente, "/ritocco")
     testo = _pagina(cliente, "/ritocco/rivedi")
 
-    assert "Ritocco &rsaquo; Da rivedere" in testo and "1 di 1" in testo
-    assert "Sì, tienilo" in testo and "No, scartalo" in testo
+    assert "Da approvare" in testo and "1 di 1" in testo
+    assert 'data-decidi="approva"' in testo and 'data-decidi="rifiuta"' in testo
     assert f'src="/ritocco/{lavoro_id}/mostra/{file_id}/prima"' in testo
     assert f'src="/ritocco/{lavoro_id}/mostra/{file_id}/dopo"' in testo
     assert 'data-modo="tendina"' in testo and 'role="slider"' in testo
-    assert "com'è venuto" in testo
     prima = cliente.get(f"/ritocco/{lavoro_id}/mostra/{file_id}/prima")
     dopo = cliente.get(f"/ritocco/{lavoro_id}/mostra/{file_id}/dopo")
     assert prima.status_code == dopo.status_code == 200
@@ -173,7 +171,7 @@ def test_la_foto_live_si_rivede_in_due_parti_e_si_tiene_insieme(cliente, importa
 
     testo = _pagina(cliente, "/ritocco/rivedi")
 
-    assert "Sì, tienili" in testo and "No, scartali" in testo
+    assert 'data-decidi="approva"' in testo and 'data-decidi="rifiuta"' in testo
     assert "La foto" in testo and "Il video" in testo
     assert f'src="/ritocco/{lavoro_id}/mostra/{foto_id}/dopo"' in testo and "<video" not in testo
     immagine = cliente.get(f"/ritocco/{lavoro_id}/mostra/{foto_id}/dopo")
@@ -278,12 +276,15 @@ def test_nel_browser_la_tendina_si_tira_si_ricorda_e_con_a_si_tiene(cliente, imp
         pagina.goto("http://prova/ritocco/rivedi")
         pagina.wait_for_selector("#rivedi-due")
         assert pagina.locator(".rivedi-riga").is_hidden()
-        assert pagina.locator("[data-spiega-tendina]").is_hidden()
         pagina.locator('[data-modo="tendina"]').click()
         pagina.wait_for_selector("#rivedi-due.tendina")
         assert pagina.locator('[data-modo="tendina"]').get_attribute("aria-pressed") == "true"
-        assert pagina.locator("[data-spiega-tendina]").is_visible()
         maniglia = pagina.locator(".rivedi-maniglia")
+        pagina.wait_for_function("""() => {
+            const riga = document.querySelector('.rivedi-riga').getBoundingClientRect();
+            const quadro = document.querySelector('[data-lato="prima"] .rivedi-quadro').getBoundingClientRect();
+            return Math.abs(riga.width - quadro.width) < 1 && Math.abs(riga.x - quadro.x) < 1;
+        }""")
         riga = pagina.locator(".rivedi-riga").bounding_box()
         quadro = pagina.locator('[data-lato="prima"] .rivedi-quadro').bounding_box()
         assert abs(riga["width"] - quadro["width"]) < 1 and abs(riga["x"] - quadro["x"]) < 1

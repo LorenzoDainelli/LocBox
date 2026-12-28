@@ -45,3 +45,19 @@
 .al-fondo { display: flex; flex-wrap: wrap; gap: 8px 24px; max-width: 1000px; margin: 40px auto 0; padding: 0 10px; color: var(--tenue); font-size: 14px; }
 .al-fondo > * { display: flex; align-items: center; gap: 8px; color: inherit; }
 .al-fondo a:hover { color: var(--ink); }
+.al-nome { position: relative; overflow: clip; }
+.al-prima { position: absolute; pointer-events: none; }
+.al-tiene { position: absolute; inset: auto 10px 3px; height: 2px; overflow: hidden; border-radius: 1px; pointer-events: none; }
+.al-tiene i { display: block; height: 100%; background: var(--accento); transform-origin: 0 0; }
+.al-posto .tendina-filtro > summary { position: relative; }
+.al-posto .tendina-filtro::details-content { transition: content-visibility 180ms allow-discrete; }
+.al-posto .tendina-filtro > .tendina-dentro { transition: opacity 180ms var(--uscita), translate 180ms var(--uscita); }
+.al-posto .tendina-filtro:not([open]) > .tendina-dentro { opacity: 0; translate: 0 -6px; pointer-events: none; }
+.sc-menu { transition: opacity 180ms var(--uscita), translate 180ms var(--uscita), display 180ms allow-discrete; }
+.sc-menu[hidden] { opacity: 0; translate: 0 -6px; }
+.ga-dallo-scatto { position: fixed; z-index: 60; border-radius: 10px; object-fit: cover; transform-origin: 0 0; pointer-events: none; }
+.ga-velo-dallo-scatto { position: fixed; inset: 60px 0 0; z-index: 59; background: var(--fondo); pointer-events: none; }
+.senza-movimento :is(.tendina-dentro, .sc-menu) { transition-duration: 0s; }
+.senza-movimento .tendina-filtro::details-content { transition-duration: 0s; }
+@media (prefers-reduced-motion: reduce) { .al-posto .tendina-dentro, .sc-menu { transition-duration: 0s; } .al-posto .tendina-filtro::details-content { transition-duration: 0s; } }
+.al-giro::after { content: ""; position: absolute; inset: -1px; border: 2px solid var(--accento); border-radius: 50%; opacity: 0; pointer-events: none; }

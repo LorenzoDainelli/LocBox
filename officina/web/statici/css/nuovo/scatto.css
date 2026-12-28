@@ -33,7 +33,7 @@
 .pagina-foto { position: relative; }
 .pagina-foto .ft-con-frecce { flex: 1; min-height: 0; }
 .pagina-foto .visore { display: flex; flex-direction: column; height: 100%; }
-.pagina-foto .visore .lastra { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; margin: 0; border: 0; border-radius: 0; background: none; }
+.pagina-foto .visore .lastra { flex: 1; min-height: 0; display: grid; grid-template: 100% / 100%; place-items: center; overflow: hidden; margin: 0; border: 0; border-radius: 0; background: none; }
 .pagina-foto .visore .lastra :is(img, video):not(.live-al-passaggio) { max-width: calc(100% - 140px); max-height: 100%; border-radius: 10px; }
 .pagina-foto .visore .lastra.ingrandita :is(img, video) { border-radius: 0; }
 .pagina-foto .visore .lastra img.in-arrivo { width: calc(100% - 140px); height: 100%; }
@@ -45,7 +45,7 @@
 .pagina-foto .ft-striscia > p { margin: 0; text-align: center; }
 .striscia-fotogrammi { justify-content: safe center; gap: 4px; padding: 0; scrollbar-width: none; }
 .striscia-fotogrammi .fotogramma { width: 78px; border: 0; border-radius: 6px; opacity: .6; transition: opacity var(--gesto); }
-.striscia-fotogrammi .fotogramma:is(:hover, .scelto) { opacity: 1; }
+.striscia-fotogrammi .fotogramma:is(:hover, :focus-visible, .scelto) { opacity: 1; }
 .striscia-fotogrammi .fotogramma.scelto { box-shadow: inset 0 0 0 2px var(--ink); }
 .striscia-fotogrammi .fotogramma img { height: 44px; aspect-ratio: auto; }
 .striscia-fotogrammi .quando { right: 3px; bottom: 3px; padding: 0 5px; border-radius: 4px; font-size: 11px; }
@@ -53,11 +53,14 @@
 .sc-fila { position: relative; flex: none; height: var(--sotto); overflow: hidden; }
 .sc-nastro { position: absolute; top: 14px; left: 50%; height: 48px; }
 .sc-nastro a { position: absolute; top: 2px; width: 44px; height: 44px; margin-left: -22px; border-radius: 6px; overflow: hidden; background: var(--carta-sopra); opacity: .55; transition: opacity var(--gesto); }
-.sc-nastro a:hover, .sc-nastro a[aria-current] { opacity: 1; }
+.sc-nastro a:is(:hover, :focus-visible), .sc-nastro a[aria-current] { opacity: 1; }
 .sc-nastro a[aria-current] { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--ink); }
 .sc-nastro img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .pagina-foto .ft-scheda { position: absolute; inset: 0 0 0 auto; width: 360px; max-height: none; box-sizing: border-box; padding: 16px 20px 40px; border: 0; border-radius: 0; background: var(--superficie); overflow: auto; scrollbar-width: none; animation: sc-entra var(--scena) var(--uscita); }
+.pagina-foto .ft-scheda { transition: transform var(--scena) var(--uscita), display var(--scena) allow-discrete; }
+.pagina-foto .ft-scheda[hidden] { transform: translateX(100%); pointer-events: none; }
+.pagina-foto:has(.ft-scheda:not([hidden])) .ft-scheda[hidden] { transition-duration: 0s; }
 @keyframes sc-entra { from { transform: translateX(100%); } }
 .pagina-foto .ft-scheda .ft-quando { font-size: 24px; font-weight: 650; }
 .pagina-foto .ft-dati { font-size: 14px; }
@@ -69,9 +72,9 @@
 .ft-pieno .zona-principale > .pagina.pagina-foto { height: 100vh; }
 .ft-pieno .pagina-foto .ft-sinistra { right: 0 !important; padding: 0; }
 .ft-pieno .pagina-foto .visore .lastra :is(img, video) { max-width: 100%; border-radius: 0; }
-.ft-pieno .ft-freccia, .ft-pieno .sc-esci { background: rgba(18, 19, 20, .55); color: #FFF; }
+.ft-pieno .ft-freccia, .ft-pieno .sc-esci { background: color-mix(in srgb, var(--palco) 55%, transparent); color: #FFF; }
 .ft-pieno .sc-esci { position: absolute; top: 16px; right: 16px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; }
 
 @media (max-width: 1240px) { .sc-azioni > .ba-t > .icona + span { display: none; } }
-.senza-movimento :is(.sc-menu, .ft-scheda, .ft-sinistra) { animation: none; transition: none; }
-@media (prefers-reduced-motion: reduce) { .sc-menu, .pagina-foto .ft-scheda, .pagina-foto .ft-sinistra { animation: none; transition: none; } }
+.senza-movimento :is(.sc-menu, .ft-scheda, .ft-sinistra) { animation: none; transition-duration: 0s; }
+@media (prefers-reduced-motion: reduce) { .sc-menu, .pagina-foto .ft-scheda, .pagina-foto .ft-sinistra { animation: none; transition-duration: 0s; } }

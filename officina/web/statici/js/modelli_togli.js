@@ -26,6 +26,14 @@ function scrivi(stato) {
     const detto = riga.querySelector("[data-modelli-togli-stato]");
     const testo = frase(stato);
     if (detto.textContent !== testo) detto.textContent = testo;
+    const quanto = stato.byte_totali ? 100 - stato.byte_mancano / stato.byte_totali * 100 : 0;
+    riga.style.setProperty("--fatto", quanto);
+    const percento = riga.querySelector("[data-modelli-togli-percento]");
+    if (percento) percento.textContent = `${Math.floor(quanto)}%`;
+    for (const uno of stato.modelli || []) {
+        const barra = [...riga.querySelectorAll("[data-modello-togli]")].find((voce) => voce.dataset.modelloTogli === uno.titolo)?.querySelector(".barretta > span");
+        if (barra) barra.style.width = `${uno.percento}%`;
+    }
     scriviAvanzamento(riga.querySelector("[data-modelli-togli-avanza]"), stato);
     clearTimeout(riga.tra);
     if (stato.sta_lavorando) riga.tra = setTimeout(guarda, OGNI);

@@ -46,7 +46,7 @@ def _apri(p, cliente, permessi, rotto=None):
 
 
 def _premi(pagina):
-    pagina.goto(CASA + "/banco-prove")
+    pagina.goto(CASA + "/banco-prove#tempi")
     pagina.evaluate("""() => {
         const tasto = document.getElementById('tempi-copia');
         window.scritte = [];

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -46,8 +48,8 @@ def test_stato_porta_ai_dettagli_tecnici_coi_suoi_parametri(cliente):
 def test_nel_menu_non_c_e_piu_stato_e_la_sezione_resta_chiusa(cliente):
     pagina = cliente.get("/impostazioni").text
     assert 'href="/stato"' not in pagina
-    assert 'href="#dettagli"' in pagina
-    assert '<details class="imp-dettagli" id="dettagli-tecnici">' in pagina
+    [riga] = re.findall(r'<details [^>]*id="dettagli-tecnici"[^>]*>', pagina)
+    assert " open" not in riga
     assert 'id="pagella"' not in pagina
 
 

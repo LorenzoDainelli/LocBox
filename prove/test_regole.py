@@ -61,7 +61,7 @@ def _quello_che_si_legge(testo: str) -> str:
 
 def test_i_numeri_delle_regole_non_finiscono_sullo_schermo():
     colpevoli = []
-    for foglio in sorted(TEMPLATES.glob("*.html")):
+    for foglio in sorted(TEMPLATES.rglob("*.html")):
         si_legge = _quello_che_si_legge(foglio.read_text(encoding="utf-8"))
         for riga in si_legge.splitlines():
             for citata in UNA_CITAZIONE.findall(riga):
@@ -75,7 +75,7 @@ UNO_SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
 def test_nessuna_riga_comincia_con_la_punteggiatura_di_quella_prima():
     colpevoli = []
-    for foglio in sorted(TEMPLATES.glob("*.html")):
+    for foglio in sorted(TEMPLATES.rglob("*.html")):
         testo = UNO_SCRIPT.sub(
             lambda pezzo: "\n" * pezzo.group(0).count("\n"),
             foglio.read_text(encoding="utf-8"))
@@ -103,7 +103,7 @@ QUANTO_SI_LEGGE = 190
 
 def test_nessun_paragrafo_lungo_resta_sulla_pagina():
     colpevoli = []
-    for foglio in sorted(TEMPLATES.glob("*.html")):
+    for foglio in sorted(TEMPLATES.rglob("*.html")):
         testo = NASCOSTO_A_RIPOSO.sub(
             lambda pezzo: "\n" * pezzo.group(0).count("\n"),
             foglio.read_text(encoding="utf-8"))

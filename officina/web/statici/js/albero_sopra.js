@@ -29,6 +29,9 @@ async function riempi(dove) {
         dove.innerHTML = await risposta.text();
         stato.dentro = dove;
 
+        await Promise.all([...dove.querySelectorAll('link[rel="stylesheet"]')].map((foglio) => (foglio.sheet ? null
+            : new Promise((fatto) => { foglio.onload = foglio.onerror = fatto; }))));
+        if (dove.querySelector(".mappa-nuova")) await import("/statici/js/albero_satelliti.js");
         await import("/statici/js/albero.js");
         await import("/statici/js/albero.js?genere=luoghi&prefisso=luoghi-");
         await import("/statici/js/albero.js?genere=oggetti&prefisso=oggetti-");

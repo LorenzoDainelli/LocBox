@@ -14,14 +14,14 @@ MODELLI = Path(statici_timbrati.__file__).parent / "templates"
 def test_nessun_modello_chiama_un_file_statico_senza_timbro():
     scoperti = [
         f"{file.name}: {trovato}"
-        for file in sorted(MODELLI.glob("*.html"))
+        for file in sorted(MODELLI.rglob("*.html"))
         for trovato in re.findall(r'(?:src|href)="/statici/[^"]*"', file.read_text(encoding="utf-8"))
     ]
     assert scoperti == []
 
 
 def test_ogni_pagina_intera_ha_la_mappa_dei_moduli_prima_di_tutto():
-    for file in sorted(MODELLI.glob("*.html")):
+    for file in sorted(MODELLI.rglob("*.html")):
         testo = file.read_text(encoding="utf-8")
         if "<!doctype" not in testo.lower():
             continue

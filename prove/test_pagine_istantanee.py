@@ -163,7 +163,7 @@ def test_fra_le_pagine_niente_dissolvenza_e_uscita_senza_ricalcoli(cliente):
         assert alto > 0
         pagina.wait_for_timeout(100)
         attenuati = pagina.evaluate("""() => new Promise((fatto) => {
-            document.querySelector('aside.nav-a a.voce[href="/persone"]').click();
+            document.querySelector('#al-tutto a[href="/persone"]').click();
             setTimeout(() => fatto([document.querySelectorAll('#contenuto > .sta-andando').length,
                                     document.body.classList.contains('sta-andando'),
                                     document.getElementById('linea-caricamento').classList.contains('parte')]), 400);

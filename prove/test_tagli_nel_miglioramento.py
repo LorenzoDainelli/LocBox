@@ -1,15 +1,17 @@
 from __future__ import annotations
 
+import html
 import os
 from pathlib import Path
 
 import pytest
 
 from officina.archivio.database import adesso, inserisci, tutti, uno
-from officina.miglioria import attesa, coda, ordine, scambio, video as miglioria_video
+from officina.miglioria import attesa, coda, ordine, scambio
+from officina.miglioria import video as miglioria_video
 from officina.ritocco import tagli
-from prove.test_taglio import _importa, _quadri, _video
 from prove.test_tagli_editor import CestinoFinto
+from prove.test_taglio import _importa, _quadri, _video
 
 
 def _l_originale(archivio, cartella: Path):
@@ -150,10 +152,10 @@ def test_la_pagina_dell_originale_offre_l_intero(archivio, tmp_path):
 
     riga = _l_originale(archivio, tmp_path / "foto")
     cliente = TestClient(app, client=("127.0.0.1", 51000))
-    assert "Migliora anche l'originale intero" not in cliente.get(
-        f"/scatto/{riga['scatto']}").text
+    assert "Migliora anche l'originale intero" not in html.unescape(cliente.get(
+        f"/scatto/{riga['scatto']}").text)
     tagli.fai(archivio, riga["scatto"], [(1.0, 3.0)], "unico")
-    pagina = cliente.get(f"/scatto/{riga['scatto']}").text
+    pagina = html.unescape(cliente.get(f"/scatto/{riga['scatto']}").text)
     assert "Migliora anche l'originale intero" in pagina and "data-interi" in pagina
     risposta = cliente.post("/api/miglioramento/metti",
                             json={"scatti": [riga["scatto"]], "interi": True,

@@ -61,7 +61,7 @@ def test_la_somiglianza_e_una_pillola_che_si_toglie(cliente, archivio_misurabile
     scatto = _uno_con_impronta(archivio_misurabile)
     testo = cliente.get(f"/?simili={scatto}").text
     pillola = re.search(
-        r'<a class="pillola piena" href="([^"]*)">.*?simili a questo scatto',
+        r'<a class="ba-t su ga-chip" href="([^"]*)" aria-label="Togli [^"]*simili a questo scatto[^"]*"',
         testo, re.S)
     assert pillola is not None, "la voce non compare fra i filtri attivi"
     assert pillola.group(1) == "/"

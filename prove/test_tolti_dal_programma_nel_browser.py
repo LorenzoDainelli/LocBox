@@ -20,6 +20,7 @@ def test_togli_chiede_conferma_poi_toglie_e_si_rimette(navigatore, rotto):  # no
         pagina.goto(origine.indirizzo_per_entrare(indirizzo, "/intelligenza/perche-mancano"),
                     wait_until="load")
         via = pagina.locator(f"[data-pm-via='{scatto}']")
+        pagina.locator(f"[data-pm-scatto='{scatto}'] .mn-t").click()
         conferma = via.locator("[data-pm-via-conferma]")
         assert conferma.is_hidden()
         via.locator("[data-pm-via-chiedi]").click()
@@ -37,6 +38,7 @@ def test_togli_chiede_conferma_poi_toglie_e_si_rimette(navigatore, rotto):  # no
             assert pagina.evaluate(
                 "document.documentElement.scrollWidth <= window.innerWidth")
         pagina.reload(wait_until="load")
+        pagina.locator('[data-mn-apri="tolti-dal-programma"]').click()
         tolto = pagina.locator("#tolti-dal-programma [data-pm-tolto]")
         sync_api.expect(tolto).to_have_count(1)
         assert posto.name in tolto.inner_text()
@@ -67,6 +69,7 @@ def test_se_ha_avuto_l_impronta_dice_che_si_e_sistemato(navigatore, rotto):  # n
                 "FROM impronte WHERE scatto_id = (SELECT min(scatto_id) FROM impronte "
                 "WHERE scatto_id != ?)", (scatto, scatto))
         via = pagina.locator(f"[data-pm-via='{scatto}']")
+        pagina.locator(f"[data-pm-scatto='{scatto}'] .mn-t").click()
         via.locator("[data-pm-via-chiedi]").click()
         via.locator("[data-pm-via-si]").click()
         sync_api.expect(via.locator("[data-pm-via-detto]")).to_contain_text("sistemato")
@@ -104,6 +107,7 @@ def test_se_ha_dei_tagli_chiede_se_togliere_anche_loro(navigatore, rotto, scelta
         pagina.goto(origine.indirizzo_per_entrare(indirizzo, "/intelligenza/perche-mancano"),
                     wait_until="load")
         via = pagina.locator(f"[data-pm-via='{scatto}']")
+        pagina.locator(f"[data-pm-scatto='{scatto}'] .mn-t").click()
         via.locator("[data-pm-via-chiedi]").click()
         via.locator("[data-pm-via-si]").click()
         domanda = via.locator("[data-pm-via-tagli]")

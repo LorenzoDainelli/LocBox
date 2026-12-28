@@ -1,0 +1,23 @@
+{% extends "vecchia/taglio.html" %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/taglio.css') }}">{% endblock %}
+{% block tg_tempo %}{% endblock %}
+{% block tg_trasporto %}{% endblock %}
+{% block tg_linea_testa %}
+<div class="tg-linea-testa">
+    <div class="tg-dove"><div class="tg-tempo numeri" id="tg-tempo">00:00:00.00</div><span id="tg-dove">Tutto il video</span></div>
+    <div class="tg-trasporto">
+        <button type="button" data-salta="-1" aria-label="Punto di taglio prima"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 5v14M18.500 6v12L10 12z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+        <button type="button" id="tg-gira" aria-label="Play o pausa"><svg data-segno="suona" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5v14l12-7z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/></svg><svg data-segno="pausa" hidden viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.500 5v14M15.500 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button type="button" data-salta="1" aria-label="Punto di taglio dopo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 5v14M5.500 6v12L14 12z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+        <span class="tg-sep"></span>
+        <span class="tg-vel numeri" id="tg-vel">1×</span>
+        <span class="tg-sep"></span>
+        <button type="button" id="tg-inizio"{% if perche_non_si_taglia %} disabled{% endif %}>Inizio <kbd data-tasto-di="taglia.inizio">I</kbd></button>
+        <button type="button" id="tg-fine"{% if perche_non_si_taglia %} disabled{% endif %}>Fine <kbd data-tasto-di="taglia.fine">O</kbd></button>
+    </div>
+    <div class="tg-destra"><span class="tenue" id="tg-legenda" hidden>● Persone viste</span><label class="tg-zoom">Ingrandisci <input type="range" id="tg-zoom" min="0" max="100" value="0" aria-label="Ingrandisci la linea del tempo"></label></div>
+</div>
+{% endblock %}
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/segue_tasti.js') }}"></script>
+{% endblock %}

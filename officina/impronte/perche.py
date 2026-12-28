@@ -83,6 +83,7 @@ def _uno(connessione, scatto_id: int, mancano: list[str], nel_gruppo: str) -> di
         connessione, "SELECT 1 FROM scatti s WHERE s.id = ?" + nel_gruppo, scatto_id)
     return {
         "scatto": scatto_id,
+        "file_id": file_id,
         "genere": scatto["genere"],
         "data": scatto["data_locale"],
         "nome": nome["nome"] if nome else None,

@@ -1,6 +1,14 @@
+import { ESCE, muovi, sale } from "./moti.js";
+
 const radice = document.documentElement;
 const pieno = (acceso) => {
+    const lastra = document.querySelector("#lastra-video:not([hidden])") || document.getElementById("lastra-principale");
+    const era = lastra?.getBoundingClientRect();
     radice.classList.toggle("ft-pieno", acceso);
+    const ora = lastra?.getBoundingClientRect();
+    if (era?.width && ora.width) {
+        muovi(lastra, [{ transformOrigin: "0 0", transform: `translate(${era.left - ora.left}px, ${era.top - ora.top}px) scale(${era.width / ora.width}, ${era.height / ora.height})` }, { transformOrigin: "0 0", transform: "none" }], 360, 0, ESCE, "none");
+    }
     try { sessionStorage.setItem("ft.pieno", acceso ? "1" : "0"); } catch (errore) { }
 };
 document.querySelector("[data-pieno]")?.addEventListener("click", () => pieno(true));
@@ -14,6 +22,13 @@ document.addEventListener("keydown", (evento) => {
 }, true);
 document.querySelector("[data-vedi-tagli]")?.addEventListener("click", () => {
     if (document.getElementById("ft-info").hidden) document.querySelector("[data-apri-info]").click();
+});
+
+document.querySelectorAll(".ft-scheda").forEach((scheda) => {
+    new MutationObserver(() => {
+        if (scheda.hidden) return;
+        [...scheda.children].filter((parte) => parte.offsetHeight).slice(0, 14).forEach((parte, k) => sale(parte, k + 2));
+    }).observe(scheda, { attributeFilter: ["hidden"] });
 });
 
 const LARGA = 52;
@@ -69,3 +84,6 @@ if (fila) {
     if (document.readyState === "complete") parti();
     else window.addEventListener("load", parti, { once: true });
 }
+
+const titoloDellaModifica = document.getElementById("ritocca-titolo");
+if (titoloDellaModifica) titoloDellaModifica.textContent = "Modifica";

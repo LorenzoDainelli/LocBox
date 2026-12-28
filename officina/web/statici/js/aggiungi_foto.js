@@ -196,6 +196,8 @@ if (fila) {
     for (const verso of document.querySelectorAll("[data-vai-alle-tolte]")) {
         verso.addEventListener("click", () => {
             const tolte = document.getElementById("ag-linguetta-tolte");
+            const finestra = tolte.closest("dialog");
+            if (finestra && !finestra.open) finestra.showModal();
             mostra(tolte);
             tolte.focus({ preventScroll: true });
             fila.scrollIntoView({ block: "nearest", behavior: comeSiScorre() });

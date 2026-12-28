@@ -6,6 +6,7 @@
 <div class="corpo">
 <main class="zona-principale">
 <div class="pagina impostazioni banco-prove" id="pagina-banco-prove">
+{% block bp_testa %}
     <header>
         <h1 class="titolo-pagina">Banco prove{% call spiega("A cosa serve") %}
             <p>Qui stanno le prove che scelgono i modelli: le gare su foto e video pubblici.</p>
@@ -13,11 +14,13 @@
         {% endcall %}</h1>
         <p class="sottotitolo">Le prove che decidono quali modelli usare. Le scelte restano nelle <a href="/impostazioni#c2">Impostazioni</a>.</p>
     </header>
+{% endblock %}
 
     <section id="gare">
         <h2>Le gare</h2>
         <p class="sd">Su foto e video pubblici, con le risposte giuste controllate e tanti casi difficili.</p>
         <div class="riquadro scheda-righe">
+{% block bp_modelli %}
             <div class="riga" data-modelli-togli>
                 <div class="lato">
                     <div class="nome">I modelli per «Togli»</div>
@@ -32,7 +35,7 @@
                     <button class="tasto-comando nudo" type="button" data-modelli-togli-ferma hidden>Ferma</button>
                 </div>
             </div>
-
+{% endblock %}
             {% if gara_video_pronta %}
             <div class="riga" data-gara-video>
                 <div class="lato">
@@ -83,6 +86,7 @@
 
     <section id="tempi">
         <h2>I tempi delle pagine</h2>
+        {% block bp_barre %}{% endblock %}
         <div class="riquadro scheda-righe">
             <div class="riga">
                 <div class="lato">

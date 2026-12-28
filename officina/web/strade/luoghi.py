@@ -13,7 +13,15 @@ from officina.archivio import accesso
 from officina.archivio.database import tutti, uno
 from officina.errori import ErroreOfficina
 from officina.immagini import consegna
-from officina.modello import aiuti, luoghi, mosse_dei_luoghi, posti, stanze
+from officina.modello import (
+    aiuti,
+    luoghi,
+    mappa,
+    mosse_dei_luoghi,
+    posti,
+    stanze,
+    viaggi,
+)
 from officina.web import vista
 from officina.web.strade import base
 
@@ -60,6 +68,41 @@ def api_luoghi_senza_coordinate():
         dove = posti.dove_sono(connessione)
         foto = posti.scatti_col_gps(connessione, [voce["posto_id"] for voce in dove])
     return {"luoghi": [{**voce, "foto": foto.get(voce["posto_id"], [])} for voce in dove]}
+
+
+@strada.get("/api/luoghi/viaggi")
+def api_viaggi(dal: str = "", al: str = ""):
+    with accesso.aperto().lettura() as connessione:
+        dati = viaggi.in_json(connessione, mappa.giorno_valido(dal), mappa.giorno_valido(al))
+    return Response(content=dati, media_type="application/json")
+
+
+@strada.post("/api/luoghi/gruppo")
+def api_metti_il_gruppo(primo: int = Form(...), quanti: int = Form(...), posto_id: str = Form(""),
+                        nome: str = Form(""), lat: float | None = Form(None),
+                        lon: float | None = Form(None), dal: str = Form(""), al: str = Form("")):
+    with accesso.aperto().scrittura() as connessione:
+        numeri = viaggi.scatti_del_gruppo(connessione, primo, quanti, mappa.giorno_valido(dal),
+                                          mappa.giorno_valido(al))
+        if posto_id.strip().isdecimal():
+            dove = int(posto_id)
+        else:
+            dove = posti.crea(connessione, nome, None)
+        esito = mosse_dei_luoghi.metti_tanti(connessione, numeri, dove)
+        if lat is not None and lon is not None and posti.coordinate(connessione, dove) is None:
+            posti.metti_coordinate(connessione, dove, lat, lon)
+        esito["posto_id"] = dove
+        esito["nome"] = posti.per_id(connessione, dove)["nome"]
+    registro.evento("luoghi.gruppo", scatti=esito["messi"], nuovo=not posto_id)
+    return esito
+
+
+@strada.post("/api/luoghi/scollega")
+def api_scollega_il_luogo(nodo_id: int = Form(...)):
+    with accesso.aperto().scrittura() as connessione:
+        _vivo(connessione, nodo_id)
+        posti.scollega(connessione, nodo_id)
+    return {"fatto": True}
 
 
 @strada.get("/api/luoghi/collegamenti")

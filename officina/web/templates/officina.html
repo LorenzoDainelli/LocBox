@@ -6,12 +6,12 @@
 {% block titolo %}Etichetta — LocBox{% endblock %}
 
 {% block corpo %}
-<div class="corpo et-pagina" id="et-pagina">
+<div class="corpo et-pagina" id="et-pagina"{% block come_si_etichetta %}{% endblock %}>
 <main class="zona-principale et-principale">
 
 <div class="et-corpo" id="et-corpo">
     <section class="et-sinistra" aria-label="L'albero">
-        <div class="et-su" id="schede-riga">
+{% block sopra_l_albero %}        <div class="et-su" id="schede-riga">
             {% if torna_scatto %}
             <a class="torna-tondo et-indietro" id="et-indietro" href="/scatto/{{ torna_scatto }}" aria-label="Indietro allo scatto" title="Indietro allo scatto (Esc)">{{ icona('indietro', 17) }}</a>
             <span class="torna-titolo"><span class="minuscolo tenue">Scatto ›</span><b class="et-titolo">Etichetta</b></span>
@@ -32,7 +32,7 @@
                 <div class="et-risultati" id="risultati" hidden></div>
             </div>
             <span class="minuscolo tenue et-salvato" id="salvato">salvato</span>
-        </div>
+        </div>{% endblock %}
         <div class="et-gente" id="gente" hidden></div>
         <div class="et-tela" id="tela">
             <div class="et-mondo" id="mondo"></div>
@@ -104,28 +104,30 @@
             </div>
         </div>
         <div class="et-striscia" id="striscia" hidden></div>
+        {% block prima_delle_tre %}{% endblock %}
         <div class="et-tre" id="tre">
             <div class="et-parte" data-parte="0">
-                <button type="button" class="et-parte-nome" id="apri-sagome" data-parte="0"><i class="et-punto" id="punto-r0"></i>Tipologia</button>
+                <button type="button" class="et-parte-nome" id="apri-sagome" data-parte="0"><i class="et-punto" id="punto-r0"></i>{% block segno_cose %}Tipologia{% endblock %}</button>
                 <div class="et-pillole-box" id="pillole-box">
                     <div class="et-pillole" id="pillole"></div>
                 </div>
                 <p class="et-dal-taglio minuscolo" id="dal-taglio" hidden>Tagliato da un video: i nodi sono quelli dell'originale, togli quelli che qui non c'entrano. <button type="button" class="tasto-comando nudo piccolo" id="b-taglio-ok">Vanno bene</button></p>
             </div>
             <div class="et-parte" data-parte="1">
-                <button type="button" class="et-parte-nome" data-parte="1"><i class="et-punto" id="punto-r1"></i>Persone</button>
+                <button type="button" class="et-parte-nome" data-parte="1"><i class="et-punto" id="punto-r1"></i>{% block segno_persone %}Persone{% endblock %}</button>
                 <div class="et-pillole aperte" id="pillole-persone"></div>
             </div>
             <div class="et-parte" data-parte="2">
-                <button type="button" class="et-parte-nome" data-parte="2"><i class="et-punto" id="punto-r2"></i>Luogo</button>
+                <button type="button" class="et-parte-nome" data-parte="2"><i class="et-punto" id="punto-r2"></i>{% block segno_luogo %}Luogo{% endblock %}</button>
                 <div class="et-pillole aperte" id="pillole-luogo"></div>
             </div>
             <div class="et-parte" data-parte="3">
-                <button type="button" class="et-parte-nome" data-parte="3">Oggetti</button>
+                <button type="button" class="et-parte-nome" data-parte="3">{% block segno_oggetti %}Oggetti{% endblock %}</button>
                 <div class="et-pillole aperte" id="pillole-oggetti"></div>
             </div>
             <p class="minuscolo tenue et-manca" id="manca"></p>
         </div>
+        {% block dopo_le_tre %}{% endblock %}
     </section>
 </div>
 

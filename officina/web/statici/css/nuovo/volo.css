@@ -1,0 +1,13 @@
+@view-transition { navigation: auto; }
+html[data-vola]::view-transition-group(fotina) { z-index: 9; animation-duration: 640ms; animation-timing-function: cubic-bezier(.3, 0, .1, 1); }
+html[data-vola]::view-transition-image-pair(fotina) { border-radius: 22.4%; overflow: hidden; }
+html[data-vola]::view-transition-old(fotina), html[data-vola]::view-transition-new(fotina) { width: 100%; height: 100%; mix-blend-mode: normal; animation: none; }
+html[data-vola="barra"]::view-transition-new(fotina), html[data-vola="sola"]::view-transition-old(fotina) { opacity: 0; }
+html[data-vola]::view-transition-old(root) { z-index: 2; mix-blend-mode: normal; animation: volo-via 460ms cubic-bezier(.3, 0, .1, 1) both; }
+html[data-vola]::view-transition-new(root) { mix-blend-mode: normal; }
+html[data-vola="barra"]::view-transition-new(root) { animation: volo-arriva 560ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes volo-via { to { opacity: 0; } }
+@keyframes volo-arriva { from { transform: scale(.985); } }
+html[data-vola="volto"]::view-transition-group(volto) { z-index: 9; animation-duration: 420ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+html[data-vola="volto"]::view-transition-image-pair(volto) { border-radius: 50%; overflow: hidden; }
+html[data-vola="volto"]::view-transition-old(volto), html[data-vola="volto"]::view-transition-new(volto) { width: 100%; height: 100%; }

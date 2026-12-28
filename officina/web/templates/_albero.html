@@ -1,9 +1,9 @@
 {% from "_icone.html" import icona %}
 {% import "_mappa_luoghi.html" as mappa_luoghi %}
 {% import "_mappa_oggetti.html" as mappa_oggetti %}
-<div class="mappa">
+{% block fogli %}{% endblock %}<div class="mappa{% block classi %}{% endblock %}">
 
-    <div class="mappa-testa">
+{% block testa %}    <div class="mappa-testa">
         <button class="torna-tondo" id="chiudi-albero" type="button" aria-label="Indietro" title="Indietro (Esc)">{{ icona('indietro', 17) }}</button>
         <span class="torna-titolo"><span class="minuscolo tenue" id="albero-da">Indietro ›</span><b>Albero dei nodi</b></span>
         <span class="segmenti mappa-schede" role="tablist">
@@ -33,7 +33,7 @@
             <span class="solo-lettori" role="status"></span>
         </div>
         <span class="minuscolo tenue torna-esc"><kbd>Esc</kbd> torna</span>
-    </div>
+    </div>{% endblock %}
 
     <div class="mappa-corpo" id="mappa-cose">
         <div class="tela" id="albero-tela">

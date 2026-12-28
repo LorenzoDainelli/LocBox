@@ -64,6 +64,7 @@ def test_la_scheda_oggetti_funziona_nel_browser(archivio_pieno):
         telefono = oggetti.aggiungi(c, "Telefono", "phone")
     gestore, browser, pagina, errori = apri(archivio_pieno, 1600, 1000)
     try:
+        pagina.add_init_script("localStorage.setItem('albero.vista', 'originale')")
         pagina.goto("http://prova/officina?albero=1&scheda=oggetti")
         nodo = pagina.locator(f'#oggetti-albero-mondo .nodo[data-nodo="{telefono}"]')
         nodo.wait_for()

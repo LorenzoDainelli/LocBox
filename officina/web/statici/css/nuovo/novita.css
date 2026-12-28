@@ -1,5 +1,12 @@
 .velo-novita.nv-viva { backdrop-filter: none; animation: none; }
 .nv-tocca { flex: none; padding: 0; border: 0; background: none; cursor: pointer; }
+.nv-tocca .occhi span { transition: border-radius .18s, height .18s; }
+.nv-tocca.ride .occhi span { height: 5px; border-radius: 6px 6px 0 0; animation: none; }
 .nv-entra.attende { opacity: 0; }
 .nv-viva .nv-parola { animation: none; }
 .nv-viva .nv-torna { align-self: flex-start; }
+.nv-righe li svg, .nv-chiudi svg { transition: transform .42s var(--molla); }
+.nv-righe li:hover svg { transform: scale(1.25) rotate(-8deg); }
+.nv-chiudi:hover svg { transform: rotate(90deg); }
+.nv-viva :is(.occhi, .sole) { transition: translate .22s ease-out; }
+@media (prefers-reduced-motion: reduce) { .nv-righe li svg, .nv-chiudi svg, .nv-tocca .occhi span, .nv-viva :is(.occhi, .sole) { transition-duration: 0s; } }

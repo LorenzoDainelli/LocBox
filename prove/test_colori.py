@@ -92,7 +92,7 @@ def _colori_scritti_a_mano() -> list[tuple[str, int, str]]:
     trovati = []
     fine_tavolozza = FOGLIO.read_text(encoding="utf-8").index(
         ':root[data-accento="bianco"]')
-    for foglio in sorted(CSS.glob("*.css")):
+    for foglio in sorted([*CSS.glob("*.css"), *CSS.glob("nuovo/*.css")]):
         testo = foglio.read_text(encoding="utf-8")
         for incontro in re.finditer(r"#[0-9a-fA-F]{6}\b|rgba?\([^)]*\)", testo):
             if foglio.name == "fondamenta.css" and incontro.start() < fine_tavolozza:

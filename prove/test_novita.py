@@ -70,18 +70,18 @@ def test_il_nome_della_versione():
 
 
 def _velo_aperto(pagina: str) -> bool:
-    velo = re.search(r'<div class="velo-novita" id="velo-novita"([^>]*)>', pagina)
+    velo = re.search(r'<div class="velo-novita nv-viva" id="velo-novita"([^>]*)>', pagina)
     return bool(velo) and "hidden" not in velo.group(1) and 'data-da-sola="1"' in velo.group(1)
 
 
 def test_la_fotina_si_presenta_su_ogni_pagina_finche_non_la_chiudi(cliente):
     prima = cliente.get("/").text
     assert _velo_aperto(prima)
-    assert "Ciao! Da quando ci siamo visti" in prima
+    assert "Da quando ci siamo visti" in prima
 
     for strada in ("/stato", "/impostazioni", "/", "/novita"):
         assert _velo_aperto(cliente.get(strada).text), strada
-    assert "novita-carta" in cliente.get("/stato").text
+    assert "data-apri-novita" in cliente.get("/stato").text
 
     assert cliente.post("/api/novita/lette").json() == {"fatto": True}
     for strada in ("/", "/stato", "/impostazioni"):

@@ -2,6 +2,7 @@ import { righeAPezzi } from "./a_pezzi.js";
 import { tastoTecnici } from "./tasto_tecnici.js";
 import { chiedi, leggiDatiIncorporati, numeroAParole } from "./comune.js";
 import "./finestrina.js";
+import { rolla } from "./moti.js";
 
 const OGNI_QUANTO = 1500;
 const CONTI_CHE_CONTANO = ["in_coda", "in_lavoro", "da_rivedere", "in_scambio", "fallita"];
@@ -47,7 +48,11 @@ async function comeVa() {
         return;
     }
     if (fatto) fatto.style.setProperty("--fatto", `${stato.percento || 0}%`);
-    if (percento) percento.textContent = `${Math.floor(stato.percento || 0)}%`;
+    if (percento) {
+        const era = percento.textContent;
+        percento.textContent = `${Math.floor(stato.percento || 0)}%`;
+        rolla(percento, era, 480);
+    }
     if (numeri) numeri.textContent = aParole(stato.adesso);
     if (righe) righe.textContent = (stato.righe || []).slice(-1).join(" ");
     if (stato.sta_lavorando) setTimeout(comeVa, OGNI_QUANTO);

@@ -103,7 +103,7 @@ def test_ogni_luogo_ha_la_sua_pagina(archivio_pieno, cliente):
     assert "pagina pagina-luogo" in pagina and "Casa finta" in pagina
     assert f'href="/luoghi/{p["paese"]}"' in pagina, "la catena porta al luogo sopra"
     assert 'class="lu-tessera"' in pagina and "Primo piano" in pagina
-    assert "‹ Tutti i luoghi" in pagina and "1 foto" in pagina
+    assert '<a href="/luoghi">Tutti i luoghi</a>' in pagina and "1 foto" in pagina
     assert 'data-azione="unisci"' in pagina and 'data-azione="dentro"' in pagina
     assert 'id="lg-dati"' in pagina
     galleria = [pezzo.split('"', 1)[0] for pezzo in pagina.split('href="/?')[1:]]
@@ -119,7 +119,7 @@ def test_la_lista_dei_luoghi_ha_solo_gli_album_e_niente_proposte(archivio_pieno,
         _casa(c)
         nodi.crea(c, "Ramo finto")
     pagina = cliente.get("/luoghi").text
-    assert "<h1 class=\"titolo-pagina\">Luoghi</h1>" in pagina
+    assert '<h1 class="solo-lettore">Luoghi</h1>' in pagina
     assert 'class="lu-tessere" id="lu-elenco"' in pagina and "Nuovo luogo" in pagina
     for sparito in ("lu-senza", "lu-numeri", "lu-giornate", "Il prossimo passo", "Forse",
                     "Ancora senza luogo", "Scatti non ancora finiti"):

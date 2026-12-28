@@ -33,6 +33,7 @@ def test_la_pagina_mostra_i_confronti_e_quando_finisce_la_coda(
     letti = {}
 
     def leggi(pagina):
+        pagina.locator("#bn-dettagli > summary").click()
         pagina.wait_for_function("document.querySelectorAll('#pv-tabelle table').length > 0")
         letti["tabelle"] = pagina.inner_text("#pv-tabelle")
         letti["dove"] = pagina.inner_text("#pv-dove")
@@ -62,6 +63,7 @@ def test_la_pagina_dice_da_dove_viene_l_errore(
     letti = {}
 
     def leggi(pagina):
+        pagina.locator("#bn-dettagli > summary").click()
         pagina.wait_for_function("document.querySelectorAll('#pv-tabelle table').length > 0")
         letti["tabelle"] = pagina.inner_text("#pv-tabelle")
         letti["largo"] = pagina.evaluate(
@@ -100,6 +102,7 @@ def test_la_fila_salvata_si_riprende_e_si_svuota(
     def premi(pagina):
         pagina.wait_for_selector("#pv-riprendi:not([hidden])")
         assert pagina.inner_text("#pv-riprendi") == "Riprendi (1)"
+        pagina.locator("#bn-dettagli > summary").click()
         assert "In fila, ferma." in pagina.inner_text("#pv-righe")
         if os.environ.get("FOTO_DELLA_FILA"):
             pagina.screenshot(path=os.environ["FOTO_DELLA_FILA"], full_page=True)
@@ -113,7 +116,7 @@ def test_la_fila_salvata_si_riprende_e_si_svuota(
     assert prova_sul_video.fila_salvata(pronto["archivio"]) == []
 
 
-def test_i_dettagli_tecnici_si_copiano_dall_alto(pronto, cliente, navigatore):  # noqa: F811
+def test_i_dettagli_tecnici_si_copiano_senza_scorrere(pronto, cliente, navigatore):  # noqa: F811
     letti = {}
 
     def leggi(pagina):
@@ -121,8 +124,7 @@ def test_i_dettagli_tecnici_si_copiano_dall_alto(pronto, cliente, navigatore):  
             value: { writeText: async (testo) => { window.copiato = testo; } },
         })""")
         tasto = pagina.locator("#pv-copia-tasto")
-        titolo = pagina.locator("h1").bounding_box()
-        letti["tasto"], letti["titolo"] = tasto.bounding_box(), titolo
+        letti["tasto"], letti["alta"] = tasto.bounding_box(), pagina.viewport_size["height"]
         if os.environ.get("FOTO_DEL_TASTO"):
             pagina.screenshot(path=os.environ["FOTO_DEL_TASTO"])
         tasto.click()
@@ -132,8 +134,7 @@ def test_i_dettagli_tecnici_si_copiano_dall_alto(pronto, cliente, navigatore):  
         letti["quanti"] = pagina.get_by_text("Copia i dettagli tecnici").count()
 
     assert _guarda(navigatore, cliente, "/prova-sul-video", leggi) == []
-    assert abs(letti["tasto"]["y"] - letti["titolo"]["y"]) < 40
-    assert letti["tasto"]["x"] > letti["titolo"]["x"] + 300
+    assert letti["tasto"]["y"] + letti["tasto"]["height"] <= letti["alta"]
     assert "prova sul video" in letti["copiato"]
     assert not letti["riserva"] and letti["quanti"] == 0
 

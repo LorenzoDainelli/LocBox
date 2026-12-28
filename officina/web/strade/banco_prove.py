@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import threading
 import time
+from typing import Annotated
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
@@ -12,6 +13,7 @@ from officina.descrittori import sgombero
 from officina.errori import ArchivioChiuso, ErroreOfficina
 from officina.miglioria import gara_motori
 from officina.programma import peso_archivio
+from officina.ritocco import pesi_gara
 from officina import VERSIONE
 from officina.web import lavori, tempi
 from officina.web.strade import base
@@ -35,6 +37,8 @@ def pagina_banco_prove(richiesta: Request):
     return base.pagine.TemplateResponse(richiesta, "banco-prove.html", {
         **_a_pezzi("parti comuni", lambda: base.comune(richiesta, "banco-prove")),
         "gara_video_pronta": _a_pezzi("gara di «Togli»", lambda: coda_ritocco.la_gara(archivio).pronta()),
+        "modelli_togli": [{**uno, "peso": f"{uno['byte'] / 1e9:.1f} GB".replace(".", ",")}
+                          for uno in pesi_gara.dei_modelli(archivio.dove.modelli)],
         "gara_motori_c_e": (archivio.dove.modelli / gara_motori.CARTELLA).is_dir(),
     })
 
@@ -193,7 +197,25 @@ def api_rimpicciolisci_le_copie():
 
 @strada.get("/api/tempi")
 def api_tempi():
-    return {"testo": tempi.resoconto(VERSIONE)}
+    return {"testo": tempi.resoconto(VERSIONE), "pagine": tempi.pagine()}
+
+
+class PaginaAperta(BaseModel):
+    pagina: str = Field(max_length=300)
+    parte: str = Field(default="", max_length=40)
+    richieste: list[Annotated[str, Field(max_length=300)]] = Field(default=[], max_length=400)
+    errori: list[Annotated[str, Field(max_length=200)]] = Field(default=[], max_length=50)
+    larga: int = Field(default=0, ge=0, le=100000)
+    alta: int = Field(default=0, ge=0, le=100000)
+    scala: float = Field(default=1, ge=0, le=20)
+
+
+@strada.post("/api/dettagli-tecnici")
+def api_dettagli_tecnici(dati: PaginaAperta):
+    from officina.web import tecnici
+
+    return {"testo": tecnici.resoconto(dati.pagina, dati.parte, dati.richieste, dati.errori,
+                                       (dati.larga, dati.alta, dati.scala))}
 
 
 PAGINE_MISURATE = {"sistemare": "da sistemare"}

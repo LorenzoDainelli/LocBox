@@ -43,7 +43,7 @@ def test_foto_e_movimento_nella_stessa_schermata(apri, live, larga, alta):  # no
         pagina.goto(f"http://prova/officina?scatto={live['scatto']}")
         pagina.locator("#apri-sagome").click()
         pagina.wait_for_selector("#sg-live-striscia .sg-fg")
-        assert "della Live" not in pagina.locator(".sg-testa").inner_text()
+        assert "della Live" not in pagina.locator(".sg-testa, .sn-capo").inner_text()
         quanti = pagina.locator(".sg-fg").count()
         assert pagina.locator(".sg-la-foto.qui").count() == 1
         assert pagina.locator(".sg-scheda").bounding_box()["height"] <= alta

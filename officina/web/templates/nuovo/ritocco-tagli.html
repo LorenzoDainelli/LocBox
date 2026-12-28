@@ -1,0 +1,67 @@
+{% extends "vecchia/ritocco-tagli.html" %}
+{% from "nuovo/_modifica_barra.html" import linguette %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/modifica.css') }}">{% endblock %}
+
+{% block posto %}
+<div class="mo-alto">
+    <span></span>
+    {{ linguette('fatti') }}
+    {% if gruppi or coperti %}<i class="mo-div"></i>
+    <div class="ba" data-barra-animata role="group" aria-label="Cosa mostrare">
+        {% for chiave, detto in [('tutti', 'Tutti'), ('tagli', 'Tagliati'), ('uniti', 'Uniti'), ('coperti', 'Coperti'), ('foto', 'Foto')] %}
+        <button class="ba-t" type="button" data-mo-filtro="{{ chiave }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ detto }}</button>
+        {% endfor %}
+    </div>{% endif %}
+    <span class="mo-comando"></span>
+</div>
+{% endblock %}
+
+{% macro foto(uno, come, detto) %}
+<a class="mo-im" href="/scatto/{{ uno.scatto }}" aria-label="Apri {{ detto }}">{% if uno.file_id %}<img src="/miniatura/{{ uno.file_id }}" alt="" loading="lazy" decoding="async">{% endif %}</a>
+{% if uno.durata %}<em class="numeri">{{ uno.durata }}</em>{% endif %}
+{% endmacro %}
+
+{% block corpo %}
+<div class="corpo">
+<main class="zona-principale">
+<div class="pagina mo-pagina mo-fatti" id="tt-pagina">
+    <h1 class="solo-lettori">Modifica, fatti</h1>
+    <div class="mo-vuoto" data-mo-vuoto{% if gruppi or coperti %} hidden{% endif %}><b>Qui non c'è ancora niente.</b><p class="tenue">Apri uno scatto e premi Modifica.</p></div>
+    <div class="mo-par">
+        {% for gruppo in gruppi %}{% for taglio in gruppo.tagli %}
+        {% set detto = 'Unione' if taglio.genere == 'unione' else ('Pezzo ' ~ taglio.numero if taglio.numero else 'Pezzi scelti') %}
+        <div class="mo-te" data-tipo="{{ 'uniti' if taglio.genere == 'unione' else 'tagli' }}" style="--w:{{ taglio.proporzione }}">
+            {{ foto(taglio, 'taglio', detto) }}
+            <button type="button" class="mo-sp tt-mattonella" data-scatto="{{ taglio.scatto }}" aria-pressed="false" aria-label="Scegli {{ detto }} di {{ gruppo.nome }}"><span class="tt-spunta"></span></button>
+            <span><b>{{ detto }}</b><small data-perche>{{ taglio.dida ~ ', da ' if taglio.dida != 'un pezzo' else 'da ' }}{{ gruppo.nome }}</small></span>
+            {% if gruppo.scatto and taglio.genere != 'unione' %}<a class="mo-ri" href="/taglio/{{ gruppo.scatto }}">{{ icona('forbici', 15) }}Riapri</a>{% endif %}
+        </div>
+        {% endfor %}{% endfor %}
+        {% for uno in coperti %}
+        {% set detto = {'video': 'Video coperto', 'live': 'Foto live coperta'}.get(uno.genere, 'Foto coperta') %}
+        <div class="mo-te" data-tipo="coperti{{ ' foto' if uno.genere != 'video' }}" style="--w:{{ uno.proporzione }}">
+            {{ foto(uno, 'coperto', detto) }}
+            <span><b>{{ detto }}</b><small>{{ uno.giorno }}</small></span>
+        </div>
+        {% endfor %}
+        <i></i>
+    </div>
+    {% if gruppi %}
+    <div class="mo-molo" role="region" aria-label="Unisci">
+        <p><b id="tt-presi"></b> <span id="tt-va"></span></p>
+        <button class="tasto-linea" type="button" id="tt-lascia">Lascia stare</button>
+        <button class="tasto-linea" type="button" id="tt-editor" disabled>Apri nell'editor</button>
+        <button class="tasto-comando principale" type="button" id="tt-unisci" disabled>Unisci</button>
+    </div>
+    <p class="avviso" id="tt-avviso" role="alert" hidden></p>
+    {% endif %}
+</div>
+</main>
+</div>
+{% endblock %}
+{% block coda %}
+{{ super() }}
+<script type="module" src="{{ statico('/statici/js/modifica_fatti.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/modifica_viva.js') }}"></script>
+{% endblock %}

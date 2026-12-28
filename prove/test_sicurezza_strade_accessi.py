@@ -343,7 +343,7 @@ def test_le_impostazioni_non_aprono_la_rete_neanche_a_chiederlo(portatile, local
 def test_il_portatile_non_vede_i_tasti_del_fisso(portatile):
     pagina = portatile.get("/impostazioni", headers={"accept": "text/html"}).text
     assert "/forziere/accendi" not in pagina
-    assert QUESTO_COMPUTER in pagina
+    assert "Si cambia dal computer dove gira il programma." in pagina
 
 
 @pytest.mark.parametrize("scritto", [

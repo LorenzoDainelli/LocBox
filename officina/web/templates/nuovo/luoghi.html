@@ -1,0 +1,87 @@
+{% extends "vecchia/luoghi.html" %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/luoghi.css') }}">{% endblock %}
+
+{% block posto %}
+<div class="lv-barra">
+    <nav class="ba" data-barra-animata role="tablist" aria-label="Che cosa guardare" id="lv-schede">
+        <button class="ba-t" type="button" role="tab" data-scheda="viaggi" aria-controls="lv-mappa" aria-selected="true">Luoghi</button>
+        <button class="ba-t" type="button" role="tab" data-scheda="mettere" aria-controls="lv-mappa" aria-selected="false">Da mettere<em id="lv-quanti" hidden></em></button>
+        <button class="ba-t" type="button" role="tab" data-scheda="elenco" aria-controls="lv-elenco" aria-selected="false">Elenco</button>
+    </nav>
+    <div class="lv-tempo" id="lv-tempo" role="slider" tabindex="0" aria-label="Periodo" aria-valuetext="Tutti gli anni" hidden>
+        <div class="lv-mesi" id="lv-mesi"></div>
+        <div class="lv-anni" id="lv-anni"></div>
+    </div>
+    <button class="ba-t lv-periodo" type="button" id="lv-tutti" hidden><b></b>{{ icona('x', 16) }}</button>
+    <button class="ba-t lv-nuovo" type="button" data-nuovo-luogo aria-controls="lu-nuovo">{{ icona('piu', 18) }}Nuovo luogo</button>
+</div>
+{% endblock %}
+
+{% block corpo %}
+<div class="corpo">
+<main class="zona-principale">
+<div class="pagina pagina-luoghi lv-pagina" data-scheda="viaggi"
+     data-operaio="{{ statico('/statici/js/mappa_operaio.js') }}"
+     data-largo="{{ statico('/statici/mappa/mondo-largo.json') }}"
+     data-vicino="{{ statico('/statici/mappa/mondo-vicino.json') }}">
+    <h1 class="solo-lettore">Luoghi</h1>
+    <section class="lv-mappa" id="lv-mappa" aria-label="Mappa">
+        <div class="lv-viaggio" id="lv-viaggio" data-sulla-mappa></div>
+        <div class="lv-domanda" id="lv-domanda" data-sulla-mappa hidden></div>
+        <div class="lv-nota" id="lv-nota" data-sulla-mappa hidden>
+            <span>Clicca il punto di <b></b></span>
+            <form><input class="campo" name="coordinate" autocomplete="off" placeholder="o incolla 44.494, 11.343" aria-label="Coordinate"></form>
+            <button class="tasto-comando" type="button" data-fai="smetti">Annulla</button>
+        </div>
+        <div class="lv-striscia" id="lv-striscia" data-sulla-mappa role="group" aria-label="I viaggi" hidden></div>
+        <div class="lv-comandi" id="lv-comandi" data-sulla-mappa hidden>
+            <button class="al-ic" type="button" data-fai="prima" aria-label="Viaggio di prima">{{ icona('indietro', 20) }}</button>
+            <button class="al-ic" type="button" data-fai="viaggia" aria-label="Fai partire il viaggio">{{ icona('gioca', 18) }}{{ icona('ferma', 18) }}</button>
+            <button class="al-ic" type="button" data-fai="dopo" aria-label="Viaggio dopo">{{ icona('avanti', 20) }}</button>
+            <small class="numeri" id="lv-dove"></small>
+        </div>
+        <div class="lv-zoom" data-sulla-mappa>
+            <button class="al-ic" type="button" data-fai="avvicina" aria-label="Avvicina">{{ icona('piu', 20) }}</button>
+            <button class="al-ic" type="button" data-fai="allontana" aria-label="Allontana"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button class="al-ic" type="button" data-fai="tutta" aria-label="Mostra tutti i luoghi">{{ icona('luoghi', 20) }}</button>
+            <button class="al-ic" type="button" data-fai="zona" aria-label="Scegli una zona" aria-pressed="false">{{ icona('quadretti', 20) }}</button>
+        </div>
+        <p class="lv-stato" id="lv-stato" role="status">Un attimo…</p>
+        <span class="lv-fonte">Contorni: Natural Earth</span>
+    </section>
+    <section class="lv-elenco" id="lv-elenco" hidden>{{ self.elenco_dei_luoghi_miei() }}</section>
+    {{ self.modulo_nuovo() }}
+    {{ self.fondo_dei_luoghi() }}
+</div>
+</main>
+</div>
+<div class="lv-menu" id="lv-menu" popover>
+    <button class="ga-voce" type="button" data-cambia="rinomina">{{ icona('modifica', 18) }}Cambia nome</button>
+    <button class="ga-voce" type="button" data-cambia="sposta">{{ icona('albero', 18) }}Sposta dentro…</button>
+    <button class="ga-voce" type="button" data-cambia="punto">{{ icona('luoghi', 18) }}<span></span></button>
+    <button class="ga-voce" type="button" data-cambia="scollega">{{ icona('x', 18) }}Scollega dal punto</button>
+    <button class="ga-voce" type="button" data-cambia="unisci">{{ icona('copia', 18) }}Unisci a…</button>
+    <button class="ga-voce" type="button" data-cambia="elimina">{{ icona('cestino', 18) }}Elimina il luogo</button>
+    <a class="ga-voce" data-pagina>{{ icona('avanti', 18) }}Apri la sua pagina</a>
+</div>
+<dialog class="finestra" id="lv-finestra" aria-labelledby="lv-finestra-titolo">
+    <header><h2 id="lv-finestra-titolo"></h2><button class="tasto-comando nudo piccolo" type="button" data-chiudi-finestra aria-label="Chiudi">{{ icona('x', 18) }}</button></header>
+    <form class="finestra-dentro in-colonna">
+        <p data-testo></p>
+        <div class="lv-prese" data-foto></div>
+        <input class="campo" type="text" name="campo" autocomplete="off" maxlength="160">
+        <p class="minuscolo" data-guasto role="alert"></p>
+        <div class="ag-tasti-fine">
+            <button class="tasto-comando" type="button" data-chiudi-finestra>Annulla</button>
+            <a class="tasto-comando" data-galleria hidden>Apri in Galleria</a>
+            <button class="tasto-comando principale" type="submit">Salva</button>
+        </div>
+    </form>
+</dialog>
+<template id="lv-segno-punto">{{ icona('luoghi', 18) }}</template>
+<template id="lv-segno-altro">{{ icona('puntini', 20) }}</template>
+{% endblock %}
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/luoghi_nuovo.js') }}"></script>
+{% endblock %}

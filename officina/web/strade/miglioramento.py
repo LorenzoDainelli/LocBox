@@ -22,12 +22,15 @@ strada = APIRouter()
 
 @strada.get("/miglioramento", response_class=HTMLResponse)
 def pagina_miglioramento(richiesta: Request):
-    from officina.miglioria import preparazione
+    from officina.miglioria import preparazione, previsione
 
     archivio = accesso.aperto()
     coda_adesso = miglioramento_web.la_coda(archivio)
     stato = miglioramento_web.come_va(archivio)
+    secondi = (coda_adesso.get("previsione") or {}).get("secondi")
     return base.pagine.TemplateResponse(richiesta, "miglioramento.html", {
+        "quanto_dura": (None if secondi is None
+                        else previsione.durata_a_parole(secondi).removeprefix("circa ")),
         **base.comune(richiesta, "miglioramento"),
         **coda_adesso,
         "modelli_mg": _i_modelli_del_miglioramento(archivio),

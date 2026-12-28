@@ -1,0 +1,40 @@
+{% extends "vecchia/banco-prove.html" %}
+{% from "nuovo/_banco_barra.html" import barra as schede_del_banco %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/banco.css') }}">{% endblock %}
+{% block posto %}{{ schede_del_banco("gare") }}{% endblock %}
+{% block bp_testa %}<h1 class="solo-lettori">Banco prove</h1>{% endblock %}
+
+{% macro lista(per, titolo) %}
+<div class="bn-lista">
+    <h3>{{ titolo }}</h3>
+    {% for uno in modelli_togli if uno.per == per %}
+    <div class="bn-modello" data-modello-togli="{{ uno.titolo }}"><b>{{ uno.titolo }}</b><small class="numeri">{{ uno.peso }}</small><span class="barretta"><span style="width: {{ 100 if uno.in_casa else 0 }}%"></span></span></div>
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{% block bp_modelli %}
+<div class="bn-gara" data-modelli-togli>
+    {{ lista("foto", "Per le foto") }}
+    <div class="bn-centro">
+        <div class="bn-anello">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="bn-fatto" cx="50" cy="50" r="46" pathLength="100"/></svg>
+            <p><b class="numeri" data-modelli-togli-percento></b><span>Modelli per «Togli»</span></p>
+        </div>
+        <p class="ds" data-modelli-togli-stato role="status"></p>
+        <div data-modelli-togli-avanza hidden></div>
+        <div class="in-fila">
+            <button class="tasto-comando principale" type="button" data-modelli-togli-avvia hidden>Scarica</button>
+            <button class="tasto-comando" type="button" data-modelli-togli-ferma hidden>Ferma</button>
+        </div>
+    </div>
+    {{ lista("video", "Per i video") }}
+</div>
+{% endblock %}
+
+{% block bp_barre %}<div class="bn-barre" id="bn-barre"></div>{% endblock %}
+
+{% block coda %}
+{{ super() }}
+<script type="module" src="{{ statico('/statici/js/banco_prove.js') }}"></script>
+{% endblock %}

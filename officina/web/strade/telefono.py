@@ -1,9 +1,8 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
-
-import json
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
@@ -15,11 +14,9 @@ from officina.errori import ErroreOfficina
 from officina.modello import telefoni
 from officina.schermo import CAVO
 from officina.telefono import cavo_lontano, cifratura, formato, pulizia, segreto
-from officina.web import esplora
+from officina.web import esplora, vista
 from officina.web import sincronia as sincronia_web
 from officina.web import telefono as telefono_web
-from officina.web import vista
-
 from officina.web.strade import base, schermo
 
 strada = APIRouter()
@@ -48,15 +45,19 @@ def da_fuori(richiesta: Request, altrimenti: str, **dove) -> str:
 
 @strada.get("/fuori", response_class=HTMLResponse)
 def pagina_fuori(richiesta: Request, quale: int | None = None, dove: str = ""):
+    from officina.modello import copertine
+
     archivio = accesso.aperto()
     del_telefono = _il_telefono(archivio, quale)
     with archivio.lettura() as connessione:
+        ultime_foto = copertine.le_ultime(connessione, 7)
         computer = sincronia_web.stato_dei_computer(connessione)
         cartella = sincronia_web.cartella_ricordata(connessione)
         noti = sincronia_web.nomi_dei_computer(connessione)
     pacchetti = sincronia_web.pacchetti_nella_cartella(cartella, noti)
     return base.pagine.TemplateResponse(richiesta, "fuori.html", {
         **base.comune(richiesta, "fuori"),
+        "ultime_foto": ultime_foto,
         **del_telefono,
         "dove": dove if dove in ("computer", "portatile") else "telefono",
         "computer": computer,

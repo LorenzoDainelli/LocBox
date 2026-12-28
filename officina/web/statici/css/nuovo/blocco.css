@@ -10,8 +10,8 @@
 .bl-hello .icona { transition: transform 420ms var(--molla); }
 .bl-hello:hover .icona { transform: rotate(-12deg) scale(1.18); }
 .bl-campo { position: relative; display: flex; transition: opacity 300ms; }
-.bl-campo input { width: 100%; height: 48px; padding: 0 92px 0 16px; border: 1px solid var(--altre); border-radius: 10px; background: var(--superficie); color: var(--ink); font: inherit; font-size: 16px; outline: none; transition: border-color 200ms; }
-.bl-campo input:focus { border-color: var(--ink); }
+.bl-campo input { width: 100%; height: 48px; padding: 0 92px 0 16px; border: 1px solid var(--altre); border-radius: 10px; background: var(--superficie); color: var(--ink); font: inherit; font-size: 16px; transition: border-color 200ms; }
+.bl-campo input:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
 .bl-campo input::placeholder { color: var(--tenue); opacity: 1; }
 .bl-campo button { position: absolute; top: 5px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--attenuato); cursor: pointer; }
 .bl-campo button:hover { background: var(--superficie-alta); color: var(--ink); }
@@ -25,7 +25,5 @@
 .bl-detto.nota:not(:empty)::before { background: var(--altre); }
 .bl-lavoro { color: var(--tenue); font-size: 14px; font-variant-numeric: tabular-nums; }
 .bl.aspetta :is(.bl-campo, .bl-hello) { opacity: .45; pointer-events: none; }
-.bl.via > :not(.bl-fotina) { opacity: 0; transform: translateY(16px); transition: opacity 240ms, transform 240ms; }
-.bl.via .bl-fotina { transform: scale(1.4); opacity: 0; transition: opacity 420ms 420ms, transform 600ms 380ms var(--uscita); }
-.senza-movimento .bl * { transition: none !important; }
-@media (prefers-reduced-motion: reduce) { .bl * { transition: none !important; } }
+.senza-movimento .bl * { transition-duration: 0s !important; }
+@media (prefers-reduced-motion: reduce) { .bl * { transition-duration: 0s !important; } }

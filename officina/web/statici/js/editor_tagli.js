@@ -493,7 +493,9 @@ function disegnaSchermo() {
     $("tg-pezzo-qui").textContent = dentro >= 0 ? `Pezzo ${dentro + 1}` : "";
     $("tg-modo").textContent = guarda ? "Guarda il risultato"
         : aperto !== null ? `Inizio messo a ${orologio(aperto)} · premi O` : "Video intero";
-    $("tg-gira").textContent = vel ? "❚❚" : "▶";
+    const segni = $("tg-gira").querySelectorAll("[data-segno]");
+    if (segni.length) segni.forEach((segno) => segno.toggleAttribute("hidden", (segno.dataset.segno === "pausa") !== Boolean(vel)));
+    else $("tg-gira").textContent = vel ? "❚❚" : "▶";
     $("tg-vel").textContent = `${vel < 0 ? "◀ " : ""}${Math.abs(vel) || 1}×`;
 }
 

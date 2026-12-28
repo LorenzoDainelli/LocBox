@@ -33,7 +33,9 @@ def test_i_sei_passi_rispondono(cliente, indirizzo):
 @pytest.mark.parametrize("indirizzo", PASSI)
 def test_ogni_passo_porta_agli_altri(cliente, indirizzo):
     testo = cliente.get(indirizzo).text
-    altri = [p for p in PASSI if p != indirizzo]
+    altri = [p for p in PASSI if p not in (indirizzo, "/benvenuto/pronto")]
+    if indirizzo == "/benvenuto/lavoro":
+        assert 'href="/">Vai alle foto' in testo
     for altro in altri:
         assert f'href="{altro}"' in testo, f"da {indirizzo} non si arriva a {altro}"
 
@@ -56,7 +58,7 @@ def test_la_conferma_della_password_e_seria(cliente):
     testo = cliente.get("/benvenuto").text
     assert 'name="ancora"' in testo
     assert 'name="su_carta"' in testo
-    assert "password dimenticata" in testo
+    assert "Se la perdo, l'archivio non si apre più" in testo
 
 
 def test_senza_la_spunta_non_si_accende_niente(cliente):
@@ -79,14 +81,14 @@ def test_due_password_diverse_non_accendono_niente(cliente):
 
 
 def test_finche_manca_la_password_si_vede(cliente):
-    testo = cliente.get("/").text
-    assert "senza password" in testo
+    testo = cliente.get("/persone").text
+    assert "L'archivio non ha una password" in testo
     assert 'href="/impostazioni#c6"' in testo
 
 
 def test_la_guida_prova_la_macchina_invece_di_rassicurare(cliente):
     testo = cliente.get("/benvenuto").text
-    assert "Questo computer ce la fa" in testo
+    assert "Questo computer va bene" in testo
     assert "Le miniature si fanno" in testo
     assert "archivio si scrive" in testo
 
@@ -177,8 +179,8 @@ def test_il_conto_viene_prima_del_tasto_che_comincia(cliente, tmp_path):
 
 def test_dice_che_i_modelli_sono_facoltativi_davvero(cliente):
     testo = cliente.get("/benvenuto/modelli").text
-    assert "facoltativi" in testo
-    assert "disegnato a mano" in testo
+    assert "Facoltativi: rendono" in testo
+    assert "non è intelligenza artificiale" in testo
 
 
 def test_dice_che_all_inizio_non_propone_niente(cliente):
@@ -196,7 +198,7 @@ def test_senza_scatti_l_ultimo_passo_rimanda_indietro(cliente_vuoto):
 def test_il_passo_del_lavoro_dice_quanto_manca_a_parole(cliente):
     testo = cliente.get("/benvenuto/lavoro").text
     assert "bound method" not in testo
-    assert re.search(r"di \d+ file · finito\s", testo)
+    assert re.search(r"di \d+ file · finito</span>", testo)
 
 
 def test_l_ultimo_passo_apre_uno_scatto_vero(cliente, archivio_pieno):

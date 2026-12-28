@@ -150,7 +150,7 @@
 <div class="corpo">
 <main class="zona-principale">
 <div class="pagina pagina-miglioramento mg-foglio">
-    <div class="mg-testa">
+{% block mg_testa %}    <div class="mg-testa">
         <div>
             <h1 class="titolo-pagina mg-titolo">Miglioramento{% call spiega("Cosa fa, e cosa non tocca") %}
                 <p>Porta le foto e i video piccoli alla misura scelta nelle
@@ -180,7 +180,7 @@
             <pre class="tecnici-testo" data-mg-resoconto></pre>
         </div>
         <span class="solo-lettori" role="status" data-mg-detto></span>
-    </div>
+    </div>{% endblock %}
 
     {% if in_chiaro %}
     <section class="mg-avviso" id="copie-in-chiaro" aria-labelledby="mg-in-chiaro-titolo">
@@ -322,7 +322,7 @@
     {% set non_riuscite = conti.fallita + non_applicate|length + ferme|length %}
     {% if c_e_lavoro or c_e_da_rivedere or non_riuscite %}
     <section class="mg-lavoro" id="mg-lavoro" aria-label="Il lavoro"><div>
-        <div class="mg-schede">
+{% block mg_schede scoped %}        <div class="mg-schede">
             <div class="mg-linguette" role="tablist" aria-label="Il lavoro">
                 {% if c_e_lavoro %}<button type="button" role="tab" id="mg-l-ora" data-mg-scheda="ora" aria-controls="riquadro-miglioramento">{{ "Sta migliorando" if lavoro.sta_lavorando else "Fermo" }}</button>{% endif %}
                 {% if conti.in_coda %}<button type="button" role="tab" id="mg-l-coda" data-mg-scheda="coda" aria-controls="mg-coda">In coda <b class="numeri">{{ conti.in_coda|numero }}</b></button>{% endif %}
@@ -331,13 +331,13 @@
                 <span class="mg-segno-scheda" aria-hidden="true"></span>
             </div>
             {{ comando() }}
-        </div>
+        </div>{% endblock %}
 
         {% if c_e_lavoro %}
         <div class="mg-pannello" id="riquadro-miglioramento" role="tabpanel" aria-labelledby="mg-l-ora" data-mg-pannello="ora">
             {% set in_scena = al_lavoro if lavoro.sta_lavorando else (in_coda|first) %}
             {% if in_scena %}
-            <div class="mg-scena {{ 'gira' if lavoro.sta_lavorando }}" id="fatto-miglioramento" style="--fatto:{{ (lavoro.percento or 0) if lavoro.sta_lavorando else 0 }}%">
+{% block mg_scena scoped %}            <div class="mg-scena {{ 'gira' if lavoro.sta_lavorando }}" id="fatto-miglioramento" style="--fatto:{{ (lavoro.percento or 0) if lavoro.sta_lavorando else 0 }}%">
                 <div class="mg-foto">
                     <img src="/miniatura/{{ in_scena.file_id }}" alt="">
                     <img class="mg-foto-fatta" src="/miniatura/{{ in_scena.file_id }}" alt="">
@@ -351,7 +351,7 @@
                     {{ quanto_manca() }}
                     <p class="minuscolo tenue" id="righe-miglioramento"></p>
                 </div>
-            </div>
+            </div>{% endblock %}
             {% else %}
             <p class="tenue">Sto cominciando.</p>
             {{ quanto_manca() }}
@@ -420,6 +420,7 @@
     {% endif %}
 
     {% include "_qualita.html" %}
+    {% block mg_fine %}{% endblock %}
 
     {% if velo %}</div></div>{% endif %}
 </div>

@@ -239,6 +239,46 @@ def senza_la_data_di_windows():
     yield
 
 
+@pytest.fixture(autouse=True)
+def con_l_aspetto_nuovo_si_aprono_i_menu(monkeypatch):
+    if os.environ.get("OFFICINA_ASPETTO_NUOVO") == "":
+        return
+    try:
+        from playwright.sync_api import Locator, Page
+    except ImportError:
+        return
+    clic = Locator.click
+    dove = """(x) => {
+        const menu = x.closest('.sn-menu:not(.aperto)');
+        if (menu) return `[data-sn-apre="${menu.dataset.snMenu}"]`;
+        if (x.closest('.en-schede') && !x.offsetWidth) return '#et-vista';
+        if (x.checkVisibility({ visibilityProperty: true })) return '';
+        for (let su = x.parentElement; su; su = su.parentElement) {
+            const chi = su.hidden && su.id && document.querySelector(`[aria-controls="${su.id}"]`);
+            if (chi && chi.checkVisibility({ visibilityProperty: true })) { chi.dataset.apreLaProva = '1'; return '[data-apre-la-prova]'; }
+            const testa = su.matches('details:not([open])') && su.querySelector(':scope > summary');
+            if (testa && testa.checkVisibility({ visibilityProperty: true }) && !testa.contains(x)) {
+                testa.dataset.apreLaProva = '1';
+                return '[data-apre-la-prova]';
+            }
+        }
+        return '';
+    }"""
+
+    def clicca(self, **come):
+        for _ in range(3):
+            prima = self.evaluate(dove)
+            if not prima:
+                break
+            clic(self.page.locator(prima))
+            self.page.evaluate("""document.querySelectorAll('[data-apre-la-prova]')
+                .forEach((x) => delete x.dataset.apreLaProva)""")
+        return clic(self, **come)
+
+    monkeypatch.setattr(Locator, "click", clicca)
+    monkeypatch.setattr(Page, "click", lambda pagina, dove, **come: pagina.locator(dove).click(**come))
+
+
 @pytest.fixture(scope="session")
 def cartella_foto(tmp_path_factory) -> Path:
     from officina.finto import generatore

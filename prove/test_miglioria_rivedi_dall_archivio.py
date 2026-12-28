@@ -369,7 +369,7 @@ def test_la_pagina_chiede_la_password_senza_mandarla(pronta):
     assert "method" not in modulo and "action" not in modulo
     assert " data-solo-nel-programma" in modulo and modulo.endswith(" hidden>")
     assert "Uno dei due file" not in pagina
-    assert 'data-decidi="approva" data-tasto-a\n                disabled' in pagina
+    assert re.search(r'data-decidi="approva" data-tasto-a[^>]* disabled>', pagina)
 
 
 @pytest.mark.parametrize("forzata, segno", [(SI_APRE, 'id="archivio-si-apre"'),

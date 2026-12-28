@@ -1,0 +1,75 @@
+.bp-barra { margin: 0 auto; }
+.pagina.pv-pagina, .pagina.banco-prove { max-width: 1480px; padding: 24px 40px 60px; }
+.bn-scena { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr); gap: 52px; align-items: start; min-height: calc(100vh - 330px); padding-top: clamp(0px, 9vh, 90px); }
+.bn-scena[hidden] { display: none; }
+.bn-video, .bn-elenco { display: grid; gap: 2px; margin: 0 -12px; }
+.bn-voce, .bn-modo { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; background: none; color: var(--tenue); font: inherit; font-size: 17px; text-align: left; cursor: pointer; transition: background var(--gesto), color var(--gesto); }
+.bn-voce:hover, .bn-modo:hover { color: var(--ink); background: color-mix(in srgb, var(--carta-sopra) 55%, transparent); }
+.bn-voce[aria-pressed="true"], .bn-modo[aria-pressed="true"] { color: var(--ink); background: var(--carta-sopra); }
+.bn-voce img { flex: none; width: 72px; height: 46px; border-radius: 7px; object-fit: cover; }
+.bn-voce > span, .bn-modo > span { flex: 1; min-width: 0; font-weight: 600; transition: translate var(--gesto) var(--uscita); }
+.bn-voce:hover > span { translate: 4px; }
+.bn-voce b { display: block; overflow: hidden; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.bn-voce small, .bn-modo small { color: var(--tenue); font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.bn-voce em, .bn-modo em { font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; }
+.bn-voce[aria-pressed="true"] em, .bn-modo[aria-pressed="true"] em { color: var(--accento-scritto); }
+.bn-mezzo { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.bn-mezzo p { margin: 0; }
+.bn-foto { width: 100%; height: clamp(170px, 40vh, 420px); border-radius: 12px; background: var(--pozzo); object-fit: contain; }
+.bn-grosso { margin-top: 14px !important; font-size: 17px; }
+.bn-grosso b { font-size: 46px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+.bn-numeri { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 32px; margin: 10px 0 0; }
+.bn-numeri:empty { display: none; }
+.bn-numeri dt { color: var(--tenue); font-size: 14px; }
+.bn-numeri dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bn-tasti { display: flex; align-items: center; gap: 18px; min-height: 44px; margin-top: 18px; }
+.bn-quieto { padding: 0; border: 0; background: none; color: var(--attenuato); font: inherit; cursor: pointer; }
+.bn-quieto:hover { color: var(--ink); }
+.bn-seg { display: flex; gap: 2px; margin: 0 0 4px -10px; }
+.bn-seg button { height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--tenue); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.bn-seg button:hover { color: var(--ink); }
+.bn-seg button[aria-pressed="true"] { background: var(--carta-sopra); color: var(--ink); }
+.bn-elenco { max-height: 46vh; margin-top: 8px; overflow-y: auto; }
+.bn-lavoro { width: min(760px, 100%); margin: 20px auto; }
+.bn-lavoro #pv-in-coda { display: none; }
+.bn-dettagli { margin-top: 10px; }
+.bn-dettagli > summary { color: var(--attenuato); cursor: pointer; }
+.bn-dettagli.bn-solo > summary { display: none; }
+.pv-pagina .tasto-tecnici { margin-top: 20px; }
+.pagina.banco-prove section[hidden] { display: none; }
+.pagina.banco-prove #gare > :is(h2, .sd), .pagina.banco-prove #tempi > h2 { display: none; }
+.pagina.banco-prove .riquadro { padding: 0; border: 0; background: none; box-shadow: none; }
+.bn-gara { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: clamp(40px, 7vw, 130px); align-items: center; padding: 30px 0 46px; }
+.bn-lista { display: grid; gap: 18px; }
+.bn-lista h3 { margin: 0; color: var(--tenue); font-size: 14px; font-weight: 400; }
+.bn-modello { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: baseline; }
+.bn-modello b { font-size: 19px; font-weight: 650; }
+.bn-modello small { color: var(--tenue); font-size: 14px; }
+.bn-modello .barretta { grid-column: 1 / -1; height: 5px; }
+.bn-centro { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.bn-anello { position: relative; width: 326px; }
+.bn-anello svg { display: block; transform: rotate(-90deg); }
+.bn-anello circle { fill: none; stroke: var(--linea); stroke-width: 7; }
+.bn-anello .bn-fatto { stroke: var(--accento); stroke-dasharray: var(--fatto, 0) 100; transition: stroke-dasharray var(--ampia); }
+.bn-anello p { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; font-weight: 600; }
+.bn-anello b { font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+.bn-barre { display: flex; align-items: flex-end; justify-content: center; gap: clamp(24px, 5vw, 78px); height: min(420px, 52vh); padding: 20px 0; color: var(--tenue); }
+.bn-barre > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; width: 74px; height: 100%; color: var(--ink); text-align: center; white-space: nowrap; }
+.bn-barre b { font-size: 19px; font-weight: 650; }
+.bn-barre i { flex: 0 1 auto; width: 100%; border-radius: 6px 6px 0 0; background: var(--tenue); transform-origin: bottom; }
+.bn-barre > div:first-child i { background: var(--accento); }
+.pagina.banco-prove [data-prova-sul-video] { display: none; }
+.st-riga { position: relative; }
+.st-riga > button { position: relative; }
+.st-pillola { position: absolute; top: 0; left: 0; margin: 0; border-radius: 8px; background: var(--carta-sopra); box-shadow: inset 0 0 0 1px var(--altre); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.st-pillola.c { opacity: 1; }
+.st-riga > button:not(.principale) { transition: color .18s; }
+.st-riga > button:not(.principale, [aria-pressed="true"]):hover { background: none !important; }
+:is(.tg-mini, .rtv-genere, .bn-seg).st-riga > button[aria-pressed="true"] { background: none !important; box-shadow: none !important; }
+
+.bn-voce img { transition: scale .32s var(--uscita); }
+.bn-voce:hover img { scale: 1.05; }
+.bn-voce em { transition: translate .26s var(--uscita); }
+.bn-voce:hover em { translate: -4px; }
+@media (prefers-reduced-motion: reduce) { .st-pillola, .bn-voce :is(img, em, span) { transition-duration: 0s; } }
+.senza-movimento :is(.st-pillola, .bn-voce img, .bn-voce em) { transition-duration: 0s; }

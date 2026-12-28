@@ -1,0 +1,108 @@
+.mappa-nuova .an-testa { display: flex; align-items: center; gap: 8px; height: 60px; min-height: 60px; padding: 0 24px 0 16px; border: 0; background: var(--laterale); }
+.an-testa h1 { flex: none; margin: 0 14px 0 0; font-size: 18px; font-weight: 650; white-space: nowrap; }
+.an-testa .al-ic { border: 0; background: none; cursor: pointer; }
+.an-testa .al-ic:hover, .an-tasto:hover, .an-testa :is(.solo-luoghi, .solo-oggetti).tasto-comando:hover { background: var(--carta-sopra); color: var(--ink); }
+.an-testa .ba { height: 60px; }
+.an-testa .ba-pillola { top: 12px; bottom: 12px; }
+.an-testa .campo-cerca { display: flex; flex: 0 1 250px; align-items: center; gap: 9px; width: auto; min-width: 120px; height: 36px; margin-left: 12px; padding: 0 10px; border: 0; border-left: 1px solid var(--linea); border-radius: 0; background: none; }
+.an-testa .campo-cerca .segno { position: static; flex: none; color: var(--tenue); transform: none; }
+.an-testa .campo-cerca input { flex: 1; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--ink); font-size: 15px; }
+.an-largo { flex: 1; }
+.an-tasto, .an-testa :is(.solo-luoghi, .solo-oggetti).tasto-comando { display: flex; flex: none; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 15px; font-weight: 400; white-space: nowrap; cursor: pointer; }
+#mostra-archiviati.an-tasto { display: inline-block; line-height: 36px; }
+#mostra-archiviati.an-tasto[hidden] { display: none; }
+#mostra-archiviati.an-tasto::first-letter { text-transform: uppercase; }
+.an-tasto.piena { background: var(--carta-sopra); }
+.mappa-nuova:has(.con-satelliti) :is(#rimetti-a-fuoco, #luoghi-rimetti-a-fuoco, #oggetti-rimetti-a-fuoco) { display: none; }
+.mappa-nuova .mappa-corpo { position: relative; }
+.mappa-nuova .tela { background: var(--fondo); }
+.mappa-nuova .tela:not(.con-satelliti) { background-image: radial-gradient(color-mix(in srgb, var(--ink) 9%, transparent) 1.2px, transparent 1.5px); background-size: 26px 26px; }
+.con-satelliti > :is(.mondo, .suggerimenti) { display: none; }
+.mappa-nuova .leggenda-salute { top: auto; right: auto; bottom: 14px; left: 16px; z-index: 3; padding: 0; border: 0; background: none; pointer-events: none; }
+.mappa-nuova .leggenda-salute .bollino { padding: 0; border: 0; background: none; color: var(--tenue); font-size: 13px; }
+.mappa-nuova .tela:not(.con-satelliti) .leggenda-salute { top: 14px; bottom: auto; }
+.mappa-nuova .angolo { right: 16px; bottom: 14px; z-index: 3; height: 38px; border: 0; border-radius: 10px; box-shadow: var(--ombra); }
+.mappa-nuova .riaddestra { z-index: 3; bottom: 62px; right: 16px; }
+
+.an-strato { position: absolute; inset: 0; z-index: 1; overflow: hidden; touch-action: none; user-select: none; }
+.an-strato.intero { cursor: grab; }
+.an-mondo { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.an-mondo.viaggia { transition: transform .42s cubic-bezier(.65, 0, .35, 1); }
+.an-mondo > svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; fill: none; stroke: var(--altre); stroke-width: 1.5; pointer-events: none; }
+.an-mondo path { opacity: .5; }
+.an-mondo path.nipote { opacity: .35; stroke-width: 1.2; }
+.an-mondo path.sopra { stroke-width: 2; stroke-dasharray: 3 6; }
+.an-mondo path.via { stroke: var(--accento); stroke-width: 2.5; opacity: 1; }
+.an-sat { position: absolute; left: 0; top: 0; z-index: 1; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: opacity .24s; }
+.an-sat > span { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--carta-sopra); transition: transform var(--scelta) var(--molla), box-shadow var(--gesto); }
+.an-sat > span img { width: 100%; height: 100%; object-fit: cover; }
+.an-vuoto { display: grid; place-items: center; width: 100%; height: 100%; background: var(--carta-sopra); color: var(--tenue); }
+.an-sat:is(.figlio, .centro) .an-vuoto svg, .an-sat:is(.nipote, .ramo) .an-vuoto svg { display: none; }
+.an-sat:hover { z-index: 4; }
+.an-sat:hover > span { transform: scale(1.08); }
+.an-sat:active > span { transform: scale(.97); }
+.an-sat.su > span { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 6px var(--accento); }
+.an-sat.qui > span { box-shadow: 0 0 0 6px var(--accento); transform: scale(1.14); }
+.an-sat.preso { opacity: .35; }
+.an-sat.archiviato { opacity: .45; }
+.an-sat > b { position: absolute; top: calc(100% + 5px); left: 50%; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; text-shadow: 0 0 4px var(--fondo), 0 0 8px var(--fondo); transform: translateX(-50%); }
+.an-sat > small { position: absolute; top: -2px; right: -4px; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--ink); color: var(--fondo); font-size: 13px; font-weight: 600; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.an-sat:is(.figlio, .centro) > b { top: 50%; z-index: 1; transform: translate(-50%, -50%); text-shadow: none; }
+.an-sat:is(.figlio, .centro) > span:has(img)::after { content: ""; position: absolute; inset: 0; background: var(--palco); opacity: .44; }
+.an-sat:is(.figlio, .centro):has(> span > img) > b { color: var(--su-palco); }
+.an-sat.centro { z-index: 3; }
+.an-sat.centro > b { font-size: 21px; font-weight: 650; }
+.an-sat.nipote { z-index: 0; }
+.an-sat.tutto > span { background: var(--carta); box-shadow: inset 0 0 0 1px var(--altre), var(--ombra); }
+.an-sat.tutto div { line-height: 1.25; text-align: center; }
+.an-sat.tutto div b { display: block; font-size: 22px; font-weight: 650; }
+.an-sat em { color: var(--attenuato); font-size: 14px; font-style: normal; font-weight: 400; font-variant-numeric: tabular-nums; }
+.an-sat.piu { display: grid; place-items: center; border: 2px dashed var(--altre); color: var(--attenuato); }
+.an-sat.piu:hover { border-color: var(--ink); color: var(--ink); }
+.an-punto { position: absolute; top: 4px; left: 4px; width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--fondo); }
+.an-punto:not(.nutrire, .salute) { display: none; }
+.an-punto.nutrire { background: var(--attenzione); }
+.an-punto.salute { background: var(--bene); }
+.an-sat.ramo > span { box-shadow: 0 0 0 1px var(--linea); }
+.an-sat.ramo > b { top: 50%; left: calc(100% + 7px); font-weight: 500; text-shadow: none; transform: translateY(-50%); }
+.an-sat.ramo.sinistra > b { right: calc(100% + 7px); left: auto; }
+.an-sat:is(.ramo, .fusto) em { margin-left: 7px; color: var(--tenue); }
+.an-sat.ramo.sinistra em { margin: 0 7px 0 0; }
+.an-sat.livello0 > b { font-size: 17px; font-weight: 650; }
+.an-sat.ramo .an-punto { top: -2px; left: -2px; width: 9px; height: 9px; box-shadow: 0 0 0 2px var(--fondo); }
+.an-sat.ramo:hover > span { transform: scale(1.15); }
+.an-sat.ramo:is(:hover, .su) > b { color: var(--accento-scritto); }
+.an-sat.ramo.su > span { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--accento); }
+.an-strada { position: absolute; top: 18px; left: 24px; z-index: 4; display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.an-strada button { min-height: 0; padding: 0; border: 0; background: none; color: var(--attenuato); font: inherit; cursor: pointer; }
+.an-strada button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.an-strada i { color: var(--tenue); font-style: normal; }
+.an-strada b { font-weight: 650; }
+.an-zoom { position: absolute; right: 290px; bottom: 14px; z-index: 4; display: none; overflow: hidden; border-radius: 10px; background: var(--carta); box-shadow: var(--ombra); transition: transform var(--scelta) var(--uscita); }
+.an-scelto .an-zoom { transform: translateX(-364px); }
+.intero .an-zoom { display: flex; }
+.an-zoom button { min-width: 42px; height: 38px; padding: 0 12px; border: 0; background: none; color: var(--ink); font-size: 16px; cursor: pointer; }
+.an-zoom button:hover { background: var(--carta-sopra); }
+.an-volo { position: fixed; left: 0; top: 0; z-index: 99; padding: 7px 14px; border-radius: 10px; background: var(--carta); box-shadow: var(--ombra), inset 0 0 0 1.5px var(--accento); font-size: 15px; white-space: nowrap; pointer-events: none; }
+.tela.trascina, .tela.trascina * { cursor: grabbing !important; }
+
+.mappa-nuova .pannello-nodo { position: absolute; top: 16px; right: 16px; bottom: 16px; z-index: 5; width: 348px; padding: 18px 18px 22px; overflow-y: auto; border: 0; border-radius: 14px; background: var(--carta); box-shadow: var(--ombra); scrollbar-width: none; transition: transform var(--scelta) var(--uscita), opacity var(--gesto); }
+.mappa-nuova .mappa-corpo:not(.an-scelto) > .pannello-nodo { visibility: hidden; opacity: 0; transform: translateX(28px); }
+.mappa-nuova .pannello-nodo h2 { font-family: inherit; font-weight: 650; }
+.mappa-nuova .pannello-nodo .pn-cammino { padding-right: 34px; }
+.an-lascia { position: absolute; top: 24px; right: 24px; z-index: 6; width: 34px; height: 34px; border: 0; background: none; cursor: pointer; }
+.mappa-corpo:not(.an-scelto) > .an-lascia { display: none; }
+.mappa-nuova .an-scelto :is(.angolo, .riaddestra) { right: 380px; }
+
+.an-nato > span, .nodo.an-nato { animation: an-nato .9s var(--uscita); }
+@keyframes an-nato { 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accento) 40%, transparent); } }
+.mappa-nuova .an-foto { flex: none; width: 30px; height: 30px; border-radius: 7px; background: var(--altre); object-fit: cover; }
+.mappa-nuova .tela-persone { background: var(--fondo); }
+.mappa-nuova .muro-facce { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 22px 12px; max-width: none; padding: 28px 24px; }
+.mappa-nuova .muro-facce a { color: var(--ink); text-decoration: none; }
+.mappa-nuova .muro-facce .faccia-grande { width: 128px; height: 128px; margin: 0 auto 8px; border: 0; border-radius: 50%; transition: transform var(--scelta) var(--molla); }
+.mappa-nuova .muro-facce a:hover .faccia-grande { transform: scale(1.07); }
+.mappa-nuova .muro-facce .come-si-chiama { font-weight: 600; }
+.senza-movimento .an-nato > span, .senza-movimento .nodo.an-nato { animation: none; }
+@media (prefers-reduced-motion: reduce) { .an-nato > span, .nodo.an-nato { animation: none; } .an-mondo, .an-sat, .an-sat > span, .mappa-nuova .pannello-nodo { transition-duration: 0s; } }
+.mappa-nuova .muro-facce > p { grid-column: 1 / -1; }

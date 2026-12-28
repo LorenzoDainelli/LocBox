@@ -92,14 +92,46 @@ if (velo) {
         voci.forEach((voce) => guardia.observe(voce));
     };
 
-    const salta = () => anima(fotina, [
+    const sveglia = (da) => {
+        const parte = (quale) => fotina.querySelector(quale);
+        anima(fotina, [{ opacity: 0, transform: "scale(.3) rotate(-14deg)" }, { opacity: 1, transform: "none" }], 640, da, MOLLA);
+        anima(parte(".monte"), [{ transform: "translateY(70px) rotate(45deg)" }, { transform: "rotate(45deg)" }], 620, da + 180);
+        anima(parte(".monte.due"), [{ transform: "translateY(80px) rotate(45deg)" }, { transform: "rotate(45deg)" }], 620, da + 270);
+        anima(parte(".sole"), [{ transform: "translate(-34px, 74px) scale(.6)" }, { transform: "none" }], 900, da + 330, MOLLA);
+        fotina.querySelectorAll(".occhi span").forEach((occhio, i) => anima(occhio, [
+            { transform: "scaleY(.08)" }, { transform: "scaleY(.08)", offset: .45 }, { transform: "scaleY(1.15)", offset: .8 }, { transform: "none" },
+        ], 900, da + 300 + i * 50));
+    };
+
+    const guarda = (evento) => {
+        const occhi = fotina.querySelector(".occhi");
+        if (velo.hidden || !movimentoAcceso() || !fotina.offsetWidth) return;
+        const forma = fotina.getBoundingClientRect();
+        const x = evento.clientX - forma.left - forma.width * .4;
+        const y = evento.clientY - forma.top - forma.height * .35;
+        const lontano = Math.hypot(x, y) || 1;
+        const quanto = Math.min(1, lontano / 160) / lontano;
+        occhi.style.translate = `${x * quanto * 8}px ${y * quanto * 7}px`;
+        fotina.querySelector(".sole").style.translate = `${x * quanto * -2}px ${y * quanto * -2}px`;
+    };
+
+    let feste = 0;
+    const salta = () => {
+        const questa = ++feste;
+        fotina.classList.add("ride");
+        setTimeout(() => { if (questa === feste) fotina.classList.remove("ride"); }, 900);
+        anima(fotina.querySelector(".sole"), [{ transform: "none" }, { transform: "translateY(-9px) scale(1.25)", offset: .5 }, { transform: "none" }], 680, 0, "ease-in-out");
+        balza();
+    };
+
+    const balza = () => anima(fotina, [
         { transform: "none" }, { transform: "scale(1.12, .86)", offset: .16 },
         { transform: "translateY(-20px) scale(.94, 1.08) rotate(-5deg)", offset: .46 },
         { transform: "scale(1.08, .92)", offset: .76 }, { transform: "none" },
     ], 680, 0, "ease-out");
 
     const racconta = () => {
-        anima(fotina, [{ opacity: 0, transform: "scale(.3) rotate(-14deg)" }, { opacity: 1, transform: "none" }], 640, 120, MOLLA);
+        sveglia(120);
         const parte = parti[0];
         anima(parte.querySelector(".nv-apre .piccolo"), [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 420, 320);
         const poi = parole(parte.querySelector(".nv-titolo"), 380, 45);
@@ -115,12 +147,18 @@ if (velo) {
             await via.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-38 * verso}px)` }],
                 { duration: 170, easing: "ease-in" }).finished;
         }
+        if (esce) return;
+        const era = foglio.getBoundingClientRect();
         parti.forEach((parte) => { parte.hidden = parte.dataset.parte !== quale; });
         const arriva = adesso();
         arriva.querySelectorAll(".nv-elenco, .nv-tec").forEach((lista) => { lista.scrollTop = 0; });
         [...arriva.children].filter((pezzo) => !pezzo.matches(".nv-elenco, .nv-tec")).forEach((pezzo, i) => anima(pezzo, [
             { opacity: 0, transform: `translateX(${46 * verso}px)` }, { opacity: 1, transform: "none" },
         ], 480, i * 55));
+        const ora = foglio.getBoundingClientRect();
+        anima(foglio, [era, ora].map((forma) => ({ width: `${forma.width}px`, height: `${forma.height}px`, overflow: "hidden" })), 520, 0, INSIEME);
+        if (quale === "tecnico") traccia(arriva.querySelector(".nv-torna svg"), 200);
+        else sveglia(0);
         quandoSiVedono(arriva, 160);
         arriva.querySelector("[data-vai]").focus({ preventScroll: true });
     };
@@ -138,7 +176,7 @@ if (velo) {
     };
 
     const segna = async () => {
-        document.querySelectorAll("[data-apri-novita]").forEach((segno) => segno.remove());
+        document.querySelectorAll("[data-apri-novita]:not(.im *)").forEach((segno) => segno.remove());
         if (segnata) return;
         segnata = true;
         try {
@@ -152,22 +190,28 @@ if (velo) {
     const chiudi = async (contenta) => {
         if (esce) return;
         esce = true;
+        const verso = [prima, document.getElementById("al-lancia")].find((cosa) => cosa?.isConnected && cosa !== document.body && cosa.offsetWidth && !cosa.matches("[data-apri-novita]:not(.im *)"));
         segna();
         if (movimentoAcceso()) {
             if (contenta && !parti[0].hidden) {
                 salta();
                 await new Promise((fatto) => setTimeout(fatto, 400));
             }
-            velo.animate([{}, { backgroundColor: "transparent" }], { duration: 300, fill: "forwards" }).finished
+            velo.animate([{}, { backgroundColor: "transparent" }], { duration: 460, fill: "forwards" }).finished
                 .then((fatta) => fatta.cancel());
-            await foglio.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(20px) scale(.96)" }],
-                { duration: 280, easing: INSIEME }).finished;
+            const da = foglio.getBoundingClientRect();
+            const a = verso?.getBoundingClientRect();
+            const dove = a ? `translate(${a.left + a.width / 2 - da.left - da.width / 2}px, ${a.top + a.height / 2 - da.top - da.height / 2}px) scale(.08)` : "translateY(20px) scale(.96)";
+            foglio.animate([{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 460, easing: INSIEME, fill: "forwards" }).finished.then((fatta) => { velo.hidden = true; fatta.cancel(); });
+            await foglio.animate([{ transform: "none" }, { transform: dove }], { duration: 460, easing: INSIEME }).finished;
+            if (a) anima(verso, [{ scale: "1" }, { scale: "1.09", offset: .4 }, { scale: "1" }], 360, 0, "ease-out");
         }
         velo.hidden = true;
         guardia?.disconnect();
         if (prima?.isConnected) prima.focus({ preventScroll: true });
     };
 
+    velo.addEventListener("pointermove", guarda);
     velo.addEventListener("click", (evento) => {
         if (esce) return;
         if (evento.target.closest(".nv-tocca")) salta();

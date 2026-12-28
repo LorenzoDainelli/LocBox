@@ -67,7 +67,16 @@
     --fotina-inchiostro: #17191A;
     --fotina-carta:      #FAF9F5;
     --palco:      #121314;
+    --su-palco:   #FFFFFF;
     --cielo:      light-dark(#A9C9DA, #14212D);
+    --mappa-mare-chiaro: #DDE6EA;
+    --mappa-mare-scuro: #14171A;
+    --mappa-terra-chiara: #F8F7F3;
+    --mappa-terra-scura: #26292B;
+    --mappa-costa-chiara: #A9B6BC;
+    --mappa-costa-scura: #4A5156;
+    --mappa-confine-chiaro: #D5D3CB;
+    --mappa-confine-scuro: #393E41;
     --su-foto:    #FFFFFF;
     --velo-foto:  rgba(18, 19, 20, .62);
     --sagoma:     #FF40A0;
@@ -186,6 +195,7 @@
     --ombra:       0 1px 2px rgba(20, 26, 30, .06), 0 8px 28px rgba(20, 26, 30, .08);
     --ombra-su:    0 1px 2px rgba(20, 26, 30, .06), 0 4px 12px rgba(20, 26, 30, .08);
 }
+:root[data-accento="tinta"] { --accento: light-dark(var(--tinta-chiara), var(--tinta-scura)); --accento-scritto: light-dark(var(--tinta-scritta), var(--tinta-scura)); }
 :root[data-accento="bianco"] { --accento: var(--ink); --su-accento: var(--fondo); --accento-scritto: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -13,22 +13,22 @@
 {% block corpo %}
 <div class="corpo">
 <main class="zona-principale">
-<div class="pagina pagina-aggiungi" data-sta-lavorando="{{ 'si' if sta_lavorando else 'no' }}">
+<div class="pagina pagina-aggiungi" data-momento="{{ momento }}" data-sta-lavorando="{{ 'si' if sta_lavorando else 'no' }}">
 
-    <div class="ag-testa">
+{% block ag_testa %}    <div class="ag-testa">
         <h1 class="titolo-pagina">Aggiungi foto</h1>
         <p class="sottotitolo">Scegli le cartelle e premi «Conta e importa». Importare non sposta né modifica le foto.</p>
-    </div>
+    </div>{% endblock %}
 
     <div id="dove-va-il-guasto"></div>
 
     {% include "_ag_cartelle.html" %}
     {% include "_ag_importazione.html" %}
-    {% include "_ag_storico.html" %}
+{% block ag_storico %}    {% include "_ag_storico.html" %}
 
     <div class="ag-sotto">
         <button class="tasto-comando nudo piccolo" type="button" data-apri-finestra="raccolta">Metti tutto in una cartella sola…</button>
-    </div>
+    </div>{% endblock %}
 
     {% call finestra("raccolta", "Tutte in una cartella sola") %}
         {% if not comanda %}

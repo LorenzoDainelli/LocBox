@@ -59,7 +59,7 @@ def test_mentre_il_giro_va_si_vede_dove_si_e(cliente):
     pagina = cliente.get("/").text
     assert 'id="assistente"' in pagina, "la fotina del giro non c'è"
     assert 'data-bersaglio="#apri-lente"' in pagina
-    assert "archivio finto" in pagina, "non si vede in quale archivio si lavora"
+    assert "Archivio finto</span>" in pagina, "non si vede in quale archivio si lavora"
 
 
 def test_le_tappe_portano_alle_schermate_e_finiscono_coi_tasti(cliente):

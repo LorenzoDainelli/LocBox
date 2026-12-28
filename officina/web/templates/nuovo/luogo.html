@@ -1,0 +1,36 @@
+{% extends "vecchia/luogo.html" %}
+{% from "_icone.html" import icona %}
+{% block fogli %}{{ super() }}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/barra_animata.css') }}"><link rel="stylesheet" href="{{ statico('/statici/css/nuovo/luoghi.css') }}">{% endblock %}
+
+{% block posto %}
+<div class="lv-barra lg-barra-alta">
+    <a class="al-ic" id="lg-indietro" href="{% if luogo.catena %}/luoghi/{{ luogo.catena[-1].id }}{% else %}/luoghi{% endif %}" aria-label="Torna indietro">{{ icona('indietro', 18) }}</a>
+    <nav class="lg-strada" aria-label="Dentro quali luoghi sta"><a href="/luoghi">Tutti i luoghi</a>{% for antenato in luogo.catena %}<a href="/luoghi/{{ antenato.id }}">{{ antenato.nome }}</a>{% endfor %}</nav>
+    <button class="ba-t lg-cambia-tasto" type="button" popovertarget="lg-menu" aria-haspopup="menu">{{ icona('modifica', 16) }} Cambia</button>
+    <a class="ba-t" id="lg-galleria" href="{{ in_galleria }}"{% if not luogo.scatti %} hidden{% endif %}>{{ icona('foto', 16) }} Apri in Galleria</a>
+</div>
+{% endblock %}
+
+{% block catena_del_luogo %}{% endblock %}
+{% block testa_del_luogo %}
+<header class="lg-testa">
+    <h1 id="lg-nome">{{ luogo.nome }}</h1>
+    <p class="tenue numeri" id="lg-quante">{{ luogo.scatti|numero }} foto</p>
+</header>
+{% endblock %}
+{% block cambia_il_luogo %}{% endblock %}
+
+{% block accanto_al_luogo %}
+{% set dove = luogo.coordinate %}
+<aside class="lg-accanto" id="lg-accanto"{% if not dove %} hidden{% endif %} aria-label="{{ luogo.nome }} sulla mappa" data-operaio="{{ statico('/statici/js/mappa_operaio.js') }}" data-largo="{{ statico('/statici/mappa/mondo-largo.json') }}" data-vicino="{{ statico('/statici/mappa/mondo-vicino.json') }}"></aside>
+<div class="lv-menu" id="lg-menu" popover role="menu">
+    <button class="ga-voce" type="button" role="menuitem" data-azione="rinomina">{{ icona('modifica', 17) }} Cambia nome</button>
+    <button class="ga-voce" type="button" role="menuitem" data-azione="dentro">{{ icona('piu', 17) }} Nuovo luogo qui dentro</button>
+    <button class="ga-voce" type="button" role="menuitem" data-azione="sposta">{{ icona('albero', 17) }} Sposta</button>
+    <button class="ga-voce" type="button" role="menuitem" data-azione="coordinate">{{ icona('luoghi', 17) }} Coordinate</button>
+    <button class="ga-voce" type="button" role="menuitem" data-azione="unisci">{{ icona('copia', 17) }} Unisci con…</button>
+    <button class="ga-voce" type="button" role="menuitem" data-azione="togli">{{ icona('cestino', 17) }} Elimina il luogo</button>
+</div>
+{% endblock %}
+
+{% block coda %}{{ super() }}<script type="module" src="{{ statico('/statici/js/luogo_nuovo.js') }}"></script>{% endblock %}

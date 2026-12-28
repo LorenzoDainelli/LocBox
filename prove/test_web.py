@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -192,8 +193,8 @@ def test_il_primo_avvio_spiega_prima_di_chiedere(archivio):
     assert risposta.headers["location"] == "/benvenuto"
 
     pagina = cliente_nuovo.get("/benvenuto")
-    assert "non sposta" in pagina.text
-    assert "scheda di rete spenta" in pagina.text
+    assert "Le foto restano dove sono, e niente esce di qui" in pagina.text
+    assert "funziona anche senza rete" in pagina.text
 
 
 def test_una_copia_cancellata_non_fa_sparire_lo_scatto(cliente, archivio_pieno, tmp_path):
@@ -230,28 +231,32 @@ def test_ogni_voce_del_menu_porta_da_qualche_parte(cliente):
 
     indirizzi = re.findall(r'href="(/[^"]*)"', dentro_il_menu.group(1))
     assert len(indirizzi) >= 4, f"solo {len(indirizzi)} voci: qualcosa non torna"
+    alto = (Path(__file__).resolve().parent.parent
+            / "officina/web/statici/js/impostazioni_alto.js").read_text(encoding="utf-8")
     for indirizzo in indirizzi:
         percorso, _, punto = indirizzo.partition("#")
         risposta = cliente.get(percorso or "/")
         assert risposta.status_code == 200, indirizzo
         if punto:
-            assert f'id="{punto}"' in risposta.text, indirizzo
+            vecchie = dict(re.findall(r'\b(c\d): "([\w-]+)"', alto))
+            assert f'id="{vecchie.get(punto, punto)}"' in risposta.text, indirizzo
 
 
-def test_la_barra_ha_quattro_gruppi_e_niente_tendine(cliente, monkeypatch):
+def test_il_menu_ha_tre_gruppi_e_niente_tendine(cliente, monkeypatch):
     import re
 
     from officina.web.strade import base
 
     monkeypatch.setattr(base, "laboratorio_visibile", lambda: True)
     pagina = cliente.get("/").text
-    dentro = re.search(r'<nav class="nav-a-voci">(.*?)</nav>', pagina, re.S).group(1)
-    gruppi = re.findall(r'<p class="nav-gruppo"><a href="[^"]*">([^<]+)</a>', dentro)
-    assert gruppi == ["Lavoro", "Archivio", "Collegamenti"], gruppi
-    voci = re.findall(r'<span class="voce-nome">([^<]+)</span>', dentro)
+    dentro = re.search(r'<nav class="al-tutto"[^>]*>(.*?)</nav>', pagina, re.S).group(1)
+    gruppi = re.findall(r'<h2>([^<]+)</h2>', dentro)
+    assert gruppi == ["Scatti", "Lavoro", "Strumenti"], gruppi
+    voci = re.findall(r'<span class="al-n">([^<]+)</span>', dentro)
     assert voci == ["Galleria", "Persone", "Luoghi", "Tempo e mappa", "Aggiungi scatti",
                     "Intelligenza artificiale", "Da sistemare", "Etichetta",
-                    "Miglioramento", "Ritocco", "Albero dei nodi", "Banco prove", "Dispositivi"], voci
+                    "Miglioramento", "Modifica", "Albero dei nodi", "Banco prove"], voci
+    assert re.search(r'<a class="al-ic [^"]*" href="/fuori"', pagina)
     assert "<details" not in dentro
 
 
@@ -282,7 +287,7 @@ def test_gli_scatti_senza_data_accendono_il_segno(cliente_senza_data):
 
     pagina = cliente_senza_data.get("/").text
     dentro = re.search(r"<nav[^>]*>(.*?)</nav>", pagina, re.S).group(1)
-    assert re.search(r'href="/sistemare"(?:(?!</a>).)*class="conto numeri chiama"', dentro, re.S)
+    assert re.search(r'href="/sistemare"(?:(?!</a>).)*class="al-c chiama"', dentro, re.S)
 
 
 def test_i_tasti_stanno_nelle_impostazioni(cliente):
@@ -393,12 +398,14 @@ def test_un_nodo_si_puo_creare_anche_senza_il_mouse(cliente):
 
 def test_il_conto_degli_scatti_non_e_scritto_due_volte(cliente):
     galleria = cliente.get("/").text
-    assert galleria.count("scatti</span>") <= 1, \
+    import re
+
+    assert len(re.findall(r"\d scatti</span>", galleria)) == 1, \
         "il conto degli scatti compare più di una volta nella galleria"
 
-    altrove = cliente.get("/stato").text
-    assert "scatti</span>" in altrove, \
-        "fuori dalla galleria il conto dell'archivio deve restare nella barra"
+    altrove = cliente.get("/persone").text
+    assert re.search(r'<span class="al-n">Galleria</span>\s*<span class="al-c ">\d+</span>', altrove), \
+        "fuori dalla galleria il conto dell'archivio deve restare nel menu"
 
 
 def test_sopra_la_griglia_non_ci_sono_interruttori_travestiti(cliente):
@@ -411,12 +418,11 @@ def test_sopra_la_griglia_non_ci_sono_interruttori_travestiti(cliente):
         "tolto dalla galleria, il mosaico deve restare nelle impostazioni"
 
 
-def test_il_cursore_della_griglia_sta_sopra_le_foto(cliente):
+def test_il_cursore_della_griglia_c_e_e_sta_fuori_dalle_foto(cliente):
     testo = cliente.get("/").text
     assert 'id="misura-griglia"' in testo
     assert 'type="range"' in testo
-    assert testo.index("fascia-filtri") < testo.index('id="misura-griglia"')
-    assert testo.index('id="misura-griglia"') < testo.index('id="griglia"')
+    assert testo.index("fila-filtri") < testo.index('id="griglia"') < testo.index('id="misura-griglia"')
 
 
 def test_il_cursore_parte_dalla_dimensione_scelta(cliente, archivio_pieno):
@@ -570,7 +576,7 @@ def test_quello_che_si_accende_col_mouse_si_accende_anche_col_fuoco():
 
     regola = re.compile(r"([^{}]+)\{([^{}]*)\}")
     colpevoli = []
-    for foglio in sorted(statici.glob("css/*.css")):
+    for foglio in sorted([*statici.glob("css/*.css"), *statici.glob("css/nuovo/*.css")]):
         testo = foglio.read_text(encoding="utf-8")
         for scelta, corpo in regola.findall(testo):
             scelta = " ".join(scelta.split())
@@ -606,7 +612,7 @@ def test_nessuna_regola_spegne_l_anello_del_fuoco():
     spenti = re.compile(r"outline\s*:\s*(none|0)\b")
     commento = re.compile(r"/\*.*?\*/", re.DOTALL)
     fogli = {}
-    for foglio in sorted(statici.glob("css/*.css")):
+    for foglio in sorted([*statici.glob("css/*.css"), *statici.glob("css/nuovo/*.css")]):
         testo = commento.sub(" ", foglio.read_text(encoding="utf-8"))
         fogli[foglio.name] = [
             (" ".join(scelta.split()), corpo)
@@ -641,7 +647,7 @@ def test_nessuna_transizione_si_prende_anche_l_anello_del_fuoco():
     statici = Path(__file__).resolve().parent.parent / "officina" / "web" / "statici"
 
     colpevoli = []
-    for foglio in sorted(statici.glob("css/*.css")):
+    for foglio in sorted([*statici.glob("css/*.css"), *statici.glob("css/nuovo/*.css")]):
         for numero, riga in enumerate(
                 foglio.read_text(encoding="utf-8").split("\n"), start=1):
             senza = riga.split("/*")[0]
@@ -799,7 +805,7 @@ def test_nella_galleria_la_voce_galleria_e_accesa(cliente):
     import re
 
     pagina = cliente.get("/").text
-    accesa = re.search(r'<a class="voce qui" href="([^"]*)"', pagina)
+    accesa = re.search(r'<a class="al-v qui" href="([^"]*)"', pagina)
     assert accesa and accesa.group(1) == "/"
 
 

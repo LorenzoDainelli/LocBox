@@ -1,4 +1,5 @@
 import { movimentoAcceso, qualcosaSopraLaPagina, siStaScrivendo } from "./comune.js";
+import { INSIEME, MOLLA, muovi } from "./moti.js";
 
 const ENTRA = "cubic-bezier(.22, 1, .36, 1)";
 const lancia = document.getElementById("al-lancia");
@@ -105,15 +106,98 @@ document.addEventListener("keydown", (evento) => {
     apri();
 });
 
+const VISTO = "al.lavori";
+const FATTO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let numero = null;
+let primo = "";
+let orologio = 0;
+let giri = 0;
+
+function onda(dopo = 0) {
+    muovi(giro, [{ opacity: .8, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.75)" }], 720, dopo, undefined, "none", { pseudoElement: "::after" });
+}
+
+function ricorda(si) {
+    try { sessionStorage.setItem(VISTO, si ? "1" : ""); } catch (errore) { return; }
+}
+
+function conta(fino) {
+    cancelAnimationFrame(giri);
+    const scritta = giro.firstElementChild;
+    const da = numero;
+    numero = fino;
+    if (da === null || !movimentoAcceso() || Math.abs(fino - da) < 2) {
+        scritta.textContent = `${fino}%`;
+        return;
+    }
+    const inizio = performance.now();
+    const passo = (ora) => {
+        const quota = Math.min(1, Math.max(0, ora - inizio) / 600);
+        scritta.textContent = `${Math.round(da + (fino - da) * (1 - (1 - quota) ** 3))}%`;
+        if (quota < 1) giri = requestAnimationFrame(passo);
+    };
+    giri = requestAnimationFrame(passo);
+}
+
+function entraIlGiro(quanto) {
+    let gia = false;
+    try { gia = sessionStorage.getItem(VISTO) === "1"; } catch (errore) { gia = false; }
+    ricorda(true);
+    if (gia) return;
+    muovi(giro, [{ transform: "scale(0) rotate(-120deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 620, 100, MOLLA);
+    if (quanto !== null) muovi(giro, [{ "--al-q": "0%" }, { "--al-q": `${quanto}%` }], 900, 320, INSIEME);
+    onda(460);
+}
+
+function esceIlGiro() {
+    if (lavori.hidden || orologio) return;
+    ricorda(false);
+    mostraLavori(false);
+    cancelAnimationFrame(giri);
+    const bene = numero === null || numero >= 90;
+    const via = () => {
+        const moto = muovi(giro, [{}, { transform: "scale(0)", opacity: 0 }], 260, 0, INSIEME, "forwards");
+        const fine = () => { moto?.cancel(); lavori.hidden = true; numero = null; orologio = 0; giro.firstElementChild.textContent = ""; };
+        if (moto) moto.finished.then(fine, () => {});
+        else fine();
+    };
+    if (!bene || !movimentoAcceso()) {
+        via();
+        return;
+    }
+    giro.classList.remove("senza");
+    giro.style.setProperty("--al-q", "100%");
+    giro.firstElementChild.innerHTML = FATTO;
+    muovi(giro.firstElementChild, [{ transform: "scale(0)" }, { transform: "none" }], 420, 200, MOLLA);
+    onda(320);
+    orologio = setTimeout(via, 1300);
+}
+
 document.addEventListener("lavori-in-corso", ({ detail }) => {
-    lavori.hidden = !detail.length;
-    if (!detail.length) { mostraLavori(false); return; }
+    if (!detail.length) {
+        esceIlGiro();
+        return;
+    }
+    clearTimeout(orologio);
+    if (orologio) giro.getAnimations().forEach((moto) => moto instanceof CSSAnimation || moto.cancel());
+    orologio = 0;
+    const nasce = lavori.hidden;
+    lavori.hidden = false;
     const noti = detail.map((l) => l.percento).filter((p) => p != null);
     const quanto = noti.length ? Math.round(noti.reduce((a, b) => a + b, 0) / noti.length) : null;
     giro.classList.toggle("senza", quanto === null);
-    if (quanto === null) giro.style.removeProperty("--al-q");
-    else giro.style.setProperty("--al-q", `${quanto}%`);
-    giro.firstElementChild.textContent = quanto === null ? detail.length : `${quanto}%`;
+    if (quanto === null) {
+        cancelAnimationFrame(giri);
+        numero = null;
+        giro.style.removeProperty("--al-q");
+        giro.firstElementChild.textContent = detail.length;
+    } else {
+        giro.style.setProperty("--al-q", `${quanto}%`);
+        conta(quanto);
+    }
+    if (nasce) entraIlGiro(quanto);
+    else if (primo !== detail[0].nome) onda();
+    primo = detail[0].nome;
     giro.setAttribute("aria-label", detail.map((l) => (l.percento == null ? l.nome : `${l.nome}: ${l.percento}%`)).join(", "));
 });
 addEventListener("pagehide", () => { tutto.hidden = true; lancia.setAttribute("aria-expanded", "false"); });

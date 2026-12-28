@@ -86,7 +86,7 @@ def test_piu_nodi_si_disegnano_e_segui_segue_solo_quello_scelto(apri, pronto, sa
         pagina.wait_for_function("() => document.querySelector('#sg-vista').width > 0")
         quanti = pagina.locator(".sg-fg").count()
         pagina.locator(f'[data-sg="attiva-nodo"][data-sg-nodo="{primo}"]').click()
-        pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{primo}"]')
+        pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{primo}"]', state="attached")
         assert pagina.locator("#sg-piu").count() == 0
         assert pagina.locator(".sg-riga-nodo").count() == 2
         assert pagina.locator("#sg-segui").text_content() == "Segui"
@@ -102,7 +102,7 @@ def test_piu_nodi_si_disegnano_e_segui_segue_solo_quello_scelto(apri, pronto, sa
 
         assert not pagina.locator("#sg-segui").is_disabled()
         pagina.locator(f'[data-sg="attiva-nodo"][data-sg-nodo="{secondo}"]').click()
-        pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{secondo}"]')
+        pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{secondo}"]', state="attached")
         assert pagina.locator("#sg-nome").text_content() == "altra_finta"
         assert "Ora disegni la sagoma di altra_finta" in pagina.locator("#sg-stato").text_content()
         tinte = {_tinta(pagina, f'.sg-riga-nodo:has([data-sg-nodo="{n}"])') for n in (primo, secondo)}
@@ -135,7 +135,7 @@ def test_piu_nodi_si_disegnano_e_segui_segue_solo_quello_scelto(apri, pronto, sa
         assert len(_fotogrammi_di(pronto, secondo)) == quanti
 
         pagina.locator(f'[data-sg="attiva-nodo"][data-sg-nodo="{primo}"]').click()
-        pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{primo}"]')
+        pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{primo}"]', state="attached")
         pagina.wait_for_function("() => !document.querySelector('#sg-segui').disabled")
         pagina.locator("#sg-segui").click()
         pagina.wait_for_function(
@@ -143,7 +143,7 @@ def test_piu_nodi_si_disegnano_e_segui_segue_solo_quello_scelto(apri, pronto, sa
             ".every((v) => v.textContent === 'seguita')", timeout=60000)
 
         pagina.locator(f'[data-sg="attiva-nodo"][data-sg-nodo="{primo}"]').click()
-        pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{primo}"]')
+        pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{primo}"]', state="attached")
         assert pagina.locator("#sg-nome").text_content() == "cosa_finta"
         assert pagina.locator("#sg-qui").text_content().startswith("cosa_finta · ")
         pagina.wait_for_function(
@@ -191,7 +191,7 @@ def test_con_piu_nodi_il_blocco_da_solo_segue_solo_quello_scelto(apri, pronto, m
         assert pagina.locator(".sg-fg").count() >= 4
         for nodo, dove in ((primo, 0.2), (secondo, 0.75)):
             pagina.locator(f'[data-sg="attiva-nodo"][data-sg-nodo="{nodo}"]').click()
-            pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{nodo}"]')
+            pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{nodo}"]', state="attached")
             pagina.mouse.click(*_punto(pagina, dove, 0.45))
             pagina.wait_for_function(
                 "() => document.querySelector('#sg-stato').textContent.startsWith('Fatto')")
@@ -233,7 +233,7 @@ def test_con_piu_nodi_aggiungi_un_altro_uguale_tocca_solo_il_nodo_scelto(apri, p
         quanti = pagina.locator(".sg-fg").count()
         for nodo, dove in ((primo, 0.2), (secondo, 0.75)):
             pagina.locator(f'[data-sg="attiva-nodo"][data-sg-nodo="{nodo}"]').click()
-            pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{nodo}"]')
+            pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{nodo}"]', state="attached")
             pagina.mouse.click(*_punto(pagina, dove, 0.45))
             pagina.wait_for_function(
                 "() => document.querySelector('#sg-stato').textContent.startsWith('Fatto')")
@@ -275,7 +275,7 @@ def test_scorrendo_le_sagome_di_tutti_i_nodi_arrivano_col_fotogramma(apri, pront
         quanti = pagina.locator(".sg-fg").count()
         for nodo, dove in ((primo, 0.2), (secondo, 0.75)):
             pagina.locator(f'[data-sg="attiva-nodo"][data-sg-nodo="{nodo}"]').click()
-            pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{nodo}"]')
+            pagina.wait_for_selector(f'.sg-riga-nodo.attivo [data-sg-nodo="{nodo}"]', state="attached")
             pagina.mouse.click(*_punto(pagina, dove, 0.45))
             pagina.wait_for_function(
                 "() => document.querySelector('#sg-stato').textContent.startsWith('Fatto')")

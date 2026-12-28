@@ -23,10 +23,9 @@ def cliente(archivio):
 
 def test_le_impostazioni_hanno_l_indice_e_tutti_i_gruppi(cliente):
     pagina = cliente.get("/impostazioni").text
-    assert "imp-a" in pagina and 'id="indice"' in pagina and 'id="imp-cerca"' in pagina
-    assert "impostazioni_versioni.js" in pagina
-    for gruppo in ('id="aspetto"', 'id="c1"', 'id="c6"', 'id="tasti"', 'id="novita"', 'id="c7"'):
-        assert gruppo in pagina, gruppo
+    assert "impostazioni_alto.js" in pagina and 'class="cerca-frase' in pagina
+    for gruppo in ("aspetto", "tasti", "foto-e-video", "sicurezza", "copie-e-dati", "programma"):
+        assert f'id="{gruppo}"' in pagina and f'data-im-vai="{gruppo}"' in pagina, gruppo
     classi = set(" ".join(re.findall(r'class="([^"]*)"', pagina)).split())
     assert not classi & {"imp-sei", "imp-b", "imp-c"}
     assert "/prova/comincia" not in pagina

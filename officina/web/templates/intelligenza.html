@@ -27,13 +27,12 @@
 <div class="corpo">
 <main class="zona-principale">
 <div class="pagina ia" data-ia data-corre="{{ 1 if corre else 0 }}" data-adesso="{{ fila.adesso }}" data-da-sole="{{ 1 if fila.impronte_da_sole else 0 }}" data-aspetta="{{ fila.aspetta_la_scheda }}">
-    <header class="ia-testa">
+{% block ia_testa %}    <header class="ia-testa">
         <h1 class="titolo-pagina">Intelligenza artificiale</h1>
         <p class="sottotitolo">Qui il programma guarda le tue foto, tutto su questo computer. Accendi i lavori che vuoi: partono uno dopo l'altro.</p>
     </header>
 
-    {{ ambito('intelligenza', gruppi_ambito|default([]), gruppo_ambito|default(none), '/intelligenza') }}
-
+    {{ ambito('intelligenza', gruppi_ambito|default([]), gruppo_ambito|default(none), '/intelligenza') }}{% endblock %}
     <form method="post" action="/intelligenza/avvia" id="ia-modulo">
     <div class="ia-carte">
         {% for L in LAVORI %}
@@ -147,9 +146,10 @@
             <p class="piccolo tenue ia-con">{{ L.con }}</p>
         </section>
         {% endfor %}
+        {% block ia_centro %}{% endblock %}
     </div>
 
-    <div class="carta ia-fila">
+{% block ia_fila %}    <div class="carta ia-fila">
         <span class="etichetta">La fila</span>
         <div class="ia-passi">
             {% for L in LAVORI %}
@@ -173,14 +173,14 @@
         {% else %}
         <button class="tasto-comando accento" type="submit" data-avvia>Avvia</button>
         {% endif %}
-    </div>
+    </div>{% endblock %}
     </form>
 
-    <p class="piccolo ia-piede"><a class="tasto-comando piccolo" href="/intelligenza/parti">Oggetti e parti del corpo</a> Scrivi tu cosa cercare: telefono, bici, mani e quello che vuoi.</p>
+{% block ia_piede %}    <p class="piccolo ia-piede"><a class="tasto-comando piccolo" href="/intelligenza/parti">Oggetti e parti del corpo</a> Scrivi tu cosa cercare: telefono, bici, mani e quello che vuoi.</p>
 
     <p class="piccolo tenue ia-piede">
         Partono sempre in quest'ordine: impronte, volti, corpi, scritte.{% call spiega("Se chiudo il programma?") %}Puoi chiudere il programma quando vuoi: la volta dopo riprende da dove era. Mentre lavora, i lavori ancora in fila si possono spegnere.{% endcall %}
-    </p>
+    </p>{% endblock %}
 </div>
 </main>
 </div>

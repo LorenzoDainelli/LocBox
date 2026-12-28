@@ -1,0 +1,238 @@
+{% extends "vecchia/impostazioni.html" %}
+{% from "_icone.html" import icona %}
+{% from "_spiega.html" import spiega %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/impostazioni.css') }}">{% endblock %}
+
+{% set VOCI = [("aspetto", "Aspetto"), ("tasti", "Tasti"), ("foto-e-video", "Foto e video"), ("sicurezza", "Sicurezza"), ("copie-e-dati", "Copie"), ("programma", "Programma")] %}
+
+{% block posto %}
+<nav class="ba im-barra" data-barra-animata aria-label="Parti delle impostazioni">
+    {% for chiave, nome in VOCI %}<a class="ba-t" href="#{{ chiave }}" data-im-vai="{{ chiave }}"{% if loop.first %} aria-current="page"{% endif %}>{{ nome }}</a>{% endfor %}
+</nav>
+{% endblock %}
+
+{% macro dice(nome, nota="", chiave="") %}
+<div class="im-dice"><p>{{ nome }}{% if chiave %}<span class="im-salvato" data-salvato="{{ chiave }}">salvato</span>{% endif %}</p>{% if nota %}<small>{{ nota }}</small>{% endif %}</div>
+{% endmacro %}
+
+{% macro acceso(chiave, si, nome) %}
+<button class="commuta {{ 'acceso' if si }}" type="button" role="switch" aria-label="{{ nome }}" aria-checked="{{ 'true' if si else 'false' }}" data-chiave="{{ chiave }}"><i></i></button>
+{% endmacro %}
+
+{% macro fila(chiave, valore, voci, nome) %}
+<div class="scelte im-fila" role="group" aria-label="{{ nome }}" style="--n:{{ voci|length }}"><i aria-hidden="true"></i>
+    {% for quale, testo in voci %}<button class="{{ 'piena' if valore == quale }}" type="button" data-chiave="{{ chiave }}" data-valore="{{ quale }}">{{ testo }}</button>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro vista(chiave, nome, voci) %}
+<div class="im-r" data-im-r data-parole="versione pagina vista">{{ dice(nome) }}
+    <div class="im-fila" role="group" aria-label="{{ nome }}" data-im-vista="{{ chiave }}" style="--n:{{ voci|length }}"><i aria-hidden="true"></i>
+        {% for quale, testo in voci %}<button type="button" data-valore="{{ quale }}">{{ testo }}</button>{% endfor %}
+    </div>
+</div>
+{% endmacro %}
+
+{% macro gruppo(nome) %}
+<div class="im-g"><h2>{{ nome }}</h2><div class="im-ri">{{ caller() }}</div></div>
+{% endmacro %}
+
+{% macro cassetto(nome, quanti, chiave="") %}
+<details class="im-r im-cas" data-im-r{% if chiave %} id="{{ chiave }}"{% endif %}><summary><p>{{ nome }}</p><span class="numeri">{{ quanti }}</span>{{ icona('giu', 18) }}</summary><div class="im-dentro">{{ caller() }}</div></details>
+{% endmacro %}
+
+{% block corpo %}
+<div class="corpo">
+<main class="zona-principale">
+<div class="pagina im" id="pagina-impostazioni">
+    <h1 class="solo-lettori">Impostazioni</h1>
+    {% if request.query_params.get('azzerato') %}<p class="avviso forte">Addestramento azzerato. Le etichette e l'albero non sono stati toccati: il sistema li rilegge da capo.</p>{% endif %}
+    {% if request.query_params.get('rimesse') %}<p class="avviso forte">Impostazioni riportate ai valori di partenza. Dati, albero ed etichette non si sono mossi.</p>{% endif %}
+    {% if nodi_rimessi is not none %}<p class="avviso forte">Albero rimesso com'era: {{ nodi_rimessi }} nodi sono tornati al loro posto. Le foto non si sono mosse.</p>{% endif %}
+    <p class="im-niente" id="imp-niente" hidden>Niente per «<span></span>».</p>
+
+    <section class="im-s" id="aspetto" data-im-s>
+        {% call gruppo("Colore") %}
+        <div class="im-r im-colore" data-im-r data-im-colore data-tinta="{{ aspetto.get('tinta', '') }}" data-parole="colore dell'app tinta accento arancio pastello rosso verde blu codice">
+            <div class="im-tinte" role="group" aria-label="Colori pronti"></div>
+            <div class="im-scegli">
+                <div>
+                    <div class="im-quadro"><canvas width="150" height="55"></canvas><button class="im-punto" type="button" data-im-quadro role="slider" aria-label="Colore: frecce per tinta e intensità" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"></button></div>
+                    <div class="im-chiaro"><canvas width="300" height="1"></canvas><button class="im-punto" type="button" data-im-chiaro role="slider" aria-label="Chiarezza" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></button></div>
+                </div>
+                <div class="im-codici">
+                    <label><span>Codice</span><input class="campo" data-im-codice="hex" maxlength="7" spellcheck="false" autocomplete="off"></label>
+                    <label><span>Rosso</span><input class="campo" data-im-codice="0" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+                    <label><span>Verde</span><input class="campo" data-im-codice="1" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+                    <label><span>Blu</span><input class="campo" data-im-codice="2" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+                </div>
+            </div>
+            <p class="im-detto" data-im-detto role="status"></p>
+        </div>
+        {% endcall %}
+        {% call gruppo("Galleria") %}
+        <div class="im-r" data-im-r data-parole="griglia schede forma">{{ dice("Mosaico nella Galleria", "Ogni scatto tiene la sua forma.", "griglia_mosaico") }}{{ acceso("griglia_mosaico", impostazioni.griglia_mosaico, "Mosaico nella Galleria") }}</div>
+        {% endcall %}
+        {% call gruppo("Pagine") %}
+        {{ vista("etichetta.scrivi", "Etichetta", [("true", "Scrivi"), ("false", "Albero")]) }}
+        {{ vista("sagome.vista", "Sagome", [("foto", "Sulla foto"), ("originale", "Originale")]) }}
+        {{ vista("albero.vista", "Albero dei nodi", [("satelliti", "Satelliti"), ("rami", "Rami"), ("originale", "Originale")]) }}
+        {% endcall %}
+    </section>
+
+    <section class="im-s" id="tasti" data-im-s hidden>
+        <div data-im-r data-parole="tasti tastiera scorciatoie mouse combinazione">
+            <div class="im-sopra-tasti">
+                <select class="campo" data-tasti-zona aria-label="Pagina">
+                    {% for zona in tasti_pagina.zone %}<option value="{{ zona.zona }}">{{ zona.nome }}</option>{% endfor %}
+                </select>
+                <span class="piccolo" data-tasti-detto role="status"></span>
+                <button class="im-nudo" type="button" data-tasti-mostra-tutti hidden>Mostra tutti</button>
+                <button class="im-nudo" type="button" data-tasti-tutti-da-capo>Rimetti tutti di partenza</button>
+            </div>
+            <div class="im-tastiera" role="group" aria-label="Tastiera" data-tasti-tastiera></div>
+            <div data-tasti-elenco></div>
+        </div>
+        <script type="application/json" id="dati-tasti-pagina">{{ tasti_pagina|tojson }}</script>
+    </section>
+
+    <section class="im-s" id="foto-e-video" data-im-s hidden>
+        {% call gruppo("Miglioramento") %}
+        {% set MISURE = [("4k", "4K"), ("2k", "2K"), ("fhd", "FHD")] %}
+        {% set PIXEL = {"4k": "3840 × 2160", "2k": "2560 × 1440", "fhd": "1920 × 1080"} %}
+        <div class="im-r" data-im-r data-parole="miglioramento misura risoluzione" data-im-note='{{ PIXEL|tojson }}'>{{ dice("Migliora le foto fino a", PIXEL[impostazioni.miglioria_misura], "miglioria_misura") }}{{ fila("miglioria_misura", impostazioni.miglioria_misura, MISURE, "Migliora le foto fino a") }}</div>
+        <div class="im-r" data-im-r data-parole="miglioramento misura risoluzione" data-im-note='{{ PIXEL|tojson }}'>{{ dice("Migliora i video fino a", PIXEL[impostazioni.miglioria_misura_video], "miglioria_misura_video") }}{{ fila("miglioria_misura_video", impostazioni.miglioria_misura_video, MISURE, "Migliora i video fino a") }}</div>
+        <div class="im-r" data-im-r data-parole="fluido fotogrammi">{{ dice("Porta i video a 120 FPS", "", "miglioria_120") }}{{ acceso("miglioria_120", impostazioni.miglioria_120, "Porta i video a 120 FPS") }}</div>
+        <div class="im-r" data-im-r data-im-serve="miglioria_120" data-parole="modello gimm ldf fusione fotogrammi">{{ dice("Chi fa i 120 FPS", "" if fps120_scaricati else "I modelli dei 120 FPS non sono ancora scaricati.", "miglioria_120_motore") }}{{ fila("miglioria_120_motore", impostazioni.miglioria_120_motore, [("gimm", "GIMM-VFI"), ("ldf", "LDF-VFI"), ("fusione", "Fusione"), ("", "Nessuno")], "Chi fa i 120 FPS") }}</div>
+        {% endcall %}
+        {% call gruppo("Volti") %}
+        {% set PRUDENZA = {"prudente": "Meno errori, più volti senza nome.", "equilibrato": "Una via di mezzo.", "generoso": "Più nomi, qualche errore in più."} %}
+        <div class="im-r" data-im-r data-parole="persone sicuro nomi" data-im-note='{{ PRUDENZA|tojson }}'>{{ dice("Prudenza sui volti", PRUDENZA[impostazioni.volti_prudenza], "volti_prudenza") }}{{ fila("volti_prudenza", impostazioni.volti_prudenza, [("prudente", "Prudente"), ("equilibrato", "Equilibrato"), ("generoso", "Generoso")], "Prudenza sui volti") }}</div>
+        {% endcall %}
+        {% call gruppo("Da scaricare") %}
+        <div class="im-r im-larga" id="da-scaricare" data-im-r data-parole="modelli scarica dinov3 sam seedvr2 intelligenza" data-im-modelli aria-live="polite">{{ dice("Modelli", "Un momento…") }}</div>
+        <div class="im-r" data-im-r data-parole="token hf dinov3" data-solo-nel-programma hidden>
+            <div class="im-dice"><p>Chiave di Hugging Face</p><small data-programma="chiave">Chiedo al programma…</small></div>
+            <div class="in-fila">
+                <span class="in-fila" data-programma="campo-chiave" hidden>
+                    <input class="campo" type="password" autocomplete="off" spellcheck="false" placeholder="hf_…" aria-label="Chiave di Hugging Face" data-programma="nuova-chiave">
+                    <button class="tasto-comando" type="button" data-programma-fai="salva-chiave">Salva</button>
+                </span>
+                <button class="im-nudo" type="button" data-programma-fai="togli-chiave" hidden>Togli la chiave</button>
+            </div>
+        </div>
+        {% endcall %}
+    </section>
+
+    <section class="im-s" id="sicurezza" data-im-s hidden>
+        {% call gruppo("Password") %}
+        {% if da_questo_computer %}
+        <details class="im-r im-cas im-password" data-im-r data-parole="forziere cifrato bitlocker protezione"{% if bitlocker_spento and forziere_acceso %} open{% endif %}>
+            <summary><div class="im-dice"><p>Password dell'archivio</p><small>{{ 'Accesa.' if forziere_acceso else 'Chi apre il disco può vedere tutto.' }}</small></div><span class="tasto-comando">{{ 'Gestisci' if forziere_acceso else 'Metti una password' }}</span></summary>
+            <div class="im-dentro">{% with dove_torno = "/impostazioni#c6", nella_guida = False %}{% include "_forziere.html" %}{% endwith %}</div>
+        </details>
+        {% else %}
+        <div class="im-r" data-im-r>{{ dice("Password dell'archivio", "Si cambia dal computer dove gira il programma.") }}</div>
+        {% endif %}
+        <div class="im-r" data-im-r data-parole="codici segreti">{{ dice("Chiavi nel forziere", "" if forziere_acceso else "Si tengono solo con la password accesa.") }}{% if forziere_acceso %}<a class="tasto-comando" href="/chiavi">Mostra</a>{% endif %}</div>
+        {% endcall %}
+        {% call gruppo("Quando non ci sei") %}
+        {% if da_questo_computer %}
+        {% set senza = "" if forziere_acceso else "Serve la password dell'archivio." %}
+        <div class="im-r" data-im-r data-parole="blocco automatico minuti"{% if not forziere_acceso %} data-im-spenta{% endif %}>{{ dice("Chiudi lo schermo dopo", senza or "I lavori sotto continuano.", "blocco_dopo_minuti") }}{{ fila("blocco_dopo_minuti", impostazioni.blocco_dopo_minuti, [(0, "Mai"), (5, "5 min"), (10, "10 min"), (15, "15 min"), (30, "30 min"), (60, "1 ora")], "Chiudi lo schermo dopo") }}</div>
+        <div class="im-r" data-im-r data-parole="cifra blocco windows hello minuti"{% if not forziere_acceso %} data-im-spenta{% endif %}>{{ dice("Chiudi del tutto il forziere dopo", senza or "Riaprire richiede circa un minuto ogni 5-10 GB.", "chiusura_dopo_minuti") }}{{ fila("chiusura_dopo_minuti", impostazioni.chiusura_dopo_minuti, [(0, "Mai"), (15, "15 min"), (30, "30 min"), (60, "1 ora"), (120, "2 ore"), (240, "4 ore")], "Chiudi del tutto il forziere dopo") }}</div>
+        {% else %}
+        <div class="im-r" data-im-r>{{ dice("Blocco automatico", "Si cambia dal computer dove gira il programma.") }}</div>
+        {% endif %}
+        {% endcall %}
+    </section>
+
+    <section class="im-s" id="copie-e-dati" data-im-s hidden>
+        {% call gruppo("Copie") %}
+        <div class="im-r im-larga" data-im-r data-copia-esterna data-parole="sicurezza backup disco esterno ricontrolla">
+            <div class="im-dice"><p>Copia su un altro disco</p><small class="numeri" data-ce-cartella>{{ copia_esterna.cartella or "Nessuna cartella scelta." }}</small></div>
+            <p class="tenue numeri" data-ce-esito></p>
+            <progress data-ce-barra max="1" value="0" hidden></progress>
+            <p class="im-male" data-ce-errore hidden></p>
+            <div class="in-fila">
+                <button class="tasto-comando" type="button" data-ce-parti>Fai la copia</button>
+                <button class="tasto-comando" type="button" data-ce-ricontrolla>Ricontrolla tutta</button>
+                <button class="tasto-comando" type="button" data-ce-ferma hidden>Ferma</button>
+                <button class="im-nudo" type="button" data-ce-scegli>{{ "Cambia disco" if copia_esterna.cartella else "Scegli il disco" }}</button>
+            </div>
+        </div>
+        {% call cassetto("Ultime copie dell'archivio", copie[0].quando if copie else "nessuna", "archivio-copie") %}
+        {% for copia in copie %}<div class="im-l"><p>{{ copia.quando }}<small>{{ copia.nome }}</small></p><span class="numeri">{{ copia.peso }}</span></div>{% else %}<p class="tenue">Nessuna copia, ancora.</p>{% endfor %}
+        {% endcall %}
+        <div class="im-r" data-im-r data-parole="database backup">{{ dice("Copia dell'archivio adesso", "Il database con nodi ed etichette, senza le foto.") }}<form method="post" action="/impostazioni/copia"><button class="tasto-comando" type="submit">Falla adesso</button></form></div>
+        {% endcall %}
+        {% call gruppo("Da rimettere a posto") %}
+        {% call cassetto("Cestino", (nodi_nel_cestino|length ~ (" nodo" if nodi_nel_cestino|length == 1 else " nodi")) if nodi_nel_cestino else "vuoto", "nel-cestino") %}
+        {% for nodo in nodi_nel_cestino %}<div class="im-l"><p>{{ nodo.nome }}<small>{{ nodo.percorso }} · {{ nodo.scatti }} foto{% if nodo.sotto %} · {{ nodo.sotto }} {{ 'nodo' if nodo.sotto == 1 else 'nodi' }} sotto{% endif %}</small></p><button class="im-nudo" type="button" data-dal-cestino="{{ nodo.nodo_id }}">Rimetti a posto</button></div>{% else %}<p class="tenue">Il cestino è vuoto.</p>{% endfor %}
+        {% endcall %}
+        {% call cassetto("Nodi archiviati", (nodi_archiviati|length ~ (" nodo" if nodi_archiviati|length == 1 else " nodi")) if nodi_archiviati else "nessuno") %}
+        {% for nodo in nodi_archiviati %}<div class="im-l"><p>{{ nodo.nome }}<small>{{ nodo.percorso }} · {{ nodo.scatti }} foto conservate</small></p><button class="im-nudo" type="button" data-ripesca="{{ nodo.nodo_id }}">Ripristina</button></div>{% else %}<p class="tenue">Nessuno archiviato.</p>{% endfor %}
+        {% endcall %}
+        {% call cassetto("Fotografie dell'albero", (fotografie_albero|length ~ " salvate") if fotografie_albero else "nessuna") %}
+        {% for scatto in fotografie_albero %}<div class="im-l"><p>{{ scatto.quando[:16]|replace('T', ' ') }}<small>{{ scatto.nodi|numero }} nodi{% if scatto.motivo %} · {{ scatto.motivo }}{% endif %}</small></p>
+            <form method="post" action="/impostazioni/albero/ripristina" data-danno="Rimetto l'albero com'era?" data-danno-sotto="Nodi e rami tornano come in questa fotografia. Le etichette sulle foto non si toccano." data-danno-tasto="Tieni premuto per rimetterlo">
+                <input type="hidden" name="numero" value="{{ scatto.id }}"><button class="im-nudo" type="submit">Ripristina</button></form></div>{% else %}<p class="tenue">Nascono da sole a ogni riorganizzazione dell'albero.</p>{% endfor %}
+        {% endcall %}
+        {% endcall %}
+        {% call gruppo("Originali") %}
+        <div class="im-r" data-im-r data-parole="foto importazione sola lettura">{{ dice("Cartelle degli originali", quante_cartelle ~ (" cartella" if quante_cartelle == 1 else " cartelle") ~ ". Il programma le legge e basta.") }}<a class="tasto-comando" href="/importazione">Gestiscile</a></div>
+        {% endcall %}
+    </section>
+
+    <section class="im-s" id="programma" data-im-s hidden>
+        {% call gruppo("Versione") %}
+        <div class="im-r im-larga im-motori" data-im-r data-solo-nel-programma hidden>
+            <div class="im-testa"><div class="im-dice"><p>I motori dei modelli</p><small data-programma="motori">Chiedo al programma…</small></div>
+                <button class="tasto-comando principale" type="button" data-programma-fai="motori" hidden>Prepara i motori</button></div>
+            <div class="avanzamento" data-programma="barra-motori" hidden><div class="fatto" style="width:0%"></div></div>
+        </div>
+        <div class="im-r im-larga im-versione" data-im-r data-parole="versione aggiornamenti beta cerca aggiorna">
+            <b>{% if '-beta.' in versione_programma %}Beta {{ versione_programma.split('-beta.')[1].split(' ')[0] }}{% else %}{{ versione_programma }}{% endif %}</b>
+            <span class="solo-lettori" data-programma="versione"></span>
+            <div data-solo-nel-programma hidden>
+                <p data-programma="aggiornamento" role="status">Chiedo al programma…</p>
+                <p class="im-male" data-programma="non-risponde" role="status" hidden>Il programma non risponde adesso: forse sta finendo un altro lavoro.</p>
+                <div class="in-fila">
+                    <button class="tasto-comando" type="button" data-programma-fai="cerca">Cerca adesso</button>
+                    <button class="tasto-comando principale" type="button" data-programma-fai="aggiorna" hidden>Aggiorna adesso</button>
+                    <button class="tasto-comando" type="button" data-programma-fai="riprova" hidden>Riprova</button>
+                </div>
+            </div>
+        </div>
+        <div class="im-r" data-im-r data-parole="cosa e cambiato versione">{{ dice("Novità") }}<a class="tasto-comando" href="/novita" data-apri-novita>Apri</a></div>
+        <div class="im-r" data-im-r data-parole="benvenuto inizio">{{ dice("Guida del primo avvio") }}<a class="tasto-comando" href="/benvenuto">Apri</a></div>
+        {% endcall %}
+        {% call gruppo("Manutenzione") %}
+        <div class="im-r" data-im-r data-parole="svuota cache spazio">{{ dice("Miniature", (quante_miniature|numero) ~ " · " ~ peso_miniature ~ ". Si rifanno da sole.") }}<form method="post" action="/impostazioni/svuota-miniature"><button class="tasto-comando" type="submit">Svuota</button></form></div>
+        <details class="im-r im-cas" id="dettagli-tecnici" data-im-r data-parole="dettagli tecnici stato pagella voti nodi salute modelli scheda video macchina memoria spazio disco archivio copie database impronte formato heic avif">
+            <summary id="dettagli"><p>Dettagli tecnici</p><span>Nodi, modelli, scheda video, archivio</span>{{ icona('giu', 18) }}</summary>
+            <div class="im-dentro" data-dentro aria-live="polite"><p class="tenue">Un momento…</p></div>
+        </details>
+        {% endcall %}
+        {% call gruppo("Con attenzione") %}
+        {% if persone_vive %}
+        <div class="im-r" data-im-r data-parole="volto cancella privacy">{{ dice("Dimentica una persona", "Cancella il volto e i collegamenti. Le foto restano.") }}
+            <div class="in-fila"><select class="campo" id="chi-dimenticare" aria-label="Persona">{% for voce in persone_vive %}<option value="{{ voce.id }}">{{ voce.nome or 'senza nome' }} — {{ voce.scatti }} scatti</option>{% endfor %}</select>
+            <button class="tasto-comando im-male" type="button" id="dimentica-persona">Dimentica</button></div></div>
+        {% endif %}
+        <div class="im-r" data-im-r data-parole="impara riparte">{{ dice("Azzera l'addestramento", "Si rifà in qualche minuto. Etichette e albero restano.") }}{% if comanda %}<button class="tasto-comando im-male" type="button" data-pericolo="Azzera l'addestramento|azzera|Le tue etichette e l'albero non si toccano: il sistema le rilegge da capo.|/impostazioni/azzera-addestramento">Azzera</button>{% else %}<span class="tenue">dal computer</span>{% endif %}</div>
+        <div class="im-r" data-im-r data-parole="valori di partenza reimposta">{{ dice("Riporta le impostazioni come erano", "Foto, albero ed etichette restano.") }}{% if comanda %}<button class="tasto-comando im-male" type="button" data-pericolo="Riporta le impostazioni come erano|reimposta|Torna tutto ai valori di partenza. Dati, albero ed etichette non si toccano.|/impostazioni/riporta-i-valori">Riporta</button>{% else %}<span class="tenue">dal computer</span>{% endif %}</div>
+        {% endcall %}
+    </section>
+</div>
+</main>
+</div>
+{% endblock %}
+
+{% block coda %}
+<script type="module" src="{{ statico('/statici/js/impostazioni.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/impostazioni_tasti.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/copia_esterna.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/impostazioni_colore.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/impostazioni_alto.js') }}"></script>
+{% endblock %}

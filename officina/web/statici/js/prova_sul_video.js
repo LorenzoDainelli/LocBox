@@ -6,8 +6,8 @@ const BASE = "/api/prova-sul-video";
 const OGNI_LAVORANDO = 3000;
 const OGNI_FERMA = 20000;
 const $ = (id) => document.getElementById(id);
-const NOMI = { lontane: "Memoria lunga", impara: "Impara mentre lavori", insieme: "Tutti e due" };
-const NOMI_MISURE = { due_lati: "Dai due lati", futuro: "Guida dal futuro", lontane_futuro: "Memoria lunga e guida dal futuro insieme", insieme_e_lontane: "Insieme, contro la sola memoria lunga", insieme_e_futuro: "Insieme, contro la sola guida dal futuro", corretto: "Correttore dei bordi", tre: "Memoria lunga, guida dal futuro e correttore", tre_e_due: "Tutti e tre, contro i due senza correttore", prudente: "Correttore prudente, con memoria lunga e guida dal futuro", prudente_e_due: "Correttore prudente, contro i due aiuti senza", prudente_dentro: "Correttore prudente che avvisa SAM", dentro_e_due: "Correttore che avvisa SAM, contro i due aiuti senza", dentro_e_fuori: "Correttore che avvisa SAM, contro quello che non avvisa", pulita: "Memoria pulita (tolta)", tutte: "Tutte e tre (tolta)" };
+export const NOMI = { lontane: "Memoria lunga", impara: "Impara mentre lavori", insieme: "Tutti e due" };
+export const NOMI_MISURE = { due_lati: "Dai due lati", futuro: "Guida dal futuro", lontane_futuro: "Memoria lunga e guida dal futuro insieme", insieme_e_lontane: "Insieme, contro la sola memoria lunga", insieme_e_futuro: "Insieme, contro la sola guida dal futuro", corretto: "Correttore dei bordi", tre: "Memoria lunga, guida dal futuro e correttore", tre_e_due: "Tutti e tre, contro i due senza correttore", prudente: "Correttore prudente, con memoria lunga e guida dal futuro", prudente_e_due: "Correttore prudente, contro i due aiuti senza", prudente_dentro: "Correttore prudente che avvisa SAM", dentro_e_due: "Correttore che avvisa SAM, contro i due aiuti senza", dentro_e_fuori: "Correttore che avvisa SAM, contro quello che non avvisa", pulita: "Memoria pulita (tolta)", tutte: "Tutte e tre (tolta)" };
 const MOTIVI = {
     batte: "fa meglio di oggi",
     non_batte_sul_totale: "in tutto non fa meglio di oggi",
@@ -33,14 +33,14 @@ let firmaRighe = "";
 let firmaRisultati = "";
 const scelti = new Set();
 
-function elemento(nome, testo, classe) {
+export function elemento(nome, testo, classe) {
     const fatto = document.createElement(nome);
     if (testo != null) fatto.textContent = testo;
     if (classe) fatto.className = classe;
     return fatto;
 }
 
-function percento(valore) {
+export function percento(valore) {
     return valore == null ? "—" : `${Math.round(valore * 100)}%`;
 }
 
@@ -56,18 +56,18 @@ function scriviGenerale() {
     $("pv-generale").textContent = `Memoria lunga: ${acceso(stato.lontane)}. Impara mentre lavori: ${acceso(stato.impara)}.`;
 }
 
-const chiaveDi = (voce) => `${voce.file_id}:${voce.chiave}`;
+export const chiaveDi = (voce) => `${voce.file_id}:${voce.chiave}`;
 
 function fermeAdesso() {
     return stato.coda.ferme || [];
 }
 
-function siPuoScegliere(voce) {
+export function siPuoScegliere(voce) {
     const chiave = chiaveDi(voce);
     return stato.coda.adesso !== chiave && !stato.coda.attesa.includes(chiave);
 }
 
-function comeVa(voce) {
+export function comeVa(voce) {
     const chiave = chiaveDi(voce);
     if (stato.coda.adesso === chiave) return "In prova adesso.";
     const posto = stato.coda.attesa.indexOf(chiave);
@@ -298,6 +298,7 @@ function disegna(nuovo) {
     scriviScelti();
     scriviLavoro();
     scriviRisultati();
+    document.dispatchEvent(new CustomEvent("prova-sul-video", { detail: stato }));
     clearTimeout(prossimo);
     prossimo = setTimeout(guarda, stato.sta_lavorando ? OGNI_LAVORANDO : OGNI_FERMA);
 }
@@ -357,6 +358,7 @@ function scegliTutti() {
     scriviScelti();
 }
 
+document.addEventListener("prova-in-coda", (evento) => premi("avvia", { voci: evento.detail }));
 $("pv-ferma").addEventListener("click", () => premi("ferma", {}));
 $("pv-riprendi").addEventListener("click", riprendi);
 $("pv-svuota").addEventListener("click", () => premi("svuota", {}));

@@ -4,9 +4,10 @@ from collections import defaultdict
 
 import pytest
 
-from officina.web import aspetto_nuovo
 from officina.web.strade import base
 from prove.test_luoghi_nel_browser import apri, prepara
+
+from .test_web import cliente as cliente_web  # noqa: F401
 
 PAGINE = ("/", "/persone", "/luoghi", "/tempo", "/sistemare", "/importazione",
           "/miglioramento", "/fuori", "/impostazioni", "/banco-prove", "/lavoro")
@@ -96,5 +97,8 @@ def test_ogni_stanza_del_programma_si_raggiunge_dalla_barra(aperta):
     assert stanze <= dalla_barra
 
 
-def test_spenta_non_lascia_niente():
-    assert "_navigazione.html" not in aspetto_nuovo.PRONTE
+def test_ogni_pagina_ha_una_barra_sola(cliente_web):  # noqa: F811
+    for dove in ("/", "/persone", "/luoghi", "/stato", "/impostazioni", "/sistemare"):
+        testo = cliente_web.get(dove).text
+        assert testo.count('class="alta"') == 1, dove
+        assert 'class="nav-a"' not in testo, dove

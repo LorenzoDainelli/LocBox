@@ -1,0 +1,7 @@
+{% extends "vecchia/_ag_importazione.html" %}
+{% block ag_quanto %}
+        <div class="ag-trovato">
+            <span class="ag-grosso numeri" id="percento-importazione">{{ (stato.percentuale + 0.5)|int }}%</span>
+            <span class="attenuato"><span class="numeri" id="numero-fatti">{{ stato.fatti|numero }}</span> <span id="riga-stato">di {{ stato.totale|numero }} file · {{ stato.quanto_manca() }}</span></span>
+        </div>
+{% endblock %}

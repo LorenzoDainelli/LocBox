@@ -1,0 +1,80 @@
+.corpo.tg-pagina { position: fixed; inset: 0; z-index: 15; height: auto; background: var(--fondo); }
+.tg-pagina .tg-barra { height: 52px; padding: 0 14px; flex-wrap: nowrap; }
+.tg-pagina .tg-barra .torna-tondo { display: grid; place-items: center; width: 40px; height: 40px; margin: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--ink); }
+.tg-pagina .tg-barra .torna-tondo:hover { background: var(--carta-sopra); }
+.tg-barra .torna-titolo > .tenue { display: none; }
+.tg-barra .torna-titolo b { font-size: 17px; font-weight: 600; }
+.tg-pagina .tg-chi { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.tg-pagina .tg-b { height: 36px; padding: 0 11px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+.tg-pagina .tg-b[aria-pressed="true"] { box-shadow: none; }
+.tg-barra .tg-div { display: none; }
+.tg-pagina .tg-cartello span { padding: 5px 10px; border-radius: 8px; background: color-mix(in srgb, var(--palco) 74%, transparent); color: var(--su-palco); font-size: 13px; font-weight: 600; backdrop-filter: none; }
+.tg-pagina .tg-cartello .tg-pezzo-qui { background: var(--accento); color: var(--su-accento); }
+.tg-pagina .tg-stato { inset: auto 12px 24px; }
+.tg-copre .rt-stato { background: color-mix(in srgb, var(--palco) 74%, transparent); backdrop-filter: none; }
+
+.tg-pagina .tg-pezzi { background: var(--fondo); }
+.tg-pagina .tg-pezzi-testa { padding: 18px 16px 6px; border: 0; }
+.tg-pagina .tg-pezzi-testa b { font-family: inherit; font-size: 16px; font-weight: 600; }
+.tg-pagina .tg-pezzi-testa span { font-size: 13px; line-height: 1.45; }
+.tg-pagina .tg-elenco { padding: 0 12px; gap: 2px; font-size: 13px; }
+.tg-pagina .tg-coperte-lato { border: 0; }
+.tg-pagina .tg-pz { padding: 8px; border: 0; border-radius: 8px; background: none; }
+.tg-pagina .tg-pz:hover, .tg-pagina .tg-pz.scelto { background: var(--carta-sopra); }
+.tg-pagina .tg-pz .tg-n { background: none; color: var(--tenue); font: 600 14px var(--sans); }
+.tg-pagina .tg-pz.scelto .tg-n { color: var(--accento-scritto); }
+.tg-pagina .tg-pz .tg-q { font: 600 14px var(--sans); }
+.tg-pagina .tg-pz small { font-size: 13px; }
+.tg-pagina .tg-giunta { justify-items: start; padding: 4px 0 6px 44px; }
+.tg-pagina .tg-giunta::before { display: none; }
+.tg-pagina :is(.tg-mini, .rtv-genere) { padding: 2px; border-radius: 8px; background: var(--carta-sopra); }
+.tg-pagina :is(.tg-mini button, .rtv-genere .rt-tasto) { height: 28px; padding: 0 10px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+.tg-pagina :is(.tg-mini button, .rtv-genere .rt-tasto)[aria-pressed="true"] { background: var(--fondo); box-shadow: none; }
+.tg-pagina .tg-costo { font-size: 13px; text-align: left; }
+.tg-coperte-corpo .rtv-parte { border: 0; border-radius: 8px; background: none; }
+.tg-coperte-corpo .rtv-parte.qui { background: var(--carta-sopra); }
+.tg-pagina .tg-pezzi-piede { padding: 12px 14px 16px; font-size: 14px; }
+.tg-pagina .tg-riga b { font: 600 14px var(--sans); }
+.tg-pagina .tg-sicuro { color: var(--tenue); font-size: 13px; line-height: 1.4; }
+.tg-pagina .tg-salva { height: 42px; margin-right: 64px; border-radius: 10px; font-size: 15px; }
+
+.tg-pagina .tg-linea { gap: 5px; padding: 8px 14px 12px; border-top: 1px solid var(--linea); background: var(--carta-sotto, var(--laterale)); }
+.tg-pagina .tg-linea-testa { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; min-height: 40px; padding: 0; color: var(--attenuato); font-size: 14px; }
+.tg-dove { display: flex; align-items: baseline; gap: 18px; min-width: 0; white-space: nowrap; }
+.tg-pagina .tg-tempo { position: static; padding: 0; background: none; color: var(--ink); font: 600 17px var(--sans); font-variant-numeric: tabular-nums; }
+.tg-destra { display: flex; align-items: center; justify-content: flex-end; gap: 16px; white-space: nowrap; }
+.tg-pagina .tg-trasporto { position: relative; inset: auto; padding: 0; background: none; color: var(--ink); translate: none; backdrop-filter: none; }
+.tg-pagina .tg-trasporto button { height: 40px; padding: 0 11px; font-size: 14px; }
+.tg-pagina .tg-trasporto button:hover:not(:disabled) { background: var(--carta-sopra); }
+.tg-pagina .tg-trasporto kbd { padding: 0; border: 0; color: var(--tenue); font: 400 13px var(--sans); }
+.tg-pagina .tg-sep { background: var(--linea); }
+.tg-pagina .tg-vel { font: 600 14px var(--sans); }
+.tg-pagina :is(.tg-panoramica, .tg-piste) { margin-inline: 0; }
+.tg-pagina .tg-panoramica { height: 8px; margin-left: var(--tg-pista); }
+.tg-pagina .tg-etic { font: 400 13px var(--sans); letter-spacing: 0; text-transform: none; }
+.tg-pagina .tg-righello span { font: 400 12px var(--sans); font-variant-numeric: tabular-nums; }
+.tg-pagina .tg-suono path { fill: var(--attenuato); opacity: 1; }
+.tg-pagina .tg-suono { height: 30px; background: none; }
+.tg-pagina .tg-segni { background: none; }
+.tg-pagina .tg-segni b { background: var(--ink); border-color: transparent; }
+.tg-pagina .tg-velo { background: var(--velo); }
+.tg-pagina .tg-dialogo h3 { font: 600 20px var(--sans); }
+.tg-pagina .tg-scelta { border-radius: 10px; }
+.tg-pagina .tg-attento b { color: var(--male); }
+@media (max-width: 1180px) { .tg-pagina .tg-linea-testa { grid-template-columns: auto auto; } .tg-destra { display: none; } }
+.tg-pagina .tg-palco :is(#tg-video, .tg-copre, .tg-ombra) { inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
+.st-riga { position: relative; }
+.st-riga > button { position: relative; }
+.st-pillola { position: absolute; top: 0; left: 0; margin: 0; border-radius: 8px; background: var(--carta-sopra); box-shadow: inset 0 0 0 1px var(--altre); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.st-pillola.c { opacity: 1; }
+:is(.tg-mini, .rtv-genere) > .st-pillola { border-radius: 6px; background: var(--fondo); box-shadow: none; }
+.st-riga > button:not(.principale) { transition: color .18s; }
+.st-riga > button:not(.principale, [aria-pressed="true"]):hover { background: none !important; }
+:is(.tg-mini, .rtv-genere, .bn-seg).st-riga > button[aria-pressed="true"] { background: none !important; box-shadow: none !important; }
+
+.tg-pagina .tg-pz { transition: background .18s; }
+.tg-pagina .tg-editor { animation: tg-entra .2s; }
+@keyframes tg-entra { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .st-pillola, .tg-pagina .tg-pz { transition-duration: 0s; } .tg-pagina .tg-editor { animation: none; } }
+.senza-movimento :is(.st-pillola, .tg-pz) { transition-duration: 0s; }
+.senza-movimento .tg-editor { animation: none; }

@@ -445,7 +445,7 @@ def test_nel_browser_stato_porta_ai_dettagli_aperti(archivio, pagina, ancora, pa
     pagina.goto(f"http://prova/impostazioni?dettagli=1{ancora}")
     sync_api.expect(pagina.locator(pannello)).to_be_visible()
     sync_api.expect(pagina.locator("#dettagli")).to_be_visible()
-    sync_api.expect(pagina.locator('#indice a[href="#dettagli"]')).to_have_class("qui")
+    sync_api.expect(pagina.locator('[data-im-vai="programma"]')).to_have_attribute("aria-current", "page")
 
 
 def test_nel_browser_i_dettagli_si_caricano_solo_aprendoli(archivio, pagina):
@@ -454,7 +454,8 @@ def test_nel_browser_i_dettagli_si_caricano_solo_aprendoli(archivio, pagina):
     pagina.goto("http://prova/impostazioni")
     sync_api.expect(pagina.locator("#aspetto")).to_be_visible()
     assert not any("/impostazioni/dettagli" in url for url in chieste)
-    pagina.locator('#indice a[href="#dettagli"]').click()
+    pagina.locator('[data-im-vai="programma"]').click()
+    pagina.locator("#dettagli").click()
     sync_api.expect(pagina.locator("#st-tab-modelli")).to_be_visible()
     pagina.locator("#st-tab-modelli").click()
     sync_api.expect(pagina.locator("#salute")).to_be_visible()

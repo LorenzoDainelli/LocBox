@@ -30,12 +30,12 @@ def test_la_tendina_degli_scatti_si_apre_e_si_torna_alla_persona(archivio_pieno)
         assert pagina.locator("#scatti-persona .ms-tessera").count() == len(scelti)
         assert pagina.locator("#scatti-persona .ms-fuori").count() == 1
         assert pagina.url.endswith(f"/persone/{chi}")
-        pagina.wait_for_function("document.querySelectorAll('#scatti-persona img.ms-foto[src]').length > 0")
+        pagina.wait_for_function("() => document.querySelectorAll('#scatti-persona img.ms-foto[src]').length > 0")
         _foto(pagina, "tendina.png")
 
         pagina.locator(f'#scatti-persona .ms-tessera[data-id="{scelti[2]}"]').click()
         pagina.wait_for_url(f"**/scatto/{scelti[2]}?**")
-        assert pagina.get_attribute(".torna-tondo", "href") == f"/persone/{chi}"
+        assert pagina.get_attribute(".sc-riga [data-torna]", "href") == f"/persone/{chi}"
         _foto(pagina, "scatto.png")
 
         pagina.keyboard.press("Escape")

@@ -37,14 +37,14 @@ def test_i_comandi_stanno_in_alto_e_in_basso_non_resta_niente(apri, importato): 
     cliente = apri()
     file_id = _file_di(importato, "giro.mp4")
     testo = cliente.get(f"/scatto/{_scatto_di(importato, file_id)}").text
-    assert 'class="ft-barra"' in testo
+    assert 'class="sc-riga"' in testo
     assert "ft-tasti" not in testo and "striscia-contesto" not in testo
     assert "Galleria" in testo
     assert "autoplay muted" in testo
     for segno in ("data-cuore", "data-apri-info", "data-apri-nodi", "data-apri-nota",
-                  "data-apri-altro", "ft-modifica"):
+                  "data-apri-altro", "sc-modifica"):
         assert segno in testo, segno
-    assert testo.index("data-cuore") < testo.index("data-apri-info") < testo.index("ft-modifica")
+    assert testo.index("data-cuore") < testo.index("data-apri-info") < testo.index("sc-modifica")
 
 
 def test_spazio_mette_in_pausa_e_fa_ripartire_il_video(apri, importato):  # noqa: F811

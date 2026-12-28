@@ -507,6 +507,12 @@ def api_scatti_della_persona(persona_id: int):
                 "scatti": fascicolo.scatti_uno_per_uno(connessione, persona_id)}
 
 
+@strada.get("/api/persone/{persona_id}/volti")
+def api_volti_della_persona(persona_id: int):
+    with accesso.aperto().lettura() as connessione:
+        return {"volti": [volto["id"] for volto in persone.volti_di(connessione, persona_id, 6)]}
+
+
 @strada.get("/persone/{persona_id}", response_class=HTMLResponse)
 def pagina_persona(richiesta: Request, persona_id: int):
     archivio = accesso.aperto()

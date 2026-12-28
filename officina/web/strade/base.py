@@ -240,6 +240,7 @@ DOVE_SI_PUO_TORNARE = (
     "/benvenuto", "/benvenuto/chiave", "/benvenuto/modelli", "/benvenuto/cartella",
     "/benvenuto/lavoro", "/benvenuto/pronto",
     "/impostazioni", "/impostazioni#c6", "/impostazioni#tasti",
+    "/impostazioni#da-scaricare",
     "/impostazioni#salute", "/persone", "/stato", "/stato#salute", "/banco-prove",
     "/sistemare", "/sistemare#doppioni", "/intelligenza", "/miglioramento", "/ritocco",
     "/lavoro",

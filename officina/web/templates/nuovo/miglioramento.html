@@ -1,0 +1,83 @@
+{% extends "vecchia/miglioramento.html" %}
+{% from "_ambito.html" import ambito %}
+{% from "_spiega.html" import spiega %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/miglioramento.css') }}">{% endblock %}
+
+{% block posto %}
+{% set c_e_lavoro = lavoro.sta_lavorando or conti.in_coda %}
+{% set c_e_da_rivedere = conti.da_rivedere_ora or sospese or applico.sta_lavorando %}
+{% set non_riuscite = conti.fallita + non_applicate|length + ferme|length %}
+{% set velo = not pronto or modelli_mg.scarica %}
+<div class="mv-barra">
+    <span class="mv-ala"></span>
+    <div class="mv-linguette" data-mg-in-alto="linguette">
+        {% if not velo and (c_e_lavoro or c_e_da_rivedere or non_riuscite) %}
+        <div class="ba" data-barra-animata role="tablist" aria-label="Il lavoro">
+                {% if c_e_lavoro %}<button class="ba-t" type="button" role="tab" id="mg-l-ora" data-mg-scheda="ora" aria-controls="riquadro-miglioramento">{{ "Sta migliorando" if lavoro.sta_lavorando else "Fermo" }}</button>{% endif %}
+                {% if conti.in_coda %}<button class="ba-t" type="button" role="tab" id="mg-l-coda" data-mg-scheda="coda" aria-controls="mg-coda">In coda <em>{{ conti.in_coda|numero }}</em></button>{% endif %}
+                {% if c_e_da_rivedere %}<button class="ba-t" type="button" role="tab" id="mg-l-rive" data-mg-scheda="rive" aria-controls="mg-rive">Da rivedere <em>{{ conti.da_rivedere_ora|numero }}</em></button>{% endif %}
+                {% if non_riuscite %}<button class="ba-t" type="button" role="tab" id="mg-l-rotte" data-mg-scheda="rotte" aria-controls="mg-rotte">Non riuscite <em class="mg-male">{{ non_riuscite|numero }}</em></button>{% endif %}
+            <span class="mg-segno-scheda" hidden></span>
+        </div>
+        {% endif %}
+    </div>
+    {{ ambito('miglioramento', gruppi_ambito|default([]), gruppo_ambito|default(none), '/miglioramento') }}
+    <div class="mv-ala mv-comando" data-mg-in-alto="comando">{% if not velo %}{{ comando() }}{% endif %}</div>
+</div>
+{% endblock %}
+
+{% block mg_testa %}<h1 class="solo-lettori">Miglioramento</h1>{% endblock %}
+{% block mg_schede %}{% endblock %}
+
+{% block mg_scena %}
+<div class="mg-scena mv-scena {{ 'gira' if lavoro.sta_lavorando }}" id="fatto-miglioramento" style="--fatto:{{ (lavoro.percento or 0) if lavoro.sta_lavorando else 0 }}%">
+    <a class="mg-foto" {% if in_scena.scatto_id %}href="/scatto/{{ in_scena.scatto_id }}"{% endif %} aria-label="Apri {{ in_scena.nome }}">
+        <img src="/miniatura/{{ in_scena.file_id }}" alt="">
+        <img class="mg-foto-fatta" src="/miniatura/{{ in_scena.file_id }}" alt="">
+        <i aria-hidden="true"></i>
+    </a>
+    <div class="mg-scena-dati">
+        {% set da_fare = conti.in_coda + (1 if al_lavoro else 0) %}
+        {% if lavoro.sta_lavorando %}<p class="mg-percento numeri" id="percento-miglioramento">{{ (lavoro.percento or 0)|int }}%</p>
+        {% elif quanto_dura %}<p class="mg-percento mv-dura">{{ quanto_dura }}</p>{% endif %}
+        <p class="mv-quanti">{% if lavoro.sta_lavorando %}{{ "Manca " ~ quanto_dura if quanto_dura else (da_fare|numero ~ (" file da fare")) }}{% else %}{{ da_fare|numero }} file da fare{% endif %}</p>
+        {{ quanto_manca() }}
+        <p class="mg-scena-nome"><b>{{ in_scena.nome }}</b><span class="tenue numeri">{{ in_scena.prima }} &rarr; {{ in_scena.dopo }}{% if in_scena.durata %} &middot; {{ in_scena.durata }}{% endif %}</span></p>
+        {% if lavoro.sta_lavorando %}<p class="tenue numeri" id="numeri-miglioramento"></p>
+        {% else %}<p class="tenue">Un file lasciato a metà ricomincia da capo.</p>{% endif %}
+        <p class="tenue" id="righe-miglioramento"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block mg_fine %}
+<div class="mg-testa mv-fine">
+    <p class="tenue">L'originale non si tocca finché non approvi.{% call spiega("Cosa fa, e cosa non tocca") %}
+                <p>Porta le foto e i video piccoli alla misura scelta nelle
+                Impostazioni: 4K (tanti pixel quanti ne ha un 3840 &times; 2160),
+                2K o FHD, senza cambiarne la forma. I
+                modelli girano qui sul computer: nessun file passa da
+                internet.</p>
+                <p><b>L'originale non si tocca finché non approvi.</b> La copia
+                migliorata aspetta in una cartella nascosta sullo stesso disco.
+                Se approvi, l'originale va nella cartella &laquo;Originali&raquo;
+                accanto a sé e la migliorata prende il suo posto e il suo nome.
+                Se rifiuti, la copia si cancella e l'originale resta
+                dov'era.</p>
+                <p>Si mette in coda dalla galleria, selezionando e premendo
+                &laquo;Migliora&raquo;, da questa pagina, oppure dalla pagina di una foto o di un
+                video.</p>
+            {% endcall %}</p>
+        <button class="tasto-linea tasto-tecnici" type="button" data-mg-copia><span class="tecnici-prima">Dettagli tecnici</span><span class="tecnici-dopo" aria-hidden="true">{{ icona('spunta', 16) }}Copiati!</span></button>
+        <div class="tecnici-riserva" data-mg-riserva hidden>
+            <p>Non sono riuscito a copiare. Il testo è selezionato: premi Ctrl+C.</p>
+            <pre class="tecnici-testo" data-mg-resoconto></pre>
+        </div>
+        <span class="solo-lettori" role="status" data-mg-detto></span>
+</div>
+{% endblock %}
+
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/lavoro_vivo.js') }}"></script>
+{% endblock %}

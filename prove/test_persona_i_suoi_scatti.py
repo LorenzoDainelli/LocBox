@@ -40,7 +40,7 @@ def _nella_griglia(pagina: str) -> list[int]:
 
 
 def _vedi_in_galleria(pagina: str) -> str:
-    trovato = re.search(r'<a [^>]*href="([^"]+)"[^>]*>(?:(?!</a>).)*Vedi i suoi scatti', pagina, re.DOTALL)
+    trovato = re.search(r'<a [^>]*href="([^"]+)"[^>]*>(?:(?!</a>).)*Vedi in Galleria', pagina, re.DOTALL)
     return html.unescape(trovato.group(1))
 
 
@@ -65,7 +65,7 @@ def test_se_sono_in_galleria_il_collegamento_resta_quello_di_sempre(cliente, arc
 def test_la_pagina_dice_quanti_sono_fuori(cliente, archivio_pieno):
     chi, _ = _senza_nome_in(archivio_pieno.connessione, 2, fuori_archivio=1)
     pagina = cliente.get(f"/persone/{chi}").text
-    assert re.search(r'<b class="numeri">2</b> fuori archivio', pagina)
+    assert re.search(r'<span class="numeri">2</span> fuori archivio', pagina)
     assert 'id="mostra-scatti-persona"' in pagina
     assert "/statici/js/scatti_persona.js" in pagina
 
@@ -95,7 +95,7 @@ def test_dalla_galleria_si_torna_alla_persona(cliente, archivio_pieno):
     chi, _ = _senza_nome_in(archivio_pieno.connessione, 2)
     pagina = cliente.get(f"/?persona={chi}").text
     assert re.search(rf'id="torna-a-persona" data-torna href="/persone/{chi}"', pagina)
-    assert "Torna a Persona senza nome" in pagina
+    assert "Persona senza nome</a>" in pagina
 
 
 def test_la_galleria_vuota_dice_dove_sono(cliente, archivio_pieno):
@@ -109,7 +109,7 @@ def test_la_galleria_vuota_dice_dove_sono(cliente, archivio_pieno):
 def test_lo_scatto_aperto_dalla_persona_torna_alla_persona(cliente, archivio_pieno):
     chi, scelti = _senza_nome_in(archivio_pieno.connessione, 3)
     pagina = cliente.get(f"/scatto/{scelti[1]}?persona={chi}&da_persona={chi}").text
-    assert re.search(rf'class="torna-tondo" href="/persone/{chi}" data-torna '
+    assert re.search(rf'class="al-ic" href="/persone/{chi}" data-torna '
                      r'aria-label="Indietro a Senza nome"', pagina)
     frecce = re.findall(r'class="ft-freccia [^"]*" href="([^"]+)"', pagina)
     assert frecce and all(f"da_persona={chi}" in html.unescape(f) for f in frecce)
@@ -118,5 +118,5 @@ def test_lo_scatto_aperto_dalla_persona_torna_alla_persona(cliente, archivio_pie
 def test_lo_scatto_aperto_dalla_galleria_resta_com_era(cliente, archivio_pieno):
     chi, scelti = _senza_nome_in(archivio_pieno.connessione, 2)
     pagina = cliente.get(f"/scatto/{scelti[0]}?persona={chi}").text
-    assert re.search(rf'class="torna-tondo" href="/\?persona={chi}" data-torna '
+    assert re.search(rf'class="al-ic" href="/\?persona={chi}" data-torna '
                      r'aria-label="Indietro a Galleria"', pagina)

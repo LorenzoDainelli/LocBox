@@ -62,6 +62,7 @@ def test_la_stella_si_accende_e_si_spegne_dallo_scatto(
             pagina.click("[data-stella]")
             pagina.wait_for_selector(f"[data-stella][aria-pressed='{voluto}']:not([disabled])")
             visti.append(messo())
+            pagina.locator("[data-menu-altro]").wait_for(state="hidden")
         assert pagina.locator("#lastra-principale.in-arrivo").count() == 0
 
     assert _guarda(navigatore, cliente, f"/scatto/{scatto}", premi) == []

@@ -1,0 +1,81 @@
+{% extends "vecchia/ritocco-rivedi.html" %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/rivedi.css') }}">{% endblock %}
+
+{% block posto %}
+<div class="rv-alto">
+    <a class="al-ic" href="/ritocco" aria-label="Torna ai lavori">{{ icona('indietro', 20) }}</a>
+    <p><b>Da approvare</b>{% if scelta %} <span class="numeri">{{ scelta.posizione|numero }} di {{ scelta.quante|numero }}</span>{% endif %}</p>
+    {% if scelta and scelta.ci_sono and not scelta.archivio and not scelta.mancano_copie %}
+    <div class="rv-attrezzi">
+        {% if not scelta.sfida %}
+        <div class="ba" data-barra-animata role="group" aria-label="Come metterle">
+            <button class="ba-t" type="button" data-modo="tendina" aria-pressed="false">Tendina</button>
+            <button class="ba-t" type="button" data-modo="affiancate" aria-pressed="true">Affiancate</button>
+        </div>
+        {% endif %}
+        <button class="rv-t" type="button" data-zoom="meno" aria-label="Rimpicciolisci">&minus;</button>
+        <button class="rv-t numeri" type="button" data-zoom="intera" id="quanto-zoom">intera</button>
+        <button class="rv-t" type="button" data-zoom="piu" aria-label="Ingrandisci">+</button>
+    </div>
+    {% endif %}
+    <form></form>
+</div>
+{% endblock %}
+
+{% block rr_testa %}<h1 class="solo-lettori">Da approvare</h1>{% endblock %}
+
+{% block rr_comandi %}
+{% if scelta.genere == 'video' %}
+<div class="rv-film">
+    <button type="button" id="suona" aria-label="Fai partire">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" data-icona="suona"><path d="M7 4.500v15l12-7.500z" fill="currentColor"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" data-icona="pausa" hidden><path d="M6 4.500h4v15H6zM14 4.500h4v15h-4z" fill="currentColor"/></svg>
+    </button>
+    <input id="tempo" type="range" min="0" max="1" step="0.01" value="0" aria-label="Punto del video">
+    <span class="numeri" id="quando">0:00</span>
+    <span class="rv-audio" role="group" aria-label="Quale audio senti">Audio
+        {% if scelta.sfida %}
+        <button type="button" data-audio="{{ scelta.sfida.sinistra.lato }}">{{ scelta.sfida.sinistra.lettera }}</button>
+        <button class="piena" type="button" data-audio="prima">originale</button>
+        <button type="button" data-audio="{{ scelta.sfida.destra.lato }}">{{ scelta.sfida.destra.lettera }}</button>
+        {% else %}
+        <button class="piena" type="button" data-audio="prima">prima</button>
+        <button type="button" data-audio="dopo">dopo</button>
+        {% endif %}</span>
+</div>
+{% endif %}
+{% if scelta.precedente %}<a class="rv-va rv-prima" href="/ritocco/rivedi?lavoro={{ scelta.precedente }}" aria-label="Il precedente" data-va="precedente">{{ icona('indietro', 20) }}</a>{% endif %}
+{% if scelta.successiva %}<a class="rv-va rv-dopo" href="/ritocco/rivedi?lavoro={{ scelta.successiva }}" aria-label="Il successivo" data-va="successiva">{{ icona('avanti', 20) }}</a>{% endif %}
+{% endblock %}
+
+{% block rr_decidi %}
+<div class="rv-giu">
+    <ul class="rv-cosa" aria-label="Cosa cambia">
+        {% for parte in scelta.parti or [] %}
+        <li><b>{{ parte.titolo }}</b>{% if parte.si_toglie %} si toglie{% endif %}{% if parte.dettaglio %} <span>{{ parte.dettaglio }}</span>{% endif %}{% if parte.avviso %} <strong>{{ parte.avviso }}</strong>{% endif %}</li>
+        {% endfor %}
+    </ul>
+    {% if scelta.sfida %}
+    <div class="rv-dec" role="group" aria-label="Quale è venuta meglio">
+        {% set cieca = " disabled" if not scelta.ci_sono else "" %}
+        <button class="tasto-linea" type="button" data-vota="nessuna">Nessuna delle due</button>
+        <button class="tasto-comando" type="button" data-vota="pari"{{ cieca }}>Pari</button>
+        <button class="tasto-comando principale" type="button" data-vota="{{ scelta.sfida.sinistra.lettera }}"{{ cieca }}>{{ scelta.sfida.sinistra.lettera }}</button>
+        <button class="tasto-comando principale" type="button" data-vota="{{ scelta.sfida.destra.lettera }}"{{ cieca }}>{{ scelta.sfida.destra.lettera }}</button>
+    </div>
+    {% else %}
+    <div class="rv-dec">
+        <button class="tasto-comando" type="button" data-decidi="rifiuta">{{ icona('x', 18) }}Scarta <kbd data-tasto-di="rivedi.rifiuta">R</kbd></button>
+        <button class="tasto-comando principale" type="button" data-decidi="approva" data-tasto-a{% if not scelta.ci_sono %} disabled{% endif %}>{{ icona('spunta', 18) }}Tieni <kbd data-tasto-di="rivedi.approva">A</kbd></button>
+    </div>
+    {% endif %}
+    <p class="rv-nota">
+        {% if scelta.scatto_id %}<a class="nome-di-file" href="/scatto/{{ scelta.scatto_id }}">{{ scelta.nome }}</a>{% else %}<b class="nome-di-file">{{ scelta.nome }}</b>{% endif %}
+        <span>{% if scelta.sfida %}Quale è venuta meglio? I nomi li vedi alla fine.{% else %}Se lo tieni, l'originale va in «Originali».{% if scelta.rifatto %} Rifatto {{ "1 volta" if scelta.rifatto == 1 else scelta.rifatto|numero ~ " volte" }}.{% endif %}{% endif %}</span>
+    </p>
+</div>
+{% endblock %}
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/lavoro_vivo.js') }}"></script>
+{% endblock %}

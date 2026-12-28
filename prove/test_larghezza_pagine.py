@@ -14,7 +14,7 @@ FOGLIO = (Path(__file__).resolve().parent.parent
 CON_COLONNA = ["/elenchi", "/doppioni", "/impostazioni", "/stato", "/senza-data",
                "/scatto/1", "/telefono", "/fuori", "/importazione", "/miglioramento",
                "/persone", "/persone/mazzo", "/persone/cassetto", "/luoghi",
-               "/tempo", "/benvenuto", "/benvenuto/cartella", "/benvenuto/lavoro",
+               "/tempo",
                "/benvenuto/pronto"]
 
 
@@ -79,6 +79,15 @@ def test_ogni_colonna_sta_dove_la_regola_la_trova(cliente, indirizzo):
     assert dove.fuori == 0, (
         f"{indirizzo} ha {dove.fuori} colonne fuori da «zona-principale»: "
         "quelle restano a sinistra")
+
+
+@pytest.mark.parametrize("indirizzo", ["/benvenuto", "/benvenuto/cartella", "/benvenuto/lavoro"])
+def test_la_guida_ha_una_colonna_sola_e_centrata(cliente, indirizzo):
+    from officina.web.aspetto_nuovo import CARTELLA
+
+    assert cliente.get(indirizzo).text.count('<main class="bv">') == 1
+    foglio = CARTELLA.parent / "statici" / "css" / "nuovo" / "benvenuto.css"
+    assert "justify-items: center" in foglio.read_text(encoding="utf-8").split(".bv {", 1)[1].split("}", 1)[0]
 
 
 def test_la_prova_saprebbe_accorgersene():

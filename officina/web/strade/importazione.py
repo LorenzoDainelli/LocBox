@@ -172,7 +172,9 @@ def pagina_importazione(richiesta: Request, aggiunta: int | None = None,
     motore = motore_attuale()
     with accesso.aperto().lettura() as connessione:
         from officina.importazione import annulla
+        from officina.modello import copertine
 
+        ultime_foto = copertine.le_ultime(connessione, 5)
         conti = annulla.conti(connessione)
         tessere = pagina.tessere(connessione, conti=conti)
         tolte = pagina.tolte(connessione, conti=conti)
@@ -198,6 +200,7 @@ def pagina_importazione(richiesta: Request, aggiunta: int | None = None,
 
     return base.pagine.TemplateResponse(richiesta, "importazione.html", {
         **base.comune(richiesta, "importazione"),
+        "ultime_foto": ultime_foto,
         "tessere": tessere,
         "tolte": tolte,
         "concluse": concluse,

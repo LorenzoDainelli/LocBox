@@ -32,3 +32,6 @@
 </main>
 </div>
 {% endblock %}
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/persone_viva.js') }}"></script>
+{% endblock %}

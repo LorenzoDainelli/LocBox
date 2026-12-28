@@ -70,5 +70,6 @@
 </div>
 {% endblock %}
 {% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/persone_viva.js') }}"></script>
 <script type="module">if (location.hash === "#ignorati") document.getElementById("pe-linguetta-ignorati")?.click();</script>
 {% endblock %}

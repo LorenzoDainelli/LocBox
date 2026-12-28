@@ -1,0 +1,77 @@
+{% extends "vecchia/ritocco.html" %}
+{% from "nuovo/_modifica_barra.html" import linguette %}
+{% from "_spiega.html" import spiega %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/modifica.css') }}">{% endblock %}
+
+{% macro quadro(riga, come) %}
+<span class="mo-q" data-come="{{ come }}"{% if come == 'va' %} data-rt-avanza style="--f:{{ (lavoro.percento or 0) / 100 }}"{% endif %}>
+    {% if riga.file_id %}<img src="/miniatura/{{ riga.file_id }}" alt="">{% if come == 'va' %}<img class="mo-col" src="/miniatura/{{ riga.file_id }}" alt=""><i></i>{% endif %}{% endif %}
+</span>
+{% endmacro %}
+
+{% block posto %}
+<div class="mo-alto">
+    <span></span>
+    {{ linguette('lavori', conti.da_rivedere) }}
+    <span class="mo-comando">{% if lavoro.sta_lavorando or conti.in_coda %}{{ comando() }}{% endif %}</span>
+</div>
+{% endblock %}
+
+{% block corpo %}
+{% set ns = namespace(carte=[], scelta=0) %}
+{% for riga in non_riusciti %}{% set ns.carte = ns.carte + [('rotto', riga)] %}{% endfor %}
+{% for riga in fermi %}{% set ns.carte = ns.carte + [('fermo', riga)] %}{% endfor %}
+{% for riga in da_rivedere %}{% set ns.carte = ns.carte + [('pronto', riga)] %}{% endfor %}
+{% for riga in in_coda %}{% set ns.carte = ns.carte + [('va' if riga.stato == 'in_lavoro' else 'coda', riga)] %}{% endfor %}
+{% for come in ['coda', 'fermo', 'rotto', 'pronto', 'va'] %}{% for carta in ns.carte|reverse %}{% if carta[0] == come %}{% set ns.scelta = carta[1].id %}{% endif %}{% endfor %}{% endfor %}
+<div class="corpo">
+<main class="zona-principale">
+<div class="pagina mo-pagina" data-mo-mazzo data-parte="{{ ns.scelta }}">
+    <h1 class="solo-lettori">Modifica</h1>
+    {% if lavoro.guasto %}<p class="avviso" role="alert">{{ lavoro.guasto }}</p>{% endif %}
+    {% if ns.carte %}
+    <div class="m1-p">
+        {% for come, riga in ns.carte %}
+        <button class="m1-c" type="button" data-mo-carta="{{ riga.id }}" style="--w:{{ riga.proporzione }}" aria-label="{{ riga.nome }}, {{ {'rotto': 'non riuscito', 'fermo': 'scambio fermo', 'pronto': 'da approvare', 'va': 'in lavoro', 'coda': 'in attesa'}[come] }}">{{ quadro(riga, come) }}</button>
+        {% endfor %}
+    </div>
+    <div class="m1-giu">
+        {% for come, riga in ns.carte %}
+        <section class="m1-t" data-lavoro="{{ riga.id }}" data-mo-detto="{{ riga.id }}"{% if riga.id != ns.scelta %} hidden{% endif %}>
+            <div>
+                <b class="g numeri"{% if come == 'va' and lavoro.sta_lavorando %} data-rt-percento{% endif %}>{% if come == 'va' and lavoro.sta_lavorando %}{{ (lavoro.percento or 0)|int }}%{% else %}{{ {'rotto': 'Non riuscito', 'fermo': 'Scambio fermo', 'pronto': 'Da approvare', 'va': 'Fermo', 'coda': 'In attesa'}[come] }}{% endif %}</b>
+                <p>{{ nome(riga) }}{% if come in ['rotto', 'fermo'] %} &middot; {{ riga.guasto or 'in attesa di finire' }}{% elif riga.dettaglio %} &middot; {{ riga.dettaglio }}{% endif %}{% if come == 'fermo' %}{% call spiega("Cosa vuol dire") %}
+                    <p>Lo scambio fra lo scatto e la copia ritoccata si è fermato a metà, di solito perché un file è sparito o è cambiato mentre lo si spostava. Niente è perso: il programma riprova da solo alla prossima partenza della coda.</p>
+                {% endcall %}{% endif %}</p>
+                {% if come == 'va' %}<p class="tenue">{{ cosa_fa.detto }} <span class="numeri" id="numeri-ritocco"></span> <span id="righe-ritocco"></span></p>
+                {% elif come == 'coda' and not lavoro.sta_lavorando %}<p class="tenue">{{ cosa_fa.detto }}</p>{% endif %}
+            </div>
+            <div class="mo-az">
+                {% if come == 'rotto' %}
+                <form method="post" action="/ritocco/{{ riga.id }}/lascia"><button class="tasto-linea" type="submit">Lascia stare</button></form>
+                <form method="post" action="/ritocco/{{ riga.id }}/rimetti"><button class="tasto-comando principale" type="submit">Riprova</button></form>
+                {% elif come == 'pronto' %}
+                <a class="tasto-comando principale" href="/ritocco/rivedi?lavoro={{ riga.id }}" data-mo-apri>Prima e dopo</a>
+                {% elif come == 'coda' %}
+                <form method="post" action="/ritocco/{{ riga.id }}/togli"><button class="tasto-linea" type="submit">Togli dalla fila</button></form>
+                {% endif %}
+            </div>
+        </section>
+        {% endfor %}
+        {% if conti.in_coda + conti.da_rivedere > ns.carte|length %}<p class="tenue mo-altri">Qui vedi i primi {{ ns.carte|length }}.</p>{% endif %}
+    </div>
+    {% else %}
+    <div class="mo-vuoto"><b>{{ 'Al lavoro.' if lavoro.sta_lavorando else 'Nessun lavoro.' }}</b><p class="tenue">{{ cosa_fa.detto }}{% call spiega("Cosa fa, e cosa non tocca") %}
+        <p>L'IA segue la parte scelta fotogramma per fotogramma e la pixela, qui sul computer. Lo scatto vero non si tocca finché non approvi. Le foto da sole si pixelano subito, senza passare di qui.</p>
+    {% endcall %}</p></div>
+    {% endif %}
+</div>
+</main>
+</div>
+<script type="application/json" id="dati-ritocco">{{ dati|safe }}</script>
+{% endblock %}
+{% block coda %}
+{{ super() }}
+<script type="module" src="{{ statico('/statici/js/modifica_mazzo.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/modifica_viva.js') }}"></script>
+{% endblock %}

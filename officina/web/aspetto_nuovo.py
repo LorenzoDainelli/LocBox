@@ -11,7 +11,43 @@ CARTELLA = Path(__file__).resolve().parent / "templates"
 DENTRO = "nuovo"
 PRIMA = "vecchia/"
 VARIABILE = "OFFICINA_ASPETTO_NUOVO"
-PRONTE: frozenset[str] = frozenset()
+PRONTE: frozenset[str] = frozenset({
+    "_ag_importazione.html",
+    "_albero.html",
+    "_galleria_testa.html",
+    "_navigazione.html",
+    "_novita.html",
+    "banco-prove.html",
+    "benvenuto-cartella.html",
+    "benvenuto-chiave.html",
+    "benvenuto-lavoro.html",
+    "benvenuto-modelli.html",
+    "benvenuto.html",
+    "blocco.html",
+    "cassetto.html",
+    "fuori.html",
+    "galleria.html",
+    "importazione.html",
+    "impostazioni.html",
+    "intelligenza.html",
+    "luoghi.html",
+    "luogo.html",
+    "mazzo.html",
+    "miglioramento-rivedi.html",
+    "miglioramento.html",
+    "officina.html",
+    "perche-mancano.html",
+    "persona.html",
+    "persone.html",
+    "prova_sul_video.html",
+    "ritocco-rivedi.html",
+    "ritocco-tagli.html",
+    "ritocco.html",
+    "scatto.html",
+    "schermo_coperta.html",
+    "stampa.html",
+    "taglio.html",
+})
 
 
 def disegnate() -> frozenset[str]:

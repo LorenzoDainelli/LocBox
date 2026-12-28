@@ -104,6 +104,9 @@ Deciso dall'utente. È l'unico modo giusto di fare un tasto che copia, qualunque
   come in `test_miglioria_resoconto.py`.
 - Per copiare si usa `copiaNegliAppunti` di `appunti.js`, che funziona anche nella finestra del
   programma. Mai `navigator.clipboard` da solo.
+- Il tasto destro su Impostazioni, nella barra in alto, copia i dettagli della pagina o della prova
+  aperta (`tecnici_della_pagina.js`). Una pagina nuova con un suo testo tecnico si aggiunge a
+  `FONTI` in `officina/web/tecnici.py`. Escono solo numeri e nomi del codice, mai testo dell'utente.
 - La parola segue la cosa copiata: «Copiati!» per i dettagli, «Copiata!» per una chiave.
 
 Dove prenderlo: `tastoTecnici` di `tasto_tecnici.js` e `.tasto-tecnici` in `componenti.css`;

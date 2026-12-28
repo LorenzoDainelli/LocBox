@@ -7,6 +7,7 @@
 <div class="corpo">
 <main class="zona-principale">
 <div class="pagina st-pagina">
+{% block st_sopra %}
     <header>
         <h1 class="titolo-pagina">Stampa veloce</h1>
         <p class="sottotitolo">Foto a parte, fuori dalla galleria: SeedVR2 le porta a {{ lato }} sul lato lungo.{% call spiega("Come funziona") %}
@@ -33,6 +34,8 @@
     <p class="st-nota" id="st-adesso"></p>
     <div class="st-barra"><div id="st-barra-dentro"></div></div>
 
+{% endblock %}
+{% block st_sotto %}
     <section id="st-elenco" class="st-elenco"></section>
 
     <section id="st-guarda" class="st-guarda" hidden>
@@ -48,11 +51,12 @@
             <button class="tasto-comando piccolo" id="st-nessuna" type="button">Nessuna in stampa</button>
         </div>
     </section>
+{% endblock %}
 </div>
 </main>
 </div>
 
-<style>
+{% block st_stile %}<style>
 .st-pagina { display: flex; flex-direction: column; gap: 14px; }
 .st-carica { border: 2px dashed var(--linea-forte); border-radius: 10px; padding: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .st-carica.sopra { background: color-mix(in srgb, var(--accento) 15%, transparent); }
@@ -79,7 +83,7 @@
 .st-pannello.scelta .st-vetro { border-color: var(--bene); }
 .st-vetro img { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; max-width: none; }
 .st-pannello button { align-self: center; }
-</style>
+</style>{% endblock %}
 
 <script type="module">
 import { chiediSeSi } from "/statici/js/finestrina.js";
@@ -87,6 +91,7 @@ import { avviso } from "/statici/js/movimenti.js";
 const $ = (id) => document.getElementById(id);
 let stato = { foto: [] };
 let aperta = null;
+const FISSA = "fissa" in $("st-guarda").dataset;
 const vista = { scala: 0, x: 0, y: 0 };
 const NOMI = { originali: "Originale", seedvr2: "SeedVR2", grana: "SeedVR2 + grana" };
 
@@ -133,7 +138,24 @@ function versioni(uno) {
     return ["originali", ...uno.fatte];
 }
 
+function miniatura(uno) {
+    const bottone = document.createElement("button");
+    bottone.type = "button";
+    bottone.className = "st-mini";
+    bottone.title = `${uno.larghezza}×${uno.altezza}` + (uno.arrivo ? ` → ${uno.arrivo[0]}×${uno.arrivo[1]}` : "");
+    const cambiato = ["seedvr2", "grana"].some((q) => sulVolto(uno, q)?.male);
+    bottone.dataset.come = uno.scelta ? "ok" : cambiato || !uno.due_terzi ? "nota" : "";
+    const img = document.createElement("img");
+    img.loading = "lazy";
+    img.src = `/api/stampa/${uno.id}/originali.jpg`;
+    img.alt = uno.nome + (uno.scelta ? `, scelta: ${NOMI[uno.scelta]}` : "");
+    bottone.append(img, document.createElement("i"));
+    bottone.addEventListener("click", () => apri(uno.id));
+    return bottone;
+}
+
 function riga(uno) {
+    if (FISSA) return miniatura(uno);
     const div = document.createElement("div");
     div.className = "st-tessera";
     const img = document.createElement("img");
@@ -225,13 +247,37 @@ function disegna() {
     if (stato.guasto) $("st-adesso").textContent = `Fermato: ${stato.guasto}`;
     $("st-avvia").disabled = !!stato.sta_lavorando;
     $("st-ferma").disabled = !stato.sta_lavorando;
+    if (FISSA) tieniApertaUna(storte);
     if (aperta !== null) {
         const uno = stato.foto.find((f) => f.id === aperta);
-        const cambiato = uno && (versioni(uno).length !== $("st-pannelli").children.length
+        const cambiato = uno && (versioni(uno).length !== $("st-pannelli").querySelectorAll(".st-pannello").length
+            || (FISSA && $("st-pannelli").dataset.lavora !== String(Boolean(stato.sta_lavorando)))
             || $("st-pannelli").dataset.controllo !== JSON.stringify(uno.controllo || null));
         if (cambiato) apri(aperta, true);
         else if (uno) segnaLaScelta(uno);
     }
+}
+
+function tieniApertaUna(storte) {
+    const vuota = !stato.foto.length;
+    $("st-guarda").hidden = vuota;
+    $("st-carica").hidden = !vuota;
+    $("st-avvia").hidden = vuota || Boolean(stato.sta_lavorando) || !stato.foto.some((f) => f.arrivo && f.fatte.length < 2);
+    $("st-ferma").hidden = !stato.sta_lavorando;
+    $("st-scarica").hidden = !stato.approvate;
+    document.querySelectorAll("[data-st-con-foto]").forEach((pezzo) => { pezzo.hidden = vuota; });
+    $("st-forma").hidden = !storte.length || Boolean(stato.sta_lavorando);
+    if (storte.length) $("st-forma").textContent = storte.length === 1 ? "1 non è 2:3" : `${storte.length} non sono 2:3`;
+    if (vuota) { aperta = null; return; }
+    if (!stato.foto.some((f) => f.id === aperta)) apri((stato.foto.find((f) => f.fatte.length && !f.scelta) || stato.foto[0]).id);
+}
+
+function manca(uno) {
+    const pezzo = document.createElement("div");
+    pezzo.className = "st-manca";
+    pezzo.style.gridColumn = `span ${2 - uno.fatte.length}`;
+    pezzo.textContent = stato.sta_lavorando ? "SeedVR2 non l'ha ancora finita." : "Non ancora fatta: premi «Avvia».";
+    return pezzo;
 }
 
 async function aggiorna() {
@@ -251,6 +297,15 @@ function applica() {
         const scala = vista.scala * comune.w / img.naturalWidth;
         img.style.transform = `translate(${vista.x}px, ${vista.y}px) scale(${scala})`;
         img.style.visibility = "";
+        const cornice = img.parentElement.querySelector(".st-cornice");
+        if (cornice) {
+            const { clientWidth: largo, clientHeight: alto } = img.parentElement;
+            const sinistra = Math.max(0, vista.x), sopra = Math.max(0, vista.y);
+            cornice.style.left = `${sinistra}px`;
+            cornice.style.top = `${sopra}px`;
+            cornice.style.width = `${Math.max(0, Math.min(largo, vista.x + comune.w * vista.scala) - sinistra)}px`;
+            cornice.style.height = `${Math.max(0, Math.min(alto, vista.y + comune.h * vista.scala) - sopra)}px`;
+        }
     }
 }
 
@@ -316,15 +371,40 @@ function apri(id, tieniLaVista = false) {
         const volto = document.createElement("span");
         volto.className = detto && detto.male ? "st-avviso" : "st-ok";
         volto.textContent = detto ? detto.testo : "";
+        if (FISSA) {
+            const cornice = document.createElement("i");
+            cornice.className = "st-cornice";
+            vetro.append(cornice);
+            volto.hidden = !detto || !(detto.male || uno.controllo?.non_fatto || detto.testo.includes("piccol"));
+            const didascalia = document.createElement("div");
+            didascalia.className = "st-dida";
+            didascalia.append(titolo, volto);
+            p.append(vetro, didascalia);
+            return p;
+        }
         p.append(titolo, volto, vetro, tasto);
         return p;
     });
     $("st-pannelli").replaceChildren(...pannelli);
+    $("st-pannelli").dataset.lavora = String(Boolean(stato.sta_lavorando));
+    if (FISSA) {
+        const posto = stato.foto.indexOf(uno);
+        $("st-nome").textContent = uno.nome;
+        $("st-quale").textContent = `${posto + 1} di ${stato.foto.length}${uno.arrivo ? "" : ", già sopra il 4K"}${uno.due_terzi ? "" : ", non è 2:3"}`;
+        $("st-prima").disabled = !posto;
+        $("st-dopo").disabled = posto === stato.foto.length - 1;
+        [...$("st-elenco").children].forEach((mini, i) => mini.toggleAttribute("aria-current", i === posto));
+        if (uno.arrivo && uno.fatte.length < 2) $("st-pannelli").append(manca(uno));
+        if (tieniLaVista) requestAnimationFrame(adatta);
+    }
     $("st-pannelli").dataset.controllo = JSON.stringify(uno.controllo || null);
     segnaLaScelta(uno);
 }
 
 let trascino = null;
+let premuto = null;
+let scegliFraPoco = 0;
+const ATTESA_DEL_DOPPIO_MS = 260;
 $("st-pannelli").addEventListener("wheel", (e) => {
     const vetro = e.target.closest(".st-vetro");
     if (!vetro) return;
@@ -336,6 +416,7 @@ $("st-pannelli").addEventListener("wheel", (e) => {
 $("st-pannelli").addEventListener("pointerdown", (e) => {
     if (!e.target.closest(".st-vetro")) return;
     trascino = { x: e.clientX, y: e.clientY };
+    premuto = { x: e.clientX, y: e.clientY, quale: e.target.closest(".st-pannello").dataset.quale };
     e.target.setPointerCapture?.(e.pointerId);
 });
 window.addEventListener("pointermove", (e) => {
@@ -345,7 +426,23 @@ window.addEventListener("pointermove", (e) => {
     trascino = { x: e.clientX, y: e.clientY };
     applica();
 });
-window.addEventListener("pointerup", () => { trascino = null; });
+window.addEventListener("pointerup", (e) => {
+    trascino = null;
+    const qui = premuto;
+    premuto = null;
+    if (!FISSA || !qui || Math.hypot(e.clientX - qui.x, e.clientY - qui.y) > 5) return;
+    const uno = stato.foto.find((f) => f.id === aperta);
+    if (!uno) return;
+    if (scegliFraPoco) {
+        clearTimeout(scegliFraPoco);
+        scegliFraPoco = 0;
+        segnaLaScelta(uno);
+        return;
+    }
+    const quale = uno.scelta === qui.quale ? null : qui.quale;
+    segnaLaScelta({ scelta: quale });
+    scegliFraPoco = setTimeout(() => { scegliFraPoco = 0; scegli(quale); }, ATTESA_DEL_DOPPIO_MS);
+});
 $("st-pannelli").addEventListener("dblclick", (e) => {
     const vetro = e.target.closest(".st-vetro");
     if (!vetro) return;
@@ -362,10 +459,11 @@ $("st-dopo").addEventListener("click", () => sposta(1));
 $("st-chiudi").addEventListener("click", () => { aperta = null; $("st-guarda").hidden = true; });
 $("st-nessuna").addEventListener("click", () => scegli(null));
 document.addEventListener("keydown", (e) => {
-    if ($("st-guarda").hidden) return;
+    if ($("st-guarda").hidden || e.target.closest?.("input, textarea, dialog")) return;
     if (e.key === "ArrowLeft") sposta(-1);
     if (e.key === "ArrowRight") sposta(1);
-    if (e.key === "Escape") $("st-chiudi").click();
+    if (e.key === "Escape" && !FISSA) $("st-chiudi").click();
+    if (e.key === "0") scegli(null);
     const n = Number(e.key);
     const pannelli = document.querySelectorAll(".st-pannello");
     if (n >= 1 && n <= pannelli.length) scegli(pannelli[n - 1].dataset.quale);
@@ -385,6 +483,11 @@ $("st-avvia").addEventListener("click", async () => {
 });
 $("st-ferma").addEventListener("click", async () => {
     try { stato = await chiedi("/api/stampa/ferma", { method: "POST" }); disegna(); } catch (e) { avviso(e.message); }
+});
+document.getElementById("st-togli")?.addEventListener("click", async () => {
+    if (aperta === null) return;
+    try { await chiedi(`/api/stampa/${aperta}/togli`, { method: "POST" }); await aggiorna(); }
+    catch (e) { avviso(e.message); }
 });
 $("st-svuota").addEventListener("click", async () => {
     if (!await chiediSeSi({ titolo: "Cancello tutte le foto della stampa veloce?", sotto: "Se ne vanno anche le versioni già fatte.", tasto: "Svuota", pericolo: true })) return;

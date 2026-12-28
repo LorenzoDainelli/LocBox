@@ -5,7 +5,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1] / "officina" / "web"
 TAVOLOZZA = WEB / "statici" / "css" / "fondamenta.css"
-DISEGNI = {"fotina_scene.js", "natale_scene.js", "fotina_viva.js",
+DISEGNI = {"tinta.js", "fotina_scene.js", "natale_scene.js", "fotina_viva.js",
            "_fotina_viva.html", "_icone.html"}
 ESADECIMALE = re.compile(r"(?<![&\w])#[0-9a-fA-F]{3,8}\b(?!;)")
 CHIARO = re.compile(r"rgba?\(\s*255\s*,\s*255\s*,\s*255|rgb\(\s*255\s+255\s+255")

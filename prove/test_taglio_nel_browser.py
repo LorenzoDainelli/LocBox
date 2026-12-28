@@ -200,5 +200,8 @@ def test_il_video_si_vede_intero_anche_se_e_verticale(archivio, tmp_path, monkey
                 const r = document.querySelector(quale).getBoundingClientRect();
                 return [r.left, r.top, r.right, r.bottom];
             })""")
-            assert video == pytest.approx(palco, abs=1), (largo, alto)
+            margini = [palco[2] - video[2], palco[3] - video[3], video[0] - palco[0], video[1] - palco[1]]
+            assert margini == pytest.approx([14] * 4, abs=1), (largo, alto)
+            assert palco[3] <= alto, (largo, alto)
+        assert pagina.evaluate("getComputedStyle(document.querySelector('#tg-video')).objectFit") == "contain"
         browser.close()

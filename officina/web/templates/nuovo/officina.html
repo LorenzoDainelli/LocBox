@@ -1,0 +1,41 @@
+{% extends "vecchia/officina.html" %}
+{% from "_ambito.html" import ambito %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/etichetta.css') }}"><link rel="stylesheet" href="{{ statico('/statici/css/nuovo/ritocca.css') }}">{% endblock %}
+
+{% block posto %}
+<div class="en-barra" id="schede-riga">
+    <a class="al-ic et-indietro" id="et-indietro" href="{% if torna_scatto %}/scatto/{{ torna_scatto }}{% else %}/lavoro{% endif %}" aria-label="{% if torna_scatto %}Indietro allo scatto{% else %}Indietro a Lavoro{% endif %}">{{ icona('indietro', 18) }}</a>
+    <nav class="ba en-schede" data-barra-animata role="tablist" id="schede" aria-label="Che cosa etichettare">
+        <button class="ba-t" type="button" role="tab" data-parte="0" aria-selected="true"><i class="et-punto" id="punto-0"></i>Tipologia</button>
+        <button class="ba-t" type="button" role="tab" data-parte="1" aria-selected="false"><i class="et-punto" id="punto-1"></i>Persone</button>
+        <button class="ba-t" type="button" role="tab" data-parte="2" aria-selected="false"><i class="et-punto" id="punto-2"></i>Luogo</button>
+        <button class="ba-t" type="button" role="tab" data-parte="3" aria-selected="false">Oggetti</button>
+    </nav>
+    {{ ambito('etichetta', gruppi_ambito|default([]), gruppo_ambito|default(none), '/officina') }}
+    <span class="tenue et-salvato" id="salvato" role="status">salvato</span>
+    <button class="ba-t en-vista" type="button" id="et-vista" aria-pressed="false">{{ icona('albero', 17) }}Albero</button>
+</div>
+{% endblock %}
+
+{% block come_si_etichetta %} data-nuova{% endblock %}
+{% block sopra_l_albero %}{% endblock %}
+{% block prima_delle_tre %}
+<div class="et-cerca en-cerca">
+    <input id="cerca" type="text" autocomplete="off" spellcheck="false" placeholder="Scrivi cosa vedi" aria-label="Scrivi cosa vedi">
+    <div class="et-risultati en-risultati" id="risultati" hidden></div>
+</div>
+<template id="et-segno-0">{{ icona('etichetta', 20) }}</template>
+<template id="et-segno-2">{{ icona('luoghi', 20) }}</template>
+<template id="et-segno-3">{{ icona('cubo', 20) }}</template>
+<template id="et-segno-piu">{{ icona('piu', 20) }}</template>
+{% endblock %}
+{% block segno_cose %}{{ icona('etichetta', 20) }}<span>Tipologia</span>{% endblock %}
+{% block segno_persone %}{{ icona('persone', 20) }}<span>Persone</span>{% endblock %}
+{% block segno_luogo %}{{ icona('luoghi', 20) }}<span>Luogo</span>{% endblock %}
+{% block segno_oggetti %}{{ icona('cubo', 20) }}<span>Oggetti</span>{% endblock %}
+{% block dopo_le_tre %}<button class="tasto-comando principale en-avanti" type="button" id="et-avanti">Avanti</button>{% endblock %}
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/etichetta_viva.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/segue_tasti.js') }}"></script>
+{% endblock %}

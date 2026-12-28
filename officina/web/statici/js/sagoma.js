@@ -1,6 +1,7 @@
 import { copiaDalTasto } from "/statici/js/appunti.js";
 import { chiedi, tono } from "/statici/js/comune.js";
 import { chiediSeSi } from "/statici/js/finestrina.js";
+import { mettiSullaFoto, siDisegnaSullaFoto } from "/statici/js/sagoma_sulla_foto.js";
 import { e as tastoDi, nomeDi } from "/statici/js/tasti.js";
 
 const LATO_DI_LAVORO = 2048;
@@ -222,6 +223,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
                 ${lato}
             </div>
         </div>`;
+    if (pannello && siDisegnaSullaFoto()) mettiSullaFoto(velo);
     document.body.appendChild(velo);
     const $ = (id) => velo.querySelector(`#${id}`);
     const immagine = $("sg-foto");
@@ -623,9 +625,14 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
         return lavoro;
     }
 
+    const racconta = (che, dove = {}) => vista.dispatchEvent(new CustomEvent(che, { bubbles: true, detail: dove }));
+
     async function samDavvero() {
         const numero = ++s.chiedendo;
         if (!s.punti.length) { s.sam = null; ridisegna(); return; }
+        const primo = s.punti.length === 1 && !s.sam && !s.base;
+        const punto = s.punti.at(-1);
+        racconta("sagoma-toccata", punto);
         scrivi("SAM sta guardando…");
         try {
             const dati = s.video
@@ -646,6 +653,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
             }
             s.cambiata = true;
             ridisegna();
+            if (primo && s.sam) racconta("sagoma-trovata", punto);
         } catch (errore) {
             if (numero !== s.chiedendo || !s.vivo) return;
             s.punti.pop();
@@ -887,6 +895,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
                 ...(insieme() ? { segui: false } : {}),
             }));
             s.cambiata = false;
+            racconta("sagoma-salvata");
             if (quandoCambia) quandoCambia(dati.sagome);
             if (!s.video && pannello) { rileggiLaFoto("Salvata."); guardaLaLive(ASPETTA_LA_LIVE_MS); return; }
             if (!s.video) { chiudi(); return; }

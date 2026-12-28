@@ -547,9 +547,9 @@
 {% block corpo %}
 <div class="corpo">
 <main class="zona-principale">
-<div class="pagina pagina-fuori">
+<div class="pagina pagina-fuori" data-dove="{{ dove }}">
 
-    <div class="fu-testa">
+{% block fu_testa %}    <div class="fu-testa">
         <h1 class="titolo-pagina">Dispositivi{% call spiega("Chi porta il pacchetto") %}
             <p>Il programma scrive il pacchetto cifrato in una cartella sul disco. Sull'iPhone
             lo copia anche col cavo; sugli altri lo porti tu, con il cavo, una chiavetta o un
@@ -557,17 +557,19 @@
             <p>Il programma non parla con nessuno e non c'è nessun account da fare.</p>
         {% endcall %}</h1>
         <p class="sottotitolo">Con cosa sei collegato, e cosa puoi fare adesso. Senza internet.</p>
-    </div>
+    </div>{% endblock %}
 
     {{ i_dispositivi() }}
 
     <div class="fu-dettaglio">
+    {% block fu_scena %}{% endblock %}
     {% if dove == 'portatile' %}
     {{ il_portatile() }}
     {% elif dove == 'computer' %}
     {{ il_computer() }}
     {% elif telefono %}
     {{ il_telefono() }}
+    {% block fu_dopo %}{% endblock %}
     {% else %}
     <section class="carta fu-prossimo">
         <div class="fu-prossimo-testo">

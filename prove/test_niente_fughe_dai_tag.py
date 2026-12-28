@@ -35,7 +35,7 @@ def test_nessuna_pagina_mette_json_crudo_dentro_uno_script(archivio_pieno):
     dentro_uno_script = re.compile(
         r'<script[^>]*type="application/json"[^>]*>(.*?)</script>', re.S)
     colpevoli = []
-    for foglio in sorted((CASA / "officina" / "web" / "templates").glob("*.html")):
+    for foglio in sorted((CASA / "officina" / "web" / "templates").rglob("*.html")):
         testo = foglio.read_text(encoding="utf-8")
         for pezzo in dentro_uno_script.findall(testo):
             nome = re.findall(r"\{\{\s*([A-Za-z_][\w.]*)\s*\|\s*safe\s*\}\}", pezzo)

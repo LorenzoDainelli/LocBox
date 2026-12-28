@@ -7,6 +7,17 @@
 .fi-lavori li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 14px; padding-bottom: 14px; font-size: 24px; line-height: 36px; white-space: nowrap; }
 .fi-lavori span { overflow: hidden; text-overflow: ellipsis; }
 .fi-lavori em { font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fi h1 span { display: inline-block; }
+.fi-lavori em span { position: relative; display: inline-block; overflow: hidden; height: 36px; vertical-align: top; }
+.fi-lavori em b { display: block; font-weight: inherit; }
+.fi-lavori em .va { position: absolute; inset: 0; }
+.fi-lavori li { position: relative; overflow: hidden; }
+.fi-ok { position: absolute; top: 6px; right: 0; opacity: 0; width: 24px; height: 24px; fill: none; stroke: var(--bene); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.fi-ok path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.fi-lavori .finito em { margin-right: 36px; color: var(--bene); }
+.fi-lavori .finito .fi-ok { opacity: 1; }
+.fi-lavori .finito .fi-ok path { stroke-dashoffset: 0; transition: stroke-dashoffset .42s ease .12s; }
+.fi-lavori .finito s { background: var(--bene); transition: transform .4s, background .4s; }
 .fi-lavori i { grid-column: 1 / -1; height: 4px; margin-top: 2px; overflow: hidden; border-radius: 2px; background: var(--linea); }
 .fi-lavori s { display: block; height: 100%; background: var(--accento); transform: scaleX(0); transform-origin: 0 0; transition: transform 2s linear; }
 .fi-lavori .senza i { visibility: hidden; }
@@ -23,5 +34,5 @@
     .fi h1 { font-size: 72px; }
     .fi-lavori { width: 670px; }
 }
-.senza-movimento .fi * { transition: none !important; }
-@media (prefers-reduced-motion: reduce) { .fi * { transition: none !important; } }
+.senza-movimento .fi * { transition-duration: 0s !important; }
+@media (prefers-reduced-motion: reduce) { .fi * { transition-duration: 0s !important; } }

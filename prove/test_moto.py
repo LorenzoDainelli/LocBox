@@ -33,7 +33,7 @@ def pezzi(dichiarazione: str) -> list[str]:
 
 def tutte() -> list[tuple[str, int, str]]:
     trovate = []
-    for foglio in sorted(CSS.glob("*.css")):
+    for foglio in sorted([*CSS.glob("*.css"), *CSS.glob("nuovo/*.css")]):
         testo = foglio.read_text(encoding="utf-8")
         for incontro in DICHIARAZIONE.finditer(testo):
             riga = testo.count("\n", 0, incontro.start()) + 1
@@ -73,7 +73,7 @@ def test_le_virgole_dentro_le_parentesi_non_separano():
 
 
 def _fogli() -> dict[str, str]:
-    return {f.name: f.read_text(encoding="utf-8") for f in sorted(CSS.glob("*.css"))}
+    return {f.name: f.read_text(encoding="utf-8") for f in sorted([*CSS.glob("*.css"), *CSS.glob("nuovo/*.css")])}
 
 
 NOME_ANIMAZIONE = re.compile(r"animation(?:-name)?:\s*([^;}]+);")

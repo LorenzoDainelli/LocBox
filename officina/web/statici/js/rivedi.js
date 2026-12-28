@@ -1,5 +1,6 @@
 import { aspettaLArchivio, chiedi, leggiDatiIncorporati, manda, numeroAParole,
     siStaScrivendo } from "./comune.js";
+import { anima } from "./barra_animata.js";
 import { confronta, suUnCursore } from "./confronto.js";
 import { quale, riempi, usaZona } from "./tasti.js";
 
@@ -16,10 +17,15 @@ let staAndando = false;
 let ordine = scelta ? [scelta.id] : [];
 let scelte = new Map(scelta && scelta.in_sospeso ? [[scelta.id, scelta.in_sospeso]] : []);
 let bloccate = new Set(scelta && scelta.bloccata ? [scelta.id] : []);
+let miniature = {};
 let finito = false;
 let seguoLApplicazione = false;
 let ultimaApplicazione = null;
 const pronte = new Map();
+const SEGNO = {
+    approva: '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></i>',
+    rifiuta: '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></i>',
+};
 const FATTA = { approva: "Approvata", rifiuta: "Rifiutata" };
 
 function di(testo, forte) {
@@ -76,7 +82,7 @@ function prepara(id) {
                 return prova.decode().catch(() => {});
             }));
         }
-        return { pagina, dati: suoi, immagini };
+        return { pagina, alto: documento.querySelector("[data-rv-alto]"), dati: suoi, immagini };
     })();
     pronte.set(id, lavoro);
     lavoro.catch(() => { if (pronte.get(id) === lavoro) pronte.delete(id); });
@@ -115,6 +121,7 @@ async function aggiornaLOrdine() {
         const risposta = await chiedi("/api/miglioramento/rivedi/ordine");
         ordine = (risposta.ordine || []).map(Number);
         scelte = new Map(Object.entries(risposta.scelte || {}).map(([id, come]) => [Number(id), come]));
+        miniature = risposta.miniature || {};
         mostraLApplicazione(risposta.applico);
     } catch (errore) {  }
     scriviDove();
@@ -140,8 +147,40 @@ function scriviDove() {
     mostraLaScelta();
 }
 
+function mostraLaStriscia() {
+    const striscia = document.querySelector("[data-rv-striscia]");
+    if (!striscia) return;
+    const chiave = JSON.stringify([ordine, [...scelte], scelta.id]);
+    if (striscia.dataset.chiave === chiave) return;
+    striscia.dataset.chiave = chiave;
+    striscia.replaceChildren(...ordine.map((id, i) => {
+        const tasto = document.createElement("button");
+        tasto.type = "button";
+        tasto.className = scelte.get(id) || "";
+        const cosa = scelte.has(id) ? FATTA[scelte.get(id)] : "da decidere";
+        tasto.setAttribute("aria-label", `${i + 1} di ${ordine.length}, ${cosa}`);
+        if (id === scelta.id) tasto.setAttribute("aria-current", "true");
+        if (miniature[id]) {
+            const foto = document.createElement("img");
+            foto.src = `/miniatura/${miniature[id]}`;
+            foto.alt = "";
+            foto.loading = "lazy";
+            tasto.append(foto);
+        }
+        if (scelte.has(id)) tasto.insertAdjacentHTML("beforeend", SEGNO[scelte.get(id)]);
+        tasto.addEventListener("click", () => { if (id !== scelta.id && !staDecidendo) vai(id); });
+        return tasto;
+    }));
+    const mia = striscia.querySelector("[aria-current]");
+    if (mia) striscia.scrollLeft = mia.offsetLeft - striscia.clientWidth / 2 + 26;
+}
+
 function mostraLaScelta() {
     if (!scelta) return;
+    mostraLaStriscia();
+    document.querySelectorAll("[data-rv-alto] [data-ho-finito]").forEach((modulo) => {
+        modulo.classList.toggle("rv-niente", !scelte.size);
+    });
     const mia = scelte.get(scelta.id) || null;
     const ferma = bloccate.has(scelta.id);
     const riquadro = document.getElementById("rv-scelta");
@@ -214,6 +253,12 @@ async function vai(id, detto) {
     const nuova = document.importNode(pronta.pagina, true);
     document.querySelector(".pagina-rivedi").replaceWith(nuova);
     riempi(nuova);
+    const alto = document.querySelector("[data-rv-alto]");
+    if (alto && pronta.alto) {
+        const nuovoAlto = document.importNode(pronta.alto, true);
+        alto.replaceWith(nuovoAlto);
+        nuovoAlto.querySelectorAll("[data-barra-animata]").forEach(anima);
+    }
     dati = pronta.dati;
     scelta = dati.scelta;
     history.replaceState(null, "", indirizzo(id));
@@ -222,6 +267,7 @@ async function vai(id, detto) {
     scriviDove();
     if (detto) di(detto.testo, detto.forte);
     staAndando = false;
+    document.dispatchEvent(new CustomEvent("revisione-arriva"));
     preparaIVicini();
 }
 
@@ -396,6 +442,7 @@ document.addEventListener("keydown", (evento) => {
         return;
     }
     const comando = quale(evento, ["rivedi.approva", "rivedi.rifiuta", "rivedi.dopo", "rivedi.prima"]);
+    if (comando) document.dispatchEvent(new CustomEvent("revisione-decide", { detail: comando.slice(7) }));
     if (comando === "rivedi.approva") {
         if (scelta && scelta.ci_sono && !bloccate.has(scelta.id)) { evento.preventDefault(); decidi("approva"); }
     } else if (comando === "rivedi.rifiuta") {

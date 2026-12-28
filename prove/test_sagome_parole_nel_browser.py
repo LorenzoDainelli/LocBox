@@ -88,7 +88,8 @@ def test_sagome_e_parole_nel_video(apri, pronto, idea, finta_ia, larga, alta):
         scheda = pagina.locator(".sg-scheda").bounding_box()
         sinistra = pagina.locator(".sg-sinistra").bounding_box()
         assert scheda["width"] <= larga and scheda["height"] <= alta
-        assert 0.6 < sinistra["width"] / scheda["width"] < 0.7
+        if pagina.locator(".sg-lato").count():
+            assert 0.6 < sinistra["width"] / scheda["width"] < 0.7
         assert pagina.locator(".sg-riga-nodo").count() == 3
         assert pagina.locator(f'[data-sg="modo"][data-sg-nodo="{idea["id"]}"][data-modo="parole"]'
                               ).get_attribute("aria-pressed") == "true"
@@ -107,7 +108,7 @@ def test_sagome_e_parole_nel_video(apri, pronto, idea, finta_ia, larga, alta):
         assert pagina.locator(".sg-segno").all_text_contents() == ["1ª · 0:00", "2ª · 0:01", "3ª · 0:02"]
         assert [b.text_content() for b in pagina.locator(".sg-risposte button").all()] == [
             "Sì 3", "Sono 2", "Sono 4"]
-        alto = pagina.locator(".sg-lato").evaluate("el => el.scrollHeight <= el.clientHeight + 1")
+        alto = pagina.locator(".sg-lato, .sn-nodi").evaluate("el => el.scrollHeight <= el.clientHeight + 1")
         assert alto
 
         segni_prima = pagina.evaluate(

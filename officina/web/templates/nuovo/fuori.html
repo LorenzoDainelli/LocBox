@@ -1,0 +1,47 @@
+{% extends "vecchia/fuori.html" %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/dispositivi.css') }}">{% endblock %}
+
+{% macro va(dove_va, accesa, scritta) %}<a class="ba-t" href="{{ dove_va }}"{% if accesa %} aria-current="page"{% endif %}>{{ scritta }}</a>{% endmacro %}
+
+{% block posto %}
+<nav class="ba nd-barra" data-barra-animata aria-label="I dispositivi">
+    {% if portatili and portatili|length > 1 %}{% set nome_portatile = "Portatili" %}{% else %}{% set nome_portatile = "Portatile" %}{% endif %}
+    {{ va("/fuori?dove=portatile", dove == "portatile", nome_portatile) }}
+    {% for uno in telefoni %}{{ va("/fuori?quale=" ~ uno.id, dove == "telefono" and telefono and telefono.id == uno.id, uno.nome) }}{% endfor %}
+    {{ va("/fuori?dove=computer", dove == "computer", "Altro computer") }}
+    <button class="ba-t" type="button" data-apri-finestra="aggiungi" aria-label="Aggiungi un dispositivo">{{ icona("piu", 15) }}</button>
+</nav>
+{% endblock %}
+
+{% block fu_testa %}<h1 class="solo-lettori">Dispositivi</h1>{% endblock %}
+
+{% macro schermo(tipo, nome, foto) %}
+<figure class="nd-schermo {{ tipo }}" aria-hidden="true">
+    <span class="nd-vetro">{% if foto %}<img src="/miniatura/{{ foto }}" alt="">{% endif %}</span>
+    <figcaption>{{ nome }}</figcaption>
+</figure>
+{% endmacro %}
+
+{% block fu_scena %}
+{% set prima = ultime_foto[0] if ultime_foto else None %}
+{% set seconda = ultime_foto[1] if ultime_foto and ultime_foto|length > 1 else prima %}
+{{ schermo("fisso", "Fisso", prima) }}
+{% if dove == "portatile" %}{{ schermo("portatile", "Portatile", prima) }}
+{% elif dove == "computer" %}{{ schermo("fisso di-la", "Altro computer", prima) }}
+{% else %}{{ schermo("telefono", telefono.nome if telefono else "Telefono", seconda) }}{% endif %}
+<div class="nd-filo" aria-hidden="true"{% if dove == "portatile" and portatile_collegato %} data-va{% elif dove == "portatile" and porta_aperta %} data-attesa{% endif %} data-peso="{{ conto.peso_byte if conto else 0 }}"><i></i>{% for f in ultime_foto or [] %}<img src="/miniatura/{{ f }}" alt="" style="--i: {{ loop.index0 }}">{% endfor %}</div>
+{% if dove == "telefono" and telefono %}
+<p class="nd-peso"><b class="numeri" data-specchio="peso-totale">{{ conto.peso }}</b></p>
+{% endif %}
+{% endblock %}
+
+{% block fu_dopo %}
+{% if qui_o_portatile %}<button class="nd-elimina" type="button" data-apri-finestra="via-telefono-{{ telefono.id }}">Elimina {{ telefono.nome }}…</button>{% endif %}
+{% endblock %}
+
+{% block coda %}
+{{ super() }}
+<script type="module" src="{{ statico('/statici/js/barra_animata.js') }}"></script>
+<script type="module" src="{{ statico('/statici/js/dispositivi.js') }}"></script>
+{% endblock %}

@@ -3,10 +3,32 @@
 {% from "_spiega.html" import spiega %}
 {% block titolo %}Prova sul video — LocBox{% endblock %}
 
+{% macro dettagli_tecnici() %}
+        <button class="tasto-linea tasto-tecnici" type="button" id="pv-copia-tasto"><span class="tecnici-prima">Dettagli tecnici</span><span class="tecnici-dopo" aria-hidden="true">{{ icona('spunta', 16) }}Copiati!</span></button>
+        <div class="tecnici-riserva" hidden>
+            <p>Non sono riuscito a copiare. Il testo è selezionato: premi Ctrl+C.</p>
+            <pre class="tecnici-testo"></pre>
+        </div>
+        <span class="solo-lettori" role="status"></span>
+{% endmacro %}
+
+{% macro comandi_della_prova() %}
+        <p class="in-fila pv-comandi">
+            <button class="tasto-comando principale" type="button" id="pv-in-coda" disabled>Metti in coda</button>
+            <button class="tasto-comando nudo" type="button" id="pv-ferma" hidden>Ferma</button>
+            <button class="tasto-comando" type="button" id="pv-riprendi" hidden>Riprendi</button>
+            <button class="tasto-comando nudo" type="button" id="pv-svuota" hidden>Svuota la fila</button>
+        </p>
+        <p class="ds" id="pv-stato"></p>
+        <p class="ds numeri" id="pv-dove" hidden></p>
+        <div id="pv-avanza" hidden></div>
+{% endmacro %}
+
 {% block corpo %}
 <div class="corpo">
 <main class="zona-principale">
 <div class="pagina impostazioni pv-pagina" id="pagina-prova-sul-video">
+{% block pv_testa %}
     <header class="testa-tecnici">
         <div>
         <h1 class="titolo-pagina">Prova sul video{% call spiega("Cosa fa") %}
@@ -20,14 +42,10 @@
         <p class="sottotitolo">I due aiuti si accendono da soli solo se fanno meglio di oggi. I confronti di SAM si misurano e basta.</p>
         <p><a class="tasto-comando piccolo" href="/banco-prove#gare">{{ icona('su', 14) }} Torna al Banco prove</a></p>
         </div>
-        <button class="tasto-linea tasto-tecnici" type="button" id="pv-copia-tasto"><span class="tecnici-prima">Dettagli tecnici</span><span class="tecnici-dopo" aria-hidden="true">{{ icona('spunta', 16) }}Copiati!</span></button>
-        <div class="tecnici-riserva" hidden>
-            <p>Non sono riuscito a copiare. Il testo è selezionato: premi Ctrl+C.</p>
-            <pre class="tecnici-testo"></pre>
-        </div>
-        <span class="solo-lettori" role="status"></span>
+        {{ dettagli_tecnici() }}
     </header>
-
+{% endblock %}
+{% block pv_corpo %}
     <section id="pv-accesi">
         <h2>1 · Come sono adesso</h2>
         <p class="ds" id="pv-generale">Carico…</p>
@@ -55,15 +73,7 @@
                 <tbody id="pv-righe"><tr><td colspan="6" class="tenue">Carico…</td></tr></tbody>
             </table>
         </div>
-        <p class="in-fila pv-comandi">
-            <button class="tasto-comando principale" type="button" id="pv-in-coda" disabled>Metti in coda</button>
-            <button class="tasto-comando nudo" type="button" id="pv-ferma" hidden>Ferma</button>
-            <button class="tasto-comando" type="button" id="pv-riprendi" hidden>Riprendi</button>
-            <button class="tasto-comando nudo" type="button" id="pv-svuota" hidden>Svuota la fila</button>
-        </p>
-        <p class="ds" id="pv-stato"></p>
-        <p class="ds numeri" id="pv-dove" hidden></p>
-        <div id="pv-avanza" hidden></div>
+        {% block pv_comandi %}{{ comandi_della_prova() }}{% endblock %}
         <p class="ds tenue">Usa la scheda video: aspetta il suo turno. Rifà il seguito fino a quattordici volte, quindi può durare a lungo.{% call spiega("Come funziona la coda") %}
             <p>Le prove girano una alla volta, nell'ordine in cui le metti. Puoi aggiungerne o toglierne mentre lavora.</p>
             <p>Ogni risultato si salva appena finito. Se una prova non riesce, il motivo resta nella tabella e parte la prossima.</p>
@@ -83,6 +93,7 @@
         <p class="ds tenue">L'oggetto coperto non si riconosce da solo: quei fotogrammi contano solo in tutto, non fra i difficili.</p>
         <div id="pv-tabelle"></div>
     </section>
+{% endblock %}
 </div>
 </main>
 </div>

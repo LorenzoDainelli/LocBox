@@ -70,6 +70,9 @@ def _scelta(pagina) -> str:
 def test_la_riga_in_alto_sta_su_una_riga_sola_e_dentro_la_colonna(navigatore, cliente, schermo):
     pagina, errori = _apri(navigatore, cliente, schermo)
     try:
+        assert pagina.locator("#schede").is_hidden(), "le linguette servono solo con l'albero"
+        assert pagina.locator("#cerca").bounding_box()["width"] >= 100
+        pagina.click("#et-vista")
         misure = pagina.evaluate("""() => {
             const riga = document.getElementById("schede-riga").getBoundingClientRect();
             const pezzi = [...document.querySelectorAll("#schede-riga > *")]
@@ -78,17 +81,15 @@ def test_la_riga_in_alto_sta_su_una_riga_sola_e_dentro_la_colonna(navigatore, cl
             return {riga: {sinistra: riga.left, destra: riga.right, alto: riga.top, basso: riga.bottom}, pezzi};
         }""")
         nomi = [p["nome"] for p in misure["pezzi"]]
-        for atteso in ("torna-tondo et-indietro", "torna-titolo", "ambito", "et-schede", "et-cerca", "et-salvato"):
+        for atteso in ("et-indietro", "ambito", "en-schede", "et-salvato", "en-vista"):
             assert any(atteso in n for n in nomi), (atteso, nomi)
         for pezzo in misure["pezzi"]:
             assert pezzo["alto"] >= misure["riga"]["alto"] - 0.5 and pezzo["basso"] <= misure["riga"]["basso"] + 0.5, pezzo
             assert pezzo["destra"] <= misure["riga"]["destra"] + 0.5, pezzo
             assert pezzo["largo"] > 0, pezzo
-        cerca = next(p for p in misure["pezzi"] if "et-cerca" in p["nome"])
-        assert cerca["largo"] >= 100
         assert not pagina.query_selector(".et-guida, #non-finiti")
         assert pagina.get_attribute(".et-indietro", "href") == "/lavoro"
-        assert pagina.inner_text(".torna-titolo .et-titolo") == "Etichetta"
+        assert pagina.inner_text("#al-lancia b") == "Etichetta"
         assert errori == []
     finally:
         pagina.close()

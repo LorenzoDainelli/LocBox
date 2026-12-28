@@ -27,6 +27,8 @@
     <script type="module" src="{{ statico('/statici/js/tasti.js') }}"></script>
     <script src="{{ statico('/statici/js/sul_posto.js') }}"></script>
     <script src="{{ statico('/statici/js/avvisi_windows.js') }}" defer></script>
+    {% if nuova('_navigazione.html') %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/volo.css') }}">
+    <script src="{{ statico('/statici/js/volo_della_fotina.js') }}"></script>{% endif %}
     <script src="{{ statico('/statici/js/foto_aperta.js') }}"></script>
     <script src="{{ statico('/statici/js/fotina_scene.js') }}" defer></script>
     <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/fuori*", "/esci*", "/chiudi*", "/giro/*", "/immagine/*", "/video/*", "/api/*", "/blocco*", "/una-foto*", "/originale/*", "/fotogramma/*", "/live/*", "/schermo/*", "/benvenuto*", "/novita*", "/sincronia*", "/volti/*", "/miniatura/*"]}}, {"not": {"selector_matches": "[data-no-prefetch], [download]"}}]}, "eagerness": "{{ 'conservative' if sfoglia_nella_pagina else 'moderate' }}"}], "prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": ["/fuori*", "/esci*", "/chiudi*", "/giro/*", "/immagine/*", "/video/*", "/api/*", "/blocco*", "/una-foto*", "/originale/*", "/fotogramma/*", "/live/*", "/schermo/*", "/benvenuto*", "/novita*", "/sincronia*", "/volti/*", "/miniatura/*"]}}, {"not": {"selector_matches": "[data-no-prefetch], [download]"}}]}, "eagerness": "{{ 'conservative' if sfoglia_nella_pagina else 'moderate' }}"}]}</script>
@@ -46,6 +48,7 @@
       data-blocco-dopo="{{ impostazioni.blocco_dopo_minuti }}"{% endif %}>
 {% from "_icone.html" import fotina %}
 {% set posto_pagina %}{% block posto %}{% endblock %}{% endset %}
+{% set pieno = pieno and not (nuova('_navigazione.html') and posto_pagina|trim) %}
 <div class="guscio {{ 'guscio-guida' if guida or pieno else ('guscio-alto' if nuova('_navigazione.html') else 'guscio-A') }}">
     {% if not guida and not pieno %}{% include "_navigazione.html" %}{% endif %}
     <div class="colonna-app">

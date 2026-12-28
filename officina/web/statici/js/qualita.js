@@ -312,8 +312,9 @@ let rinfreschi = 0;
 
 function volano() {
     if (fermo()) return;
-    const arrivo = riquadro.closest(".pagina-miglioramento").querySelector(".mg-testa").getBoundingClientRect();
-    const alto = Math.max(90, arrivo.bottom + 120);
+    const barra = document.querySelector(".al-posto");
+    const arrivo = (barra || riquadro.closest(".pagina-miglioramento").querySelector(".mg-testa")).getBoundingClientRect();
+    const alto = barra ? arrivo.top + 30 : Math.max(90, arrivo.bottom + 120);
     [...riquadro.querySelectorAll(".qa-scheda.scelta-attiva img")]
         .map((img) => [img, img.getBoundingClientRect()])
         .filter(([img, r]) => img.naturalWidth && r.bottom > 0 && r.top < innerHeight)
@@ -361,6 +362,12 @@ async function rinfrescaLaCoda() {
     if (!vecchia.querySelector(".mg-lavoro")) adottata.querySelector(".mg-lavoro")?.classList.add("appare");
     adottata.querySelector("#qualita").replaceWith(riquadro);
     vecchia.replaceWith(adottata);
+    for (const posto of document.querySelectorAll("[data-mg-in-alto]")) {
+        const fresco = nuova.querySelector(`[data-mg-in-alto="${posto.dataset.mgInAlto}"]`);
+        if (fresco) posto.replaceChildren(...document.adoptNode(fresco).childNodes);
+    }
+    const riga = document.querySelector("[data-mg-in-alto] [data-barra-animata]:not([data-animata])");
+    if (riga) (await import("./barra_animata.js")).anima(riga);
     if (zona) zona.scrollTop = altezza;
     datiVecchi.textContent = datiNuovi.textContent;
     document.dispatchEvent(new CustomEvent("miglioramento-rinfrescato"));

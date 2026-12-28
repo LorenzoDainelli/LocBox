@@ -832,6 +832,12 @@ def giorno_a_parole(giorno: str | None) -> str:
     return f"{quando.day} {MESI[quando.month - 1]} {quando.year}"
 
 
+def proporzione(larghezza: int | None, altezza: int | None) -> float:
+    if not larghezza or not altezza:
+        return round(4 / 3, 5)
+    return round(larghezza / altezza, 5)
+
+
 def durata_a_parole(millisecondi: int | None) -> str:
     if not millisecondi:
         return ""

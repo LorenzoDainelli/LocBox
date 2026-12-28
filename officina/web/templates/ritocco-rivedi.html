@@ -9,7 +9,7 @@
 <main class="zona-principale">
 <div class="pagina pagina-rivedi pagina-rivedi-ritocco">
 
-    <div class="rv-testa">
+    {% block rr_testa scoped %}<div class="rv-testa">
         <a class="ps-torna" href="/ritocco">{{ icona('indietro', 14) }} La coda</a>
         {% if scelta %}
         <h1 class="rv-titolo">Ritocco &rsaquo; Da rivedere <span class="tenue numeri">{{ scelta.posizione|numero }} di {{ scelta.quante|numero }}</span></h1>
@@ -23,8 +23,7 @@
         </span>
         {% endif %}
         {% endif %}
-    </div>
-
+    </div>{% endblock %}
     {% for fine in fine_sfide %}
     <div class="carta rr-fine-sfida" data-fine-sfida>
         <h2>La sfida alla cieca {{ 'dei video' if fine.genere == 'video' else 'delle foto' }} è finita</h2>
@@ -161,7 +160,7 @@
     </div>
     {% endif %}
 
-    <div class="rivedi-comandi">
+    {% block rr_comandi scoped %}<div class="rivedi-comandi">
         {% if not scelta.sfida %}
         <span class="in-fila" role="group" aria-label="Come metterle">
             <button class="pillola piena" type="button" data-modo="affiancate" aria-pressed="true">Affiancate</button>
@@ -205,10 +204,10 @@
         <span class="minuscolo tenue spinge">
             <span data-spiega-tendina hidden>Trascina la riga: a sinistra com'era, a destra com'è {{ 'venuto' if video else 'venuta' }}. </span>rotella per ingrandire, trascina per spostarti
         </span>
-    </div>
+    </div>{% endblock %}
     {% endif %}
 
-    {% if scelta.parti %}
+    {% block rr_decidi scoped %}{% if scelta.parti %}
     <ul class="rr-parti" aria-label="Cosa cambia">
         {% for parte in scelta.parti %}
         <li>{% if parte.si_toglie %}<span class="bollino">si toglie</span>{% else %}{{ icona('spunta', 13) }}{% endif %}
@@ -238,8 +237,7 @@
                 {% if not scelta.ci_sono %}disabled{% endif %}>{{ icona('spunta', 15) }} Sì, tieni{{ 'l' ~ fine }} <kbd data-tasto-di="rivedi.approva">A</kbd></button>
     </div>
     {% endif %}
-    <p class="minuscolo tenue rr-dopo">Se lo tieni, lo scatto vero va in &laquo;Originali&raquo; e il ritocco si toglie quando vuoi dal pannello &laquo;i&raquo;.</p>
-
+    <p class="minuscolo tenue rr-dopo">Se lo tieni, lo scatto vero va in &laquo;Originali&raquo; e il ritocco si toglie quando vuoi dal pannello &laquo;i&raquo;.</p>{% endblock %}
     {% endif %}
     <p class="esito-rivedi" id="esito-rivedi" aria-live="polite"></p>
 </div>

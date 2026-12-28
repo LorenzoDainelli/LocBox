@@ -107,10 +107,9 @@ def test_la_pagina_di_una_persona_mette_prima_chi_e(archivio_pieno):
     pagina = _cliente().get(f"/persone/{chi}").text
     assert "persona 3" in pagina
     assert f'href="/?persona={chi}"' in pagina
-    assert "La riconosce male?" in pagina
     assert 'data-apri-finestra="insegna"' in pagina
     assert re.search(r'<dialog class="finestra" id="insegna"', pagina)
-    assert pagina.index("Le sue facce") < pagina.index("La riconosce male?")
+    assert pagina.index("persona 3") < pagina.index("Le sue facce")
 
 
 def test_insegnare_riapre_la_finestrella(archivio_pieno, monkeypatch):
@@ -135,19 +134,22 @@ def test_chi_e_ha_il_conto_e_i_tasti(archivio_pieno):
 
 def test_il_cassetto_vuoto_lo_dice(archivio_pieno):
     pagina = _cliente().get("/persone/cassetto").text
-    assert "Il cassetto è vuoto" in pagina
+    assert "Nessun doppione da guardare" in pagina
+
+
+PASSI_DELLA_GUIDA = ("/benvenuto", "/benvenuto/chiave", "/benvenuto/modelli", "/benvenuto/cartella", "/benvenuto/lavoro")
 
 
 @pytest.mark.parametrize("passo, indirizzo", [(1, "/benvenuto"), (2, "/benvenuto/chiave"),
                                               (3, "/benvenuto/modelli"), (4, "/benvenuto/cartella"),
-                                              (5, "/benvenuto/lavoro"), (6, "/benvenuto/pronto")])
+                                              (5, "/benvenuto/lavoro")])
 def test_la_guida_non_ha_il_menu_e_dice_a_che_passo_sei(archivio_pieno, passo, indirizzo):
     pagina = _cliente().get(indirizzo).text
     assert "guscio-guida" in pagina
     assert 'aria-label="Le parti del programma"' not in pagina
-    assert f"Passo {passo} di 6" in pagina
-    assert 'aria-current="step"' in pagina
-    assert 'href="/">Salta e vai alle foto' in pagina
+    [qui] = re.findall(r'<a href="([^"]+)" aria-current="step"', pagina)
+    assert qui == indirizzo and PASSI_DELLA_GUIDA[passo - 1] == indirizzo
+    assert 'href="/">Salta</a>' in pagina
 
 
 def test_fuori_dalla_guida_il_menu_c_e(archivio_pieno):

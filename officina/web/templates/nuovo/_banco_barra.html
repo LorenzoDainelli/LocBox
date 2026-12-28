@@ -1,0 +1,7 @@
+{% macro barra(quale) %}
+<nav class="ba bp-barra" data-barra-animata aria-label="Banco prove">
+    <a class="ba-t" href="/prova-sul-video"{% if quale == "prova" %} aria-current="page"{% endif %}>Prova sul video</a>
+    <a class="ba-t" href="/banco-prove#gare" data-parte="gare"{% if quale == "gare" %} aria-current="page"{% endif %}>Le gare</a>
+    <a class="ba-t" href="/banco-prove#tempi" data-parte="tempi">Tempi delle pagine</a>
+</nav>
+{% endmacro %}

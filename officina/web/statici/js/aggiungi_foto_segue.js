@@ -50,6 +50,7 @@ function riempi(ultime, conMovimento) {
 function aggiorna(dati) {
     scrivi("numero-fatti", numeroAParole(dati.fatti));
     scrivi("riga-stato", `di ${numeroAParole(dati.totale)} file · ${dati.quanto_manca}`);
+    scrivi("percento-importazione", `${Math.round(dati.percentuale)}%`);
     scrivi("bollo-importazione", `In corso · ${Math.round(dati.percentuale)}%`);
     const barra = document.getElementById("barra");
     if (barra) barra.style.width = `${dati.percentuale}%`;

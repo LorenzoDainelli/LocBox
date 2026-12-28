@@ -45,6 +45,7 @@ def test_albero_tutto_aperto_e_si_scorre_di_lato(archivio_pieno):
 
         pagina.route("http://prova/**", passa)
         pagina.goto("http://prova/officina")
+        pagina.locator("#et-vista").click()
         pagina.wait_for_selector(f'[data-nodo="{catena[-1]}"]')
         for quale in catena:
             assert pagina.locator(f'[data-nodo="{quale}"]').count() == 1

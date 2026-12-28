@@ -1,0 +1,34 @@
+{% from "_icone.html" import icona %}
+{% set mancano = modelli | rejectattr("in_casa") | list %}
+<div class="im-testa">
+    <div class="im-dice"><p>Modelli</p>
+        <small>{% if mancano %}{{ modelli|length - mancano|length }} pronti su {{ modelli|length }}{% else %}Tutti pronti.{% endif %}</small></div>
+    {% if mancano and not scaricamento.sta_lavorando %}
+    <form method="post" action="/modelli/scarica-quel-che-manca">
+        <input type="hidden" name="dove_torno" value="/impostazioni#da-scaricare">
+        <button class="tasto-comando" type="submit">Scarica quello che manca</button>
+    </form>
+    {% endif %}
+</div>
+<div id="corso-modelli" class="im-corso" data-lavorava="{{ 1 if scaricamento.sta_lavorando else 0 }}"{% if not scaricamento.sta_lavorando and not scaricamento.guasto %} hidden{% endif %}>
+    <p><span id="stato-modelli" role="status">{% if scaricamento.sta_lavorando %}Sto scaricando {{ scaricamento.cosa }}.{% endif %}</span>
+        <span class="tenue numeri" id="quanti-modelli"></span></p>
+    <span class="barretta" id="barra-modelli-zona" hidden><span id="barra-modelli" style="width:0%"></span></span>
+    <small id="righe-modelli">{{ scaricamento.righe[-1] if scaricamento.righe else "" }}</small>
+    <p class="im-male" id="guasto-modelli"{% if not scaricamento.guasto %} hidden{% endif %}>{{ scaricamento.guasto }}</p>
+</div>
+<div class="im-modelli">
+    {% for modello in modelli %}
+    <div>
+        <b>{{ modello.titolo }}</b>
+        <span>{{ modello.a_cosa_serve }}</span>
+        <em class="numeri">{% if not modello.pesa_davvero %}circa {% endif %}{{ modello.peso }}</em>
+        {% if modello.in_casa %}<i class="im-pronto">{{ icona('spunta', 15) }}Pronto</i>{% else %}
+        <form method="post" action="/modelli/scarica">
+            <input type="hidden" name="quale" value="{{ modello.quale }}">
+            <input type="hidden" name="dove_torno" value="/impostazioni#da-scaricare">
+            <button class="im-nudo" type="submit"{% if scaricamento.sta_lavorando %} disabled{% endif %}>{{ 'Rimetti a posto' if modello.solo_librerie else 'Scarica' }}</button>
+        </form>{% endif %}
+    </div>
+    {% endfor %}
+</div>

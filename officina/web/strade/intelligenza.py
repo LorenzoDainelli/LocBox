@@ -1012,9 +1012,12 @@ def togli_una_parte(parte_id: int):
 def pagina_intelligenza(richiesta: Request):
     from officina import parole as parole_mod
     from officina.descrittori import pronti
+    from officina.modello import copertine
 
     archivio = accesso.aperto()
     mancano = quanti_mancano_ia(archivio)
+    with archivio.lettura() as connessione:
+        foto_al_centro = next(iter(copertine.le_ultime(connessione, 1)), None)
     in_casa = {
         "impronte": bool(pronti(archivio.dove.modelli)),
         "volti": not volti_rilevatore.cosa_manca(archivio.dove.modelli),
@@ -1024,6 +1027,7 @@ def pagina_intelligenza(richiesta: Request):
     return base.pagine.TemplateResponse(richiesta, "intelligenza.html", {
         **base.comune(richiesta, "intelligenza"),
         "mancano": mancano,
+        "foto_al_centro": foto_al_centro,
         "in_casa": in_casa,
         "fila": come_va_la_fila_ia(),
         "volti_dove": _volti_dove(archivio),

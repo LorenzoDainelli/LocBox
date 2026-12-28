@@ -14,13 +14,14 @@
         <button class="tasto-comando principale" type="button" data-nuovo-luogo aria-controls="lu-nuovo">{{ icona('piu', 15) }} Nuovo luogo</button>
     </div>
 
-    <form class="lu-nuovo" id="lu-nuovo" hidden>
+    {% block modulo_nuovo %}<form class="lu-nuovo" id="lu-nuovo" hidden>
         <input class="campo" type="text" name="nome" maxlength="120" placeholder="Nome del nuovo luogo" required aria-label="Nome del nuovo luogo">
         <input class="campo" type="text" name="dentro" role="combobox" data-scegli-luogo="1" placeholder="Dentro… (vuoto = in cima)" aria-label="Dentro quale luogo">
         <button class="tasto-comando principale" type="submit">Aggiungi</button>
         <button class="tasto-comando nudo" type="button" data-chiudi>Lascia stare</button>
-    </form>
+    </form>{% endblock %}
 
+    {% block elenco_dei_luoghi_miei %}
     <div class="campo-cerca lu-cerca" id="lu-cerca-riga">
         <span class="segno">{{ icona('cerca', 15) }}</span>
         <input id="lu-cerca" type="search" autocomplete="off" spellcheck="false" placeholder="Cerca un luogo" aria-label="Cerca un luogo">
@@ -69,13 +70,14 @@
             <a class="lu-voce lu-voce-va" href="/tempo">{{ icona('bussola', 15) }}<span><b>Tempo e mappa</b><span class="piccolo tenue">Le tue foto su una mappa e giorno per giorno.</span></span></a>
         </div>
     </details>
+    {% endblock %}
 
-    <p class="lu-esito" id="lu-esito" role="status" aria-live="polite" hidden></p>
+    {% block fondo_dei_luoghi %}<p class="lu-esito" id="lu-esito" role="status" aria-live="polite" hidden></p>
     <template id="lu-segno-luogo">{{ icona('luoghi', 34) }}</template>
+    <script id="lu-dati" type="application/json">{{ elenco_dei_luoghi|safe }}</script>{% endblock %}
 </div>
 </main>
 </div>
-<script id="lu-dati" type="application/json">{{ elenco_dei_luoghi|safe }}</script>
 {% endblock %}
 
 {% block coda %}

@@ -1,6 +1,7 @@
 import { chiedi, mandaModulo, leggiDatiIncorporati, siStaScrivendo }
     from "/statici/js/comune.js";
 import { albero_e_aperto, chiudi_albero } from "/statici/js/albero_sopra.js";
+import { collega, vista } from "/statici/js/albero_viste.js";
 import { e as tastoDi, nomeDi } from "/statici/js/tasti.js";
 import { chiediUnNome, chiediSeSi, chiediAlcuni, htmlFidato } from "/statici/js/finestrina.js";
 
@@ -34,7 +35,8 @@ const PAROLE = LUOGHI
 const $ = (nome) => document.getElementById(P + nome);
 const iniziali = leggiDatiIncorporati(P + "dati-albero") || { nodi: [] };
 
-const ALTO = 34;
+const RAMI = vista() === "rami";
+const ALTO = RAMI ? 40 : 34;
 const CORPO = 13;
 
 const SALUTE = LUOGHI
@@ -43,7 +45,7 @@ const SALUTE = LUOGHI
     ? { nutrire: "senza esempi: dagli qualche esempio", crescita: "impara dai tuoi esempi", salute: "cercato con le parole inglesi" }
     : { nutrire: "da nutrire", crescita: "in crescita", salute: "in salute" };
 const SPAZIO_FRA_COLONNE = 62;
-const RIGA = 20;
+const RIGA = RAMI ? 7 : 20;
 const VICINO_QUADRATINO = 70;
 const VICINO_FILO = 58;
 
@@ -172,7 +174,7 @@ function larghezza(n) {
     const extra = segno ? misuratore.measureText(segno).width + 6 : 0;
     const haFigli = figliDi(n.id).length > 0;
 
-    return Math.max(150, Math.ceil(24 + (haFigli ? 24 : 0) + 14 + nome + extra + 8 + conto + 8 + 16));
+    return Math.max(150, Math.ceil(24 + (haFigli ? 24 : 0) + (RAMI ? 40 : 14) + nome + extra + 8 + conto + 8 + 16));
 }
 
 function segnoDellIdea(n) {
@@ -401,6 +403,7 @@ function disegnaTutto() {
             (figli ? `<span class="interruttore-ramo" data-ramo="${n.id}">` +
                      `${stato.chiusi[n.id] ? "+" : "−"}</span>` : "") +
             `<span class="salute corsia-${n.corsia || "nessuna"}" title="${SALUTE[n.corsia] || (LUOGHI ? "senza coordinate" : OGGETTI ? "" : "non ancora misurato")}"></span>` +
+            (RAMI ? viste.copertina(n) : "") +
             `<span class="nome">${scampa(n.nome)}</span>` +
             (segnoDellIdea(n) ? `<span class="idea">${scampa(segnoDellIdea(n))}</span>` : "") +
             `<span class="conto numeri">${n.esempi}</span>` +
@@ -428,6 +431,7 @@ function disegnaTutto() {
         mondo.appendChild(elemento);
     });
 
+    viste?.disegna();
     applicaVista();
     scriviSuggerimenti();
     segnalaRiaddestramento();
@@ -1694,7 +1698,15 @@ document.addEventListener("luoghi-cambiati", async () => {
     try { await ricarica(); disegna(); } catch (errore) {  }
 });
 
+const viste = collega({
+    P, stato, genere: LUOGHI ? "luoghi" : OGGETTI ? "oggetti" : "cose", tela: $("albero-tela"), nuovo: PAROLE.nuovo, molti: PAROLE.molti,
+    figliDi, nodo, discendenti, disegna, avvisa, crea: creaUnNodoDentro, conferma: chiediConferma, attiva: sonoAttiva,
+    scegli(id) { stato.scelto = id; disegna(); apriPannello(id); },
+    lascia() { stato.scelto = null; svuotaPannello(); disegna(); },
+});
+
 stato.archiviati = false;
+if (RAMI) for (const n of stato.nodi) if (n.genitore && nodo(n.genitore)?.genitore) stato.chiusi[n.genitore] = true;
 try { disegna(); } catch (errore) { console.error(errore); }
 rimettiAFuoco(false, false);
 if (document.fonts && document.fonts.ready) {

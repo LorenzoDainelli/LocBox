@@ -1,0 +1,17 @@
+{% extends "vecchia/perche-mancano.html" %}
+{% from "_icone.html" import icona %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/mancano.css') }}">{% endblock %}
+{% block pm_testa %}
+<header class="mn-testa">
+    <a class="mn-ind" href="/intelligenza" aria-label="Torna all'intelligenza artificiale">{{ icona("indietro", 18) }}</a>
+    <h1>Perché mancano le impronte</h1>
+    {% if cosa.scatti %}<p>{{ cosa.in_tutto|numero }} {{ "scatto" if cosa.in_tutto == 1 else "scatti" }}{% if cosa.in_tutto > cosa.scatti|length %}, qui i primi {{ cosa.scatti|length }}{% endif %}</p>{% endif %}
+    <span></span>
+    {% if tolti %}<button class="tasto-linea" type="button" data-mn-apri="tolti-dal-programma">Tolti {{ tolti|length }}</button>{% endif %}
+    {% if cosa.scatti %}<button class="tasto-linea" type="button" data-mn-apri="pm-tecnici">Dettagli tecnici</button>{% endif %}
+</header>
+{% endblock %}
+{% block coda %}
+{{ super() }}
+<script type="module" src="{{ statico('/statici/js/mucchi.js') }}"></script>
+{% endblock %}

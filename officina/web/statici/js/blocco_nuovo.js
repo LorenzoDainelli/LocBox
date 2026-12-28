@@ -1,5 +1,6 @@
 import { movimentoAcceso } from "./comune.js";
-import { fotinaViva } from "./fotina_viva.js";
+import { arrivaInVolo, fotinaViva } from "./fotina_viva.js";
+import { INSIEME, muovi, scuoti } from "./moti.js";
 
 const pagina = document.getElementById("bl");
 const modulo = document.getElementById("bl-modulo");
@@ -18,25 +19,38 @@ const fotina = fotinaViva(pagina.querySelector(".fv"), {
     campo, attesa, umoreDiPartenza: dorme ? "sonno" : "", sonnecchia: !dorme,
 });
 
+const altri = () => [...pagina.children].filter((cosa) => !cosa.matches(".fv, h1, [hidden]"));
+
 function di(testo, nota = false) {
-    if (detto.textContent !== testo) detto.textContent = testo;
+    if (detto.textContent !== testo) {
+        const prima = detto.textContent;
+        detto.textContent = testo;
+        if (testo && testo.slice(0, 12) !== prima.slice(0, 12)) muovi(detto, [{ opacity: 0, transform: "translateY(-8px)" }, {}], 260);
+    }
     detto.classList.toggle("nota", nota);
 }
 
 function sbagliata() {
     fotina.no();
-    if (movimentoAcceso()) {
-        modulo.animate([0, -9, 8, -6, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 480 });
-    }
+    scuoti(modulo);
     setTimeout(() => { if (fotina.umore() === "no") fotina.cambia(dorme ? "sonno" : ""); }, 950);
 }
 
 async function entra(vai) {
-    fotina.cambia("felice");
-    fotina.salta();
     if (movimentoAcceso()) {
-        pagina.classList.add("via");
-        await pausa(900);
+        if (dorme) {
+            di("Riapro l'archivio…", true);
+            fotina.cambia("");
+            fotina.spingi("y", -380);
+            fotina.spingi("k", 3);
+            await pausa(1300);
+            di("");
+        }
+        fotina.parte();
+        altri().forEach((cosa, i, tutte) => muovi(cosa, [{}, { opacity: 0, transform: "translateY(16px)" }], 240, (tutte.length - 1 - i) * 30, INSIEME, "forwards"));
+        await pausa(620);
+        fotina.cambia("segno");
+        await pausa(90);
     }
     location.href = vai || "/";
 }
@@ -131,6 +145,7 @@ function mostraWindows() {
 }
 
 mostraWindows();
+altri().forEach((cosa, i) => muovi(cosa, [{ opacity: 0, transform: "translateY(18px)" }, {}], 420, (arrivaInVolo() ? 380 : 120) + i * 70));
 window.addEventListener("pywebviewready", mostraWindows);
 if ("sbagliata" in pagina.dataset) sbagliata();
 polso();

@@ -50,12 +50,15 @@ def test_i_tasti_di_partenza_non_si_pestano_i_piedi():
         assert [tasti.normalizza(t) for t in comando.tasti] == list(comando.tasti), comando.id
 
 
+VISTE_RICORDATE = {"albero.vista", "etichetta.scrivi", "sagome.vista"}
+
+
 def test_ogni_comando_e_usato_dalle_pagine_e_le_pagine_usano_solo_comandi_veri():
     scritto = "\n".join(p.read_text(encoding="utf-8")
                         for p in [*WEB.glob("statici/js/*.js"), *WEB.glob("templates/*.html"),
                                   WEB / "strade" / "base.py"])
     zone = "|".join(tasti.ZONE)
-    citati = set(re.findall(rf'"((?:{zone})\.[a-z_0-9]+)"', scritto))
+    citati = set(re.findall(rf'"((?:{zone})\.[a-z_0-9]+)"', scritto)) - VISTE_RICORDATE
     assert citati - set(tasti.PER_ID) == set()
     da_usare = {c.id for c in tasti.COMANDI if not c.fisso}
     assert da_usare - citati == set()

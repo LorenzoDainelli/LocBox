@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -118,16 +120,14 @@ def test_le_persone_hanno_il_prossimo_passo_e_le_fasce(cliente, archivio_pieno):
         persone.crea(connessione)
         persone.crea(connessione, "persona 1")
     pagina = cliente.get("/persone").text
-    assert "pagina-persone persone-a" in pagina
-    assert 'class="carta fu-prossimo pe-invito pe-prossimo"' in pagina and 'href="/persone/mazzo"' in pagina
-    assert "Con un nome" in pagina and "Senza nome, già utili" in pagina
+    assert 'class="pagina pagina-persone pn-pagina"' in pagina
+    assert re.search(r'href="/persone/mazzo"[^>]*>Da nominare', pagina)
+    assert pagina.index('class="pe-griglia grande"') < pagina.index("<h2>Senza nome</h2>") < pagina.index('class="pe-griglia piccola"')
     assert "persona 1" in pagina
     assert 'src="/statici/js/mazzo.js' not in pagina
 
 
 def test_telefono_e_computer_hanno_la_loro_pagina(cliente):
-    import re
-
     risposta = cliente.post("/telefono/nuovo", data={"nome": "telefono 1", "sistema": "ios"},
                             headers={"referer": "http://testserver/fuori"},
                             follow_redirects=False)
@@ -158,23 +158,16 @@ def test_i_tasti_premuti_da_telefono_e_computer_tornano_li(cliente, tmp_path):
     assert risposta.headers["location"] == "/fuori?dove=computer"
 
 
-def test_le_impronte_hanno_una_riga_per_modello(cliente):
-    pagina = cliente.get("/benvenuto/lavoro").text
-    assert 'class="riquadro im im-a"' in pagina
-    assert 'data-riga="disegnato"' in pagina
+def test_le_impronte_si_avviano_da_intelligenza_e_non_dalla_guida(cliente):
+    guida = cliente.get("/benvenuto/lavoro").text
+    assert "data-impronte" not in guida and "/misura/impronte" not in guida
+    pagina = cliente.get("/intelligenza").text
+    assert 'data-arco="impronte"' in pagina and "data-avvia" in pagina
     assert 'name="descrittore"' not in pagina
-    assert "data-calcola" in pagina and "data-ferma" in pagina
     assert "data-racconto" not in pagina and "data-pillola=" not in pagina
-
-
-def test_la_guida_usa_lo_stesso_riquadro_delle_impronte(cliente):
-    pagina = cliente.get("/benvenuto/lavoro").text
-    assert "data-impronte" in pagina
-    assert 'name="descrittore"' not in pagina
-    assert 'value="/benvenuto/lavoro"' in pagina
 
 
 def test_in_elaborazione_non_si_sceglie_piu_il_modello_delle_impronte(cliente):
     pagina = cliente.get("/impostazioni").text
-    sezione = pagina.split('id="c2"', 1)[1].split('id="c3"', 1)[0]
+    sezione = pagina.split('id="foto-e-video"', 1)[1].split('id="sicurezza"', 1)[0]
     assert "impronte_con_quali" not in sezione

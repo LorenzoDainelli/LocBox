@@ -60,7 +60,7 @@
         ultima = img ? { img, quando: Date.now() } : null;
     }, true);
     window.addEventListener("pageswap", (evento) => {
-        if (!evento.viewTransition) return;
+        if (!evento.viewTransition || document.documentElement.dataset.vola) return;
         const voce = evento.activation && evento.activation.entry;
         const verso = voce ? new URL(voce.url) : null;
         const va = verso && /^\/scatto\/\d+/.test(verso.pathname);
@@ -77,7 +77,7 @@
         salta(evento.viewTransition);
     });
     window.addEventListener("pagereveal", (evento) => {
-        if (!evento.viewTransition) return;
+        if (!evento.viewTransition || document.documentElement.dataset.vola) return;
         let dalla = false;
         try { dalla = sessionStorage.getItem("mv.foto") === "1"; sessionStorage.removeItem("mv.foto"); } catch (errore) { }
         const sfoglia = sfogliata();

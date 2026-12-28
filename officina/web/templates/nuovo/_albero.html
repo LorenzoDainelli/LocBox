@@ -1,0 +1,42 @@
+{% extends "vecchia/_albero.html" %}
+{% from "_icone.html" import icona %}
+{% import "_mappa_luoghi.html" as mappa_luoghi %}
+{% import "_mappa_oggetti.html" as mappa_oggetti %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/barra_animata.css') }}"><link rel="stylesheet" href="{{ statico('/statici/css/nuovo/albero.css') }}">{% endblock %}
+{% block classi %} mappa-nuova{% endblock %}
+{% block testa %}
+<div class="mappa-testa an-testa">
+    <button class="al-ic" id="chiudi-albero" type="button" aria-label="Indietro">{{ icona('indietro', 18) }}</button>
+    <h1>Albero dei nodi</h1><span id="albero-da" hidden></span>
+    <nav class="ba mappa-schede" data-barra-animata role="tablist" aria-label="Quale albero">
+        <button class="ba-t" id="scheda-cose" type="button" role="tab" aria-selected="true">Cose</button>
+        <button class="ba-t" id="scheda-persone" type="button" role="tab" aria-selected="false">Persone</button>
+        <button class="ba-t" id="scheda-luoghi" type="button" role="tab" aria-selected="false">Luoghi</button>
+        <button class="ba-t" id="scheda-oggetti" type="button" role="tab" aria-selected="false">Oggetti</button>
+    </nav>
+    <div class="campo-cerca" id="cerca-nella-mappa">
+        <span class="segno">{{ icona('cerca', 17) }}</span>
+        <input id="cerca-mappa" type="text" autocomplete="off" spellcheck="false" placeholder="Cerca un nodo" aria-label="Cerca un nodo">
+    </div>
+    <span class="an-largo solo-cose"></span>
+    {{ mappa_luoghi.testa("luoghi-") }}
+    {{ mappa_oggetti.testa("oggetti-") }}
+    <button class="an-tasto solo-cose" id="mostra-archiviati" type="button">mostra archiviati</button>
+    <button class="an-tasto solo-cose an-fuoco" id="rimetti-a-fuoco" type="button">Rimetti a fuoco</button>
+    <button class="an-tasto solo-cose" id="nuovo-nodo" type="button">{{ icona('piu', 17) }}Nuovo nodo</button>
+    <div class="mappa-tecnici solo-cose">
+        <button class="tasto-linea tasto-tecnici" type="button" id="albero-tecnici"><span class="tecnici-prima">Dettagli tecnici</span><span class="tecnici-dopo" aria-hidden="true">{{ icona('spunta', 16) }}Copiati!</span></button>
+        <div class="tecnici-riserva" hidden>
+            <p>Non sono riuscito a copiare. Il testo è selezionato: premi Ctrl+C.</p>
+            <pre class="tecnici-testo"></pre>
+        </div>
+        <span class="solo-lettori" role="status"></span>
+    </div>
+</div>
+<template id="an-segno-albero">{{ icona('albero', 22) }}</template>
+<template id="an-segno-cose">{{ icona('etichetta', 20) }}</template>
+<template id="an-segno-luoghi">{{ icona('luoghi', 20) }}</template>
+<template id="an-segno-oggetti">{{ icona('cubo', 20) }}</template>
+<template id="an-segno-piu">{{ icona('piu', 20) }}</template>
+<template id="an-segno-x">{{ icona('x', 18) }}</template>
+{% endblock %}

@@ -57,6 +57,9 @@ def test_filtri_e_selezione_nella_barra(archivio_pieno, nuova):
         pagina.locator(".ga-via").click()
         pagina.wait_for_selector(".ga-via", state="detached")
 
+        pagina.wait_for_function("""() => document.querySelector('.scheda')
+            && !document.querySelector('#griglia').getAnimations({ subtree: true })
+                .some((moto) => moto.playState === 'running')""")
         pagina.locator(".scheda .scelta").first.click(force=True)
         barra = pagina.locator("#barra-selezione")
         barra.wait_for(state="visible")
@@ -127,7 +130,7 @@ def test_lo_scatto_nel_browser(archivio_pieno, scatto_nuovo):
         pagina.locator("[data-apri-altro]").click()
         assert pagina.locator("[data-stella] .sc-no").is_visible()
         pagina.keyboard.press("Escape")
-        assert not pagina.locator("[data-menu-altro]").is_visible()
+        pagina.locator("[data-menu-altro]").wait_for(state="hidden")
         pagina.locator("[data-pieno]").click()
         assert not pagina.locator("header.alta").is_visible()
         pagina.keyboard.press("ArrowRight")

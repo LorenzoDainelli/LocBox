@@ -508,16 +508,15 @@ def cliente(con_i_valori):
 def test_la_galleria_ha_la_tendina_degli_fps(cliente, monkeypatch):
     monkeypatch.setattr(comune, "gia_ripreso", True)
     pagina = html.unescape(cliente.get("/").text)
-    assert pagina.count('data-gruppo="fps"') == 1
-    assert "<span>FPS dei video</span>" in pagina
+    assert pagina.count("<h3>FPS dei video</h3>") == 1
     for fascia, (nome, quanti) in vista.FPS.items():
         assert (f'<a class="voce-filtro " href="/?fps={fascia}">') in pagina
-        assert f'{nome} <span class="tenue">· {quanti}</span>' in pagina
+        assert f'{nome} <span class="tenue">{quanti}</span>' in pagina
         assert f'data-numero="fps:{fascia}"' in pagina
     filtrata = html.unescape(cliente.get("/?fps=medi").text)
     assert '<a class="voce-filtro piena" href="/">' in filtrata
     assert '<a class="voce-filtro " href="/?fps=alti">' in filtrata
-    assert "<span>FPS dei video · 1</span>" in filtrata
+    assert 'data-gruppo="altro"' in filtrata.split("FPS medi · da 56 a 85 FPS", 1)[0]
     assert "FPS medi · da 56 a 85 FPS" in filtrata
     numeri = cliente.get("/api/conteggi?fps=medi").json()
     assert numeri["fps"] == {fascia: len(nomi) for fascia, nomi in FASCE.items()}

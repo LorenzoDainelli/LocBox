@@ -53,7 +53,8 @@ def test_la_lente_mostra_la_faccia_e_il_tasto_la_toglie(archivio_pieno):
         pagina.locator(".mz-f").click()
         tasto.click()
         pagina.wait_for_url("**/persone")
-        pagina.locator(".vo-tolti summary").click()
+        pagina.click("#pe-linguetta-ignorati")
+        sync_api.expect(pagina.locator(".vo-tolti")).to_be_visible()
         pagina.wait_for_timeout(500)
         _foto(pagina, "tolti.png")
         pagina.locator("[data-rimetti-volto]").first.click()
@@ -77,7 +78,7 @@ def test_una_faccia_spuntata_prima_che_la_pagina_sia_pronta_conta(archivio_pieno
     try:
         ferme = []
         pagina.route("**/statici/js/volti.js*", lambda strada: ferme.append(strada))
-        pagina.goto(f"http://prova/persone/{chi}", wait_until="commit")
+        pagina.goto("http://prova/persone/mazzo", wait_until="commit")
         pagina.locator(".mz-f").first.click()
         assert pagina.locator("#non-e-un-volto").is_disabled()
         while not ferme:

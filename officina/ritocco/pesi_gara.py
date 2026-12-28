@@ -23,6 +23,7 @@ COSA = "modelli_togli"
 CARTELLA = "togli"
 IN_ARRIVO = "_in_arrivo"
 ELENCO = Path(__file__).with_name("pesi_gara.json")
+PER_I_VIDEO = frozenset({"svor", "effecterase"})
 MARGINE = 2 * 10 ** 9
 ATTESA_RETE = 10.0
 
@@ -86,6 +87,19 @@ def byte_in_tutto() -> int:
 def byte_che_mancano(cartella_modelli: Path) -> int:
     return sum(_impronta_e_byte(*voce)[1] - _gia_arrivati(cartella_modelli, *voce)
                for voce in _mancano(cartella_modelli))
+
+
+def dei_modelli(cartella_modelli: Path) -> list[dict]:
+    fuori = []
+    for chi, voce in elenco()["modelli"].items():
+        file = file_di(chi)
+        byte = sum(_impronta_e_byte(*uno)[1] for uno in file)
+        arrivati = sum(_impronta_e_byte(*uno)[1] if _c_e(cartella_modelli, *uno)
+                       else _gia_arrivati(cartella_modelli, *uno) for uno in file)
+        fuori.append({"titolo": voce["titolo"], "in_casa": e_in_casa(cartella_modelli, chi),
+                      "per": "video" if chi in PER_I_VIDEO else "foto", "byte": byte,
+                      "percento": round(arrivati * 100 / byte, 1) if byte else 0})
+    return fuori
 
 
 def byte_liberi(cartella_modelli: Path) -> int | None:
@@ -234,6 +248,5 @@ class Scaricatore:
         stato.update(byte_mancano=mancano, byte_totali=byte_in_tutto(),
                      byte_liberi=byte_liberi(self.cartella),
                      in_casa=not _mancano(self.cartella),
-                     modelli=[{"titolo": voce["titolo"], "in_casa": e_in_casa(self.cartella, chi)}
-                              for chi, voce in elenco()["modelli"].items()])
+                     modelli=dei_modelli(self.cartella))
         return stato

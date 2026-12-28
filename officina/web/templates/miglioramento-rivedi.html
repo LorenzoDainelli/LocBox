@@ -11,7 +11,7 @@
 <main class="zona-principale">
 <div class="pagina pagina-rivedi">
 
-    <div class="rv-testa">
+    {% block rv_testa %}<div class="rv-testa">
         <a class="ps-torna" href="/miglioramento">{{ icona('indietro', 14) }} La coda</a>
         {% if scelta %}
         <h1 class="rv-titolo">Da rivedere <span class="tenue numeri" data-rv-dove>{{ scelta.posizione|numero }} di {{ scelta.quante|numero }}</span>
@@ -20,7 +20,7 @@
             {% if scelta.scatto_id %}<a href="/scatto/{{ scelta.scatto_id }}">{{ scelta.nome }}</a>{% else %}{{ scelta.nome }}{% endif %}
         </span>
         {% endif %}
-    </div>
+    </div>{% endblock %}
 
     <div class="avviso" role="status" id="rv-applico"{% if not applico.sta_lavorando %} hidden{% endif %}>
         <span>Sto applicando le scelte fatte: <b class="numeri" data-applico>{{ applico.fatte|numero }} di {{ applico.totale|numero }}</b>.
@@ -163,7 +163,7 @@
         </div>
     </div>
 
-    <div class="rivedi-comandi">
+    {% block rv_comandi scoped %}<div class="rivedi-comandi">
         <span class="in-fila" role="group" aria-label="Come metterle">
             <button class="pillola piena" type="button" data-modo="affiancate" aria-pressed="true">Affiancate</button>
             <button class="pillola" type="button" data-modo="tendina" aria-pressed="false">Tendina</button>
@@ -199,10 +199,10 @@
         <span class="minuscolo tenue spinge">
             <span data-spiega-tendina hidden>Trascina la riga: a sinistra com'era, a destra com'è {{ 'venuto' if scelta.genere == 'video' else 'venuta' }}. </span>rotella per ingrandire, trascina per spostarti
         </span>
-    </div>
+    </div>{% endblock %}
     {% endif %}
 
-    <div class="rivedi-decidi">
+    {% block rv_decidi scoped %}<div class="rivedi-decidi">
         <button class="tasto-comando principale" type="button" data-decidi="approva" data-tasto-a
                 {% if not scelta.ci_sono or scelta.bloccata %}disabled{% endif %}
                 aria-pressed="{{ 'true' if scelta.in_sospeso == 'approva' else 'false' }}">{{ icona('spunta', 15) }} Approva <kbd data-tasto-di="rivedi.approva">A</kbd></button>
@@ -224,7 +224,7 @@
         {% if scelta.live %}
         <span class="minuscolo tenue" data-live>è una Live: foto e video si approvano o si rifiutano insieme</span>
         {% endif %}
-    </div>
+    </div>{% endblock %}
 
     {% endif %}
     <p class="esito-rivedi" id="esito-rivedi" aria-live="polite"></p>

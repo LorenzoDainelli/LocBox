@@ -148,7 +148,8 @@ def test_la_galleria_mostra_le_tendine_della_macchina(archivio, tmp_path, monkey
     monkeypatch.setattr(accesso, "aperto", lambda: archivio)
     cliente = TestClient(app, client=("127.0.0.1", 51000))
     pagina = cliente.get("/").text
-    assert 'data-gruppo="fotocamere"' in pagina and 'data-gruppo="obiettivi"' in pagina
+    altro = pagina.split('data-gruppo="altro"', 1)[1]
+    assert 'data-numero="fotocamere:' in altro and 'data-numero="obiettivi:' in altro
     assert "Canon EOS 80D" in pagina
     numeri = cliente.get("/api/conteggi").json()
     assert sum(numeri["fotocamere"].values()) == 2

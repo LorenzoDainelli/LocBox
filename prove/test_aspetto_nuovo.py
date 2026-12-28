@@ -23,7 +23,8 @@ def _scritta(cartella, nome):
     return aspetto_nuovo.Pagine(directory=str(cartella)).get_template(nome).render()
 
 
-def test_senza_accenderla_resta_la_pagina_di_prima(cartella):
+def test_senza_accenderla_resta_la_pagina_di_prima(cartella, monkeypatch):
+    monkeypatch.setattr(aspetto_nuovo, "PRONTE", frozenset())
     assert _scritta(cartella, "luoghi.html") == "vecchia luoghi.html"
 
 

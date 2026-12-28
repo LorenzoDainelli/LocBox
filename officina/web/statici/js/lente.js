@@ -12,6 +12,7 @@ caselle.forEach((casella) => {
         evento.preventDefault();
         evento.stopImmediatePropagation();
         casella.value = "";
+        casella.dispatchEvent(new Event("input"));
         casella.blur();
     });
 });

@@ -19,6 +19,11 @@ PARTENZA: dict[str, str] = {
     "accento": "arancio",
 }
 
+SEMPRE_SCURO = True
+TINTA = "tinta"
+NESSUNA_TINTA = "nessuna"
+TRE_COLORI = re.compile(r"#[0-9A-F]{6}(,#[0-9A-F]{6}){2}")
+
 
 def leggi() -> dict[str, str]:
     scritto = carta.leggi().get("aspetto")
@@ -27,10 +32,30 @@ def leggi() -> dict[str, str]:
         for chiave, valore in scritto.items():
             if chiave in SCELTE and valore in SCELTE[chiave]:
                 fuori[chiave] = valore
+        tinta = scritto.get(TINTA)
+        if isinstance(tinta, str) and TRE_COLORI.fullmatch(tinta):
+            fuori[TINTA] = tinta
+    if SEMPRE_SCURO:
+        fuori["tema"] = "scuro"
     return fuori
 
 
+def _imposta_la_tinta(valore: str) -> dict[str, str]:
+    if valore != NESSUNA_TINTA and not TRE_COLORI.fullmatch(valore):
+        raise ErroreOfficina("Questo non è un colore.")
+    tutta = carta.leggi()
+    attuale = dict(tutta["aspetto"]) if isinstance(tutta.get("aspetto"), dict) else {}
+    attuale.pop(TINTA, None)
+    attuale["accento"] = PARTENZA["accento"]
+    if valore != NESSUNA_TINTA:
+        attuale[TINTA] = valore
+    carta.aggiorna(aspetto=attuale)
+    return leggi()
+
+
 def imposta(chiave: str, valore: str) -> dict[str, str]:
+    if chiave == TINTA:
+        return _imposta_la_tinta(valore)
     if chiave not in SCELTE:
         raise ErroreOfficina(f"Non conosco la voce «{chiave}» dell'aspetto.")
     if valore not in SCELTE[chiave]:
@@ -47,7 +72,11 @@ def attributi_html(scelte: dict[str, str]) -> str:
         pezzi.append('data-theme="dark"')
     elif scelte["tema"] == "chiaro":
         pezzi.append('data-theme="light"')
-    if scelte["accento"] == "bianco":
+    if TINTA in scelte:
+        chiara, scura, scritta = scelte[TINTA].split(",")
+        pezzi.append('data-accento="tinta" '
+                     f'style="--tinta-chiara:{chiara};--tinta-scura:{scura};--tinta-scritta:{scritta}"')
+    elif scelte["accento"] == "bianco":
         pezzi.append('data-accento="bianco"')
     return " ".join(pezzi)
 
@@ -73,8 +102,11 @@ def _risolvi(nome: str, *blocchi: dict[str, str]) -> str:
 def colori_per_l_aggiornamento(scelte: dict[str, str], chiaro_di_sistema: bool) -> str:
     testo = FONDAMENTA.read_text(encoding="utf-8")
     tavolozza = _blocco(testo, ":root {")
-    if scelte["tema"] == "chiaro" or (scelte["tema"] == "sistema" and chiaro_di_sistema):
+    chiaro = scelte["tema"] == "chiaro" or (scelte["tema"] == "sistema" and chiaro_di_sistema)
+    if chiaro:
         tavolozza = {**tavolozza, **_blocco(testo, ':root[data-theme="light"] {')}
-    if scelte["accento"] == "bianco":
+    if TINTA in scelte:
+        tavolozza = {**tavolozza, "accento": scelte[TINTA].split(",")[0 if chiaro else 1]}
+    elif scelte["accento"] == "bianco":
         tavolozza = {**tavolozza, "accento": "var(--ink)", "su-accento": "var(--fondo)"}
     return ",".join(_risolvi(nome, tavolozza) for nome in PER_L_AGGIORNAMENTO)

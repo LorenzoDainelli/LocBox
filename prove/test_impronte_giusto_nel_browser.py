@@ -73,6 +73,7 @@ def _prova(navigatore, indirizzo, scatto, posto, sano, sbagliato, errori):
     pagina.goto(entrata, wait_until="load")
     riga = pagina.locator(f"[data-pm-giusto='{scatto}']")
     salva = pagina.locator("[data-pm-salva]")
+    pagina.locator(f"[data-pm-scatto='{scatto}'] .mn-t").click()
     assert salva.is_disabled()
     riga.locator("[data-pm-scegli]").set_input_files(str(sbagliato))
     sync_api.expect(riga.locator("[data-pm-esito]")).to_contain_text("non coincidono")

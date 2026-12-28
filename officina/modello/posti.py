@@ -234,6 +234,13 @@ def metti_coordinate(connessione: sqlite3.Connection, posto_id: int,
            "coordinate_da = ? WHERE id = ?", latitudine, longitudine, da, posto_id)
 
 
+def scollega(connessione: sqlite3.Connection, posto_id: int) -> None:
+    esegui(connessione,
+           "UPDATE posti SET latitudine = NULL, longitudine = NULL, raggio_metri = NULL, "
+           "coordinate_da = NULL WHERE id = ?", posto_id)
+    ricalcola_coordinate(connessione, posto_id)
+
+
 def coordinate_da_uno_scatto(connessione: sqlite3.Connection, posto_id: int,
                              scatto_id: int) -> None:
     riga = uno(connessione, "SELECT latitudine, longitudine FROM scatti WHERE id = ?",

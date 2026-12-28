@@ -320,6 +320,7 @@ def ordine_da_rivedere(archivio) -> dict:
 
     righe = _righe_da_rivedere(archivio)
     return {"ordine": [riga["id"] for riga in righe],
+            "miniature": {str(riga["id"]): riga["file_id"] for riga in righe if riga["file_id"]},
             "scelte": {str(riga["id"]): riga["in_sospeso"] for riga in righe
                        if riga["in_sospeso"]},
             "applico": scelte_rivedi.come_va()}

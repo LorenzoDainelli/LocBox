@@ -49,7 +49,7 @@ export function quale(evento, ids) {
     return ids.find((id) => tastiDi(id).includes(qui)) || null;
 }
 
-function pezzi(combo) {
+export function pezzi(combo) {
     if (combo === "+") return ["+"];
     if (combo.endsWith("++")) return [...combo.slice(0, -2).split("+"), "+"];
     return combo.split("+");

@@ -65,7 +65,7 @@ def test_copia_da_uno_e_incolla_su_altri_dalla_galleria(preparato):
         scelte = pagina.locator(".scheda .scelta")
         scelte.nth(0).click()
         barra = pagina.locator("#barra-selezione")
-        assert barra.locator("[data-conto]").inner_text() == "1 scatto selezionato"
+        assert barra.locator("[data-conto]").inner_text() == "1 scelto"
         barra.locator("[data-copia-nodi]").click()
         pagina.wait_for_selector("[data-appunti]:not([hidden])")
         assert "1 nodo copiato" in barra.locator("[data-appunti]").inner_text()
@@ -93,13 +93,14 @@ def test_la_barra_non_esce_dallo_schermo(preparato):
             pagina.goto("http://prova/")
             pagina.wait_for_selector(".scheda .scelta")
             pagina.locator(".scheda .scelta").nth(0).click()
-            for scheda in ("nodi", "scatto", "lavoro"):
-                pagina.locator(f'[data-scheda="{scheda}"]').click()
+            for scheda in ("nodi", "cuore", "data", "luogo", "parte", "archivio"):
+                pagina.locator(f'[data-gruppo="az-{scheda}"] > summary').click()
+                pagina.locator(f'[data-gruppo="az-{scheda}"] > .tendina-dentro').wait_for(state="visible")
+                pagina.wait_for_timeout(350)
                 fuori = pagina.evaluate("""() => {
-                    const barra = document.getElementById('barra-selezione').getBoundingClientRect();
                     return [...document.querySelectorAll('#barra-selezione button, #barra-selezione input')]
                         .filter(e => e.offsetParent)
-                        .filter(e => { const r = e.getBoundingClientRect(); return r.right > barra.right + 1 || r.left < barra.left - 1; })
+                        .filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1; })
                         .map(e => e.textContent.trim() || e.placeholder);
                 }""")
                 assert not fuori, (larghezza, scheda, fuori)

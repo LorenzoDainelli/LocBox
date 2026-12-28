@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import json
 import time
+import re
 from pathlib import Path
 
 import pytest
@@ -82,7 +83,7 @@ def test_i_modelli_del_miglioramento_si_scaricano_dalla_pagina(cliente, monkeypa
 def test_nel_menu_lavoro_c_e_il_miglioramento(cliente):
     testo = _pagina(cliente, "/miglioramento")
     assert 'href="/miglioramento"' in testo
-    assert '<span class="voce-nome">Miglioramento</span>' in testo
+    assert '<span class="voce-nome">Miglioramento</span>' in testo or 'data-pagina="Miglioramento"' in testo or ">Miglioramento<" in testo
 
 
 def test_migliora_mette_in_coda_e_dice_cosa_ha_scartato(cliente, importato):
@@ -175,7 +176,7 @@ def test_togli_leva_dalla_coda(cliente, importato):
     assert not _riga(importato, coda.IN_CODA)
 
 
-def test_una_non_riuscita_si_rimette_in_coda(cliente, importato):
+def test_una_non_riuscita_si_rimette_in_coda(cliente, importato, pronto):
     _metti(importato, "piccola.jpg")
     [riga] = _riga(importato, coda.IN_CODA)
     with importato.scrittura() as connessione:
@@ -221,9 +222,9 @@ def test_la_foto_si_rivede_affiancata_e_si_approva(cliente, importato, cartella)
     testo = _pagina(cliente, "/miglioramento/rivedi")
     assert f"/miglioramento/{riga['id']}/mostra/prima" in testo
     assert f"/miglioramento/{riga['id']}/mostra/dopo" in testo
-    assert "1 di 1" in testo
+    assert "ne resta 1 da decidere" in testo
     assert "Approva" in testo and "Rifiuta" in testo
-    assert str(Path("2016") / attesa.ORIGINALI / "piccola.jpg") in testo
+    assert f"Se approvi, l'originale va in «{Path('2016') / attesa.ORIGINALI}" in testo
 
     lato = cliente.get(f"/miglioramento/{riga['id']}/mostra/prima")
     assert lato.status_code == 200
@@ -284,10 +285,12 @@ def test_dopo_passa_alla_prossima_e_poi_ricomincia(cliente, importato):
     ids = [riga["id"] for riga in _riga(importato, coda.DA_RIVEDERE)]
     assert len(ids) == 2
 
-    assert "1 di 2" in _pagina(cliente, "/miglioramento/rivedi")
-    assert "2 di 2" in _pagina(cliente, f"/miglioramento/rivedi?saltate={ids[0]}")
+    ordine = cliente.get("/api/miglioramento/rivedi/ordine").json()["ordine"]
+    mostra = "/miglioramento/{}/mostra/prima".format
+    assert mostra(ordine[0]) in _pagina(cliente, "/miglioramento/rivedi")
+    assert mostra(ordine[1]) in _pagina(cliente, f"/miglioramento/rivedi?saltate={ordine[0]}")
     tutte = ",".join(str(i) for i in ids)
-    assert "1 di 2" in _pagina(cliente, f"/miglioramento/rivedi?saltate={tutte}")
+    assert mostra(ordine[0]) in _pagina(cliente, f"/miglioramento/rivedi?saltate={tutte}")
 
 
 def test_rivedi_apre_quella_scelta_e_da_l_ordine(cliente, importato):
@@ -297,20 +300,19 @@ def test_rivedi_apre_quella_scelta_e_da_l_ordine(cliente, importato):
 
     ordine = cliente.get("/api/miglioramento/rivedi/ordine").json()["ordine"]
     assert sorted(ordine) == sorted(ids)
-    assert "2 di 2" in _pagina(cliente, f"/miglioramento/rivedi?quale={ordine[1]}")
-    assert "1 di 2" in _pagina(cliente, "/miglioramento/rivedi?quale=999999")
+    assert f"/miglioramento/{ordine[1]}/mostra/prima" in _pagina(cliente, f"/miglioramento/rivedi?quale={ordine[1]}")
+    assert f"/miglioramento/{ordine[0]}/mostra/prima" in _pagina(cliente, "/miglioramento/rivedi?quale=999999")
     pagina = _pagina(cliente, "/miglioramento/rivedi")
     assert 'data-decidi="prima"' in pagina
     assert 'data-decidi="dopo"' in pagina
-    assert 'data-tasto-di="rivedi.prima"' in pagina
 
 
 def test_con_una_sola_prima_e_dopo_restano_nascosti(cliente, importato):
     _metti(importato, "piccola.jpg")
     _gira(importato)
     pagina = _pagina(cliente, "/miglioramento/rivedi")
-    assert 'data-decidi="prima" hidden' in pagina
-    assert 'data-decidi="dopo" hidden' in pagina
+    for quale in ("prima", "dopo"):
+        assert re.search(rf'data-decidi="{quale}"[^>]* hidden>', pagina)
 
 
 def test_il_video_che_non_parte_ha_la_sua_copia_da_guardare(cliente, importato):
@@ -324,7 +326,7 @@ def test_il_video_che_non_parte_ha_la_sua_copia_da_guardare(cliente, importato):
 
     testo = _pagina(cliente, "/miglioramento/rivedi")
     assert "<video" in testo
-    assert "Audio da" in testo
+    assert "Quale audio senti" in testo
 
     pezzo = cliente.get(f"/miglioramento/{riga['id']}/mostra/prima",
                         headers={"Range": "bytes=0-99"})
@@ -382,7 +384,7 @@ def test_la_pagina_della_foto_offre_migliora_solo_se_serve(cliente, importato):
     cliente.post("/api/miglioramento/metti", json={"scatti": [piccola]})
     testo = _pagina(cliente, f"/scatto/{piccola}")
     assert 'id="migliora-scatto"' not in testo
-    assert "in coda per il miglioramento" in testo
+    assert "In coda per il miglioramento" in testo
 
 
 def test_le_impostazioni_non_chiedono_piu_i_volti_del_miglioramento(cliente):
@@ -448,7 +450,7 @@ def test_la_live_si_approva_tutta_insieme(cliente, importato, cartella):
     foto = _da_rivedere(importato, "immagine")
     video = _da_rivedere(importato, "video")
     assert foto is not None and video is not None
-    assert "è una Live" in _pagina(cliente, f"/miglioramento/rivedi?quale={foto['id']}")
+    assert "È una Live" in _pagina(cliente, f"/miglioramento/rivedi?quale={foto['id']}")
 
     risposta = cliente.post(f"/api/miglioramento/{foto['id']}/approva", headers=JSON)
     assert risposta.status_code == 200, risposta.text

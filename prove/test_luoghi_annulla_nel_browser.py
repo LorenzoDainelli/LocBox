@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from prove.test_luoghi_nel_browser import apri, apri_la_voce, prepara
+from prove.test_luoghi_nel_browser import apri, apri_l_elenco, apri_la_voce, prepara
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -67,7 +67,7 @@ def test_togliere_le_foto_da_un_luogo_e_annullare(archivio_pieno, misura):
     p = prepara(archivio_pieno)
     gestore, browser, pagina, errori = apri(archivio_pieno, *misura)
     try:
-        pagina.goto("http://prova/luoghi")
+        apri_l_elenco(pagina)
         assert "3 foto" in pagina.locator(f'.lu-tessera[data-id="{p["paese"]}"]').inner_text()
         pagina.locator(f'.lu-tessera[data-id="{p["paese"]}"]').click()
         pagina.wait_for_url(f"**/luoghi/{p['paese']}")
@@ -156,11 +156,11 @@ def test_annullare_i_collegamenti_uno_alla_volta_e_tutti(archivio_pieno, misura)
     c.commit()
     gestore, browser, pagina, errori = apri(archivio_pieno, *misura)
     try:
-        pagina.goto("http://prova/luoghi")
+        apri_l_elenco(pagina)
         apri_la_voce(pagina, "#lu-fatti")
         righe = pagina.locator("#lu-fatti-elenco .lu-fatto")
         sync_api.expect(righe).to_have_count(3)
-        assert "10 scatti in «Piazza»" in righe.nth(2).inner_text()
+        sync_api.expect(righe.nth(2)).to_contain_text("10 scatti in «Piazza»")
         righe.nth(0).locator("button").click()
         sync_api.expect(righe).to_have_count(2)
         assert _dove(archivio_pieno, scatti[0]) == [p["piazza"]]
@@ -194,7 +194,7 @@ def test_dalla_galleria_un_luogo_a_scatti_di_giorni_diversi(archivio_pieno):
         numeri = [int(pagina.locator(".scheda").nth(i).get_attribute("data-id")) for i in (5, 9)]
         scelte.nth(5).click()
         scelte.nth(9).click()
-        pagina.locator('[data-scheda="scatto"]').click()
+        pagina.locator('[data-gruppo="az-luogo"] > summary').click()
         barra = pagina.locator("#barra-selezione")
         barra.locator("[data-luogo-cerca]").fill("Piazz")
         barra.locator("[data-luogo-trovati] .trovato", has_text="Piazza").click()

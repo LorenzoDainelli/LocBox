@@ -65,11 +65,11 @@ def test_il_menu_altro_si_apre_e_si_chiude(cliente, importato):
         tasto.click()
         assert menu.is_visible() and tasto.get_attribute("aria-expanded") == "true"
         pagina.keyboard.press("Escape")
-        assert menu.is_hidden()
+        menu.wait_for(state="hidden")
         assert pagina.url.endswith(f"/scatto/{scatto}")
         tasto.click()
         pagina.locator("body").click(position={"x": 5, "y": 5})
-        assert menu.is_hidden()
+        menu.wait_for(state="hidden")
         assert not errori, errori
         browser.close()
 

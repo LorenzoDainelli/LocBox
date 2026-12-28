@@ -1,16 +1,22 @@
 from __future__ import annotations
 
-
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from officina.archivio import accesso
 from officina.archivio.database import tutti, uno
 from officina.errori import ErroreOfficina
-from officina.modello import etichette, forma_albero, fotografie, frasi, nodi, persone
+from officina.modello import (
+    copertine,
+    etichette,
+    forma_albero,
+    fotografie,
+    frasi,
+    nodi,
+    persone,
+)
 from officina.parole import a_parole
 from officina.web import vista
-
 from officina.web.strade import base, comune, luoghi
 
 strada = APIRouter()
@@ -52,6 +58,14 @@ def albero_schermata(richiesta: Request):
 def albero_forma():
     with accesso.aperto().lettura() as connessione:
         return {"testo": forma_albero.resoconto(connessione)}
+
+
+@strada.get("/api/albero/copertine")
+def api_copertine(genere: str = "cose"):
+    if genere not in copertine.GENERI:
+        return {}
+    with accesso.aperto().lettura() as connessione:
+        return copertine.dei_nodi(connessione, genere)
 
 
 def forma_dell_albero(connessione, con_archiviati: bool = True) -> list[dict]:

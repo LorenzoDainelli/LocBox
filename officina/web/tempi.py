@@ -8,6 +8,7 @@ LENTA = 1.0
 ULTIME_LENTE = 40
 _lucchetto = threading.Lock()
 _per_strada: dict[str, list] = {}
+_sbagliate: dict[str, dict[int, int]] = {}
 _lente: deque = deque(maxlen=ULTIME_LENTE)
 _nella_finestra: dict[str, float] = {}
 _dal = time.monotonic()
@@ -17,6 +18,7 @@ def azzera() -> None:
     global _dal
     with _lucchetto:
         _per_strada.clear()
+        _sbagliate.clear()
         _lente.clear()
         _nella_finestra.clear()
         _dal = time.monotonic()
@@ -32,6 +34,9 @@ def segna(metodo: str, strada: str, secondi: float, stato: int) -> None:
         voce[2] = max(voce[2], secondi)
         if secondi >= LENTA:
             voce[3] += 1
+        if stato >= 400:
+            conto = _sbagliate.setdefault(chiave, {})
+            conto[stato] = conto.get(stato, 0) + 1
         if secondi >= LENTA / 2:
             _lente.append((adesso, chiave, secondi, stato))
         _nella_finestra[chiave] = _nella_finestra.get(chiave, 0.0) + secondi
@@ -53,6 +58,31 @@ def prendi_la_finestra() -> dict[str, float]:
         presi = dict(_nella_finestra)
         _nella_finestra.clear()
     return presi
+
+
+NOMI = {"/": "Galleria", "/scatto/{scatto_id}": "Scatto aperto", "/persone": "Persone", "/luoghi": "Luoghi",
+        "/officina": "Etichetta", "/albero": "Albero", "/miglioramento": "Miglioramento",
+        "/impostazioni": "Impostazioni", "/miniatura/{file_id}": "Miniature", "/sagome": "Sagome"}
+
+
+def pagine(quante: int = 8) -> list[dict]:
+    with _lucchetto:
+        presi = [(nome, _per_strada.get(f"GET {strada}")) for strada, nome in NOMI.items()]
+    righe = [{"nome": nome, "ms": round(voce[1] / voce[0] * 1000)} for nome, voce in presi if voce]
+    return sorted(righe, key=lambda riga: riga["ms"], reverse=True)[:quante]
+
+
+def di_queste(chiavi) -> list[str]:
+    with _lucchetto:
+        righe = sorted(((c, list(_per_strada[c]), dict(_sbagliate.get(c, {})))
+                        for c in chiavi if c in _per_strada),
+                       key=lambda v: v[1][1], reverse=True)
+    fuori = ["richiesta · volte · media ms · la più lenta ms · oltre 1 s · risposte sbagliate"]
+    for chiave, (n, tot, mass, oltre), male in righe:
+        errori = ", ".join(f"{stato} per {volte}" for stato, volte in sorted(male.items()))
+        fuori.append(f"{chiave} · {n} · {tot / n * 1000:.0f} · {mass * 1000:.0f} · {oltre} · "
+                     f"{errori or 'nessuna'}")
+    return fuori
 
 
 def resoconto(versione: str, quante: int = 30) -> str:
