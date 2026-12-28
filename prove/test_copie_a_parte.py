@@ -100,7 +100,8 @@ def test_il_riquadro_mostra_a_che_punto_sono_e_non_tengono_occupato(monkeypatch)
                                                        "da_scaricare": 793}})
     try:
         voce = next(v for v in generale.api_in_corso()["lavori"] if v["nome"] == NOME)
-        assert voce == {"nome": NOME, "dove": "/stato", "percento": 15, "detto": "120 di 793"}
+        assert voce == {"nome": NOME, "dove": "/stato", "percento": 15, "detto": "120 di 793",
+                        "scheda": False, "aspetta": False}
         assert not generale.lavori_in_corso()
     finally:
         lavoro.smetti_di_riflettere()

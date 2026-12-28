@@ -86,9 +86,15 @@ def test_si_scrive_e_si_etichetta(archivio_pieno, pronto, nuova):
         gestore.stop()
 
 
+def _senza_sam(pagina):
+    for dove in ("**/api/sagome/*/guarda", "**/api/sagome/video/*/prepara"):
+        pagina.route(dove, lambda rotta: rotta.fulfill(json={"larghezza": 1600, "altezza": 1200, "dove": "cpu"}))
+
+
 def test_il_clic_sulla_foto_apre_le_sagome(archivio_pieno, pronto, nuova):
     gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
     try:
+        _senza_sam(pagina)
         _aperta(pagina)
         pagina.locator("#media").click()
         pagina.locator(".et-avviso", has_text="Prima scegli").wait_for()
@@ -132,6 +138,7 @@ def test_il_clic_su_un_video_apre_le_sagome_ma_i_comandi_restano_suoi(archivio_p
     video = uno(archivio_pieno.connessione, "SELECT id FROM scatti WHERE genere = 'video' LIMIT 1")["id"]
     gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
     try:
+        _senza_sam(pagina)
         pagina.goto(f"http://prova/officina?scatto={video}")
         pagina.wait_for_selector("video#media")
         pagina.wait_for_timeout(500)

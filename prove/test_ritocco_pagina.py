@@ -280,7 +280,9 @@ def test_nel_browser_la_tendina_si_tira_si_ricorda_e_con_a_si_tiene(cliente, imp
         pagina.wait_for_selector("#rivedi-due.tendina")
         assert pagina.locator('[data-modo="tendina"]').get_attribute("aria-pressed") == "true"
         maniglia = pagina.locator(".rivedi-maniglia")
+        pagina.wait_for_timeout(700)
         pagina.wait_for_function("""() => {
+            if (document.querySelector('#rivedi-due').getAnimations({ subtree: true }).some((a) => a.playState === 'running')) return false;
             const riga = document.querySelector('.rivedi-riga').getBoundingClientRect();
             const quadro = document.querySelector('[data-lato="prima"] .rivedi-quadro').getBoundingClientRect();
             return Math.abs(riga.width - quadro.width) < 1 && Math.abs(riga.x - quadro.x) < 1;

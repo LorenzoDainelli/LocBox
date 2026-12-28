@@ -62,9 +62,13 @@ def test_la_vecchia_pagina_porta_ai_dispositivi(cliente):
 
 
 def test_la_pagina_si_disegna_e_dice_come_si_chiama_questo_computer(cliente):
+    from html import escape
+
+    from officina.modello import cambiamenti
+
     risposta = cliente.get(DISPOSITIVI)
     assert risposta.status_code == 200
-    assert "Questo computer" in risposta.text and "Si chiama" in risposta.text
+    assert f"<h2>Sul fisso<small>{escape(cambiamenti.nome_del_computer())}</small>" in risposta.text
 
 
 def test_guardare_la_pagina_non_scrive_niente_nell_archivio(cliente, archivio):
@@ -179,7 +183,7 @@ def test_la_voce_c_e_nella_barra_di_ogni_pagina(cliente, monkeypatch):
 
     monkeypatch.setattr(comune, "gia_ripreso", True)
     assert 'href="/fuori"' in cliente.get("/").text
-    assert "Farne uno da portare di là" in cliente.get("/fuori?dove=computer").text
+    assert "Fai un pacchetto" in cliente.get("/fuori?dove=computer").text
 
 
 def test_applicare_chiede_la_password_una_volta_sola(cliente, tmp_path,
