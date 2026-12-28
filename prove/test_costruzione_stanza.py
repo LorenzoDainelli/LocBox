@@ -443,3 +443,35 @@ def test_le_ultime_stanze_senza_memoria_restano_da_fare(archivio_pieno):
         assert stanze.di_posto(connessione, primo)["stato"] == stanze.FATTA
         assert stanze.di_posto(connessione, secondo) is None
         assert costruzione.da_fare(connessione) == [(secondo, "costruisci")]
+
+
+def test_se_le_foto_nuove_non_entrano_la_stanza_gia_fatta_resta(archivio_pieno):
+    from officina.modello import stanze
+
+    foto = _foto_dell_archivio(archivio_pieno)
+    posto_id = _un_posto_con(archivio_pieno, foto[:7])
+    finti = ModelliFinti()
+    costruzione.Passata(archivio_pieno, modelli=finti).esegui()
+    with archivio_pieno.lettura() as connessione:
+        prima = stanze.di_posto(connessione, posto_id)
+    _metti(archivio_pieno, foto[7:9], posto_id)
+    finti.rotti = True
+    fatto = costruzione.Passata(archivio_pieno, modelli=finti).esegui()
+    assert fatto.non_riuscite == 1
+    with archivio_pieno.lettura() as connessione:
+        dopo = stanze.di_posto(connessione, posto_id)
+        assert dopo["stato"] == stanze.FATTA and dopo["file"] == prima["file"]
+        assert len(stanze.foto_di(connessione, posto_id)) == 7
+        assert costruzione.da_fare(connessione) == []
+
+
+def test_se_ci_si_ferma_dopo_la_costruzione_le_altre_foto_restano_da_mettere(archivio_pieno, monkeypatch):
+    foto = _foto_dell_archivio(archivio_pieno)
+    posto_id = _un_posto_con(archivio_pieno, foto[:8])
+    monkeypatch.setattr(costruzione, "FOTO_MASSIME", 6)
+    vera = costruzione.Passata._metti_le_nuove
+    monkeypatch.setattr(costruzione.Passata, "_metti_le_nuove", lambda self, quale: self.ferma())
+    costruzione.Passata(archivio_pieno, modelli=ModelliFinti()).esegui()
+    monkeypatch.setattr(costruzione.Passata, "_metti_le_nuove", vera)
+    with archivio_pieno.lettura() as connessione:
+        assert costruzione.da_fare(connessione) == [(posto_id, "metti")]

@@ -464,7 +464,7 @@ def _togli_le_vuote(radice: Path, cima: tuple[str, ...]) -> None:
 
 
 def _nessuno_lo_vuole(archivio, percorso: Path) -> bool:
-    from officina.archivio import accesso
+    from officina.archivio import accesso, motore
     from officina.archivio.database import uno
 
     testo = str(percorso)
@@ -474,7 +474,7 @@ def _nessuno_lo_vuole(archivio, percorso: Path) -> bool:
             for domanda, volte in DOMANDE:
                 if uno(connessione, domanda, *([testo] * volte)) is not None:
                     return False
-    except (ErroreOfficina, OSError) as errore:
+    except (ErroreOfficina, OSError, *motore.Error) as errore:
         registro.avviso("forziere.prestito_senza_archivio", tipo=registro.tipo_di(errore))
         return False
     return True
@@ -488,7 +488,7 @@ def _a_parte(chiaro: Path) -> Path:
 
 
 def _non_e_quello_scritto(archivio, percorso: Path) -> bool:
-    from officina.archivio import accesso
+    from officina.archivio import accesso, motore
     from officina.archivio.database import uno
     from officina.importazione import impronta
 
@@ -498,7 +498,7 @@ def _non_e_quello_scritto(archivio, percorso: Path) -> bool:
             riga = uno(connessione, "SELECT f.impronta FROM percorsi p JOIN file_media f "
                        "ON f.id = p.file_id WHERE p.percorso = ? AND p.presente = 1",
                        str(percorso))
-    except (ErroreOfficina, OSError) as errore:
+    except (ErroreOfficina, OSError, *motore.Error) as errore:
         registro.avviso("forziere.prestito_senza_archivio", tipo=registro.tipo_di(errore))
         return False
     return riga is not None and impronta.del_file(percorso) != riga["impronta"]

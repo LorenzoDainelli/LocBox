@@ -6,6 +6,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from officina.stanza.da3 import SoloCielo
 from officina.stanza.geometria import codifica_posa, decodifica_posa, inversa_affine
 
 PASSO = 14
@@ -577,7 +578,7 @@ class NestedDepthAnything3Net(nn.Module):
         metrica["depth"] = metrica["depth"] * (fuoco[:, :, None, None] / 300.0)
         terra = metrica["sky"] < 0.3
         if terra.sum() <= 10:
-            raise ValueError("la foto è quasi tutta cielo: non si possono avere i metri")
+            raise SoloCielo("la foto è quasi tutta cielo: non si possono avere i metri")
         mediana = torch.quantile(_campione(fuori["depth_conf"][terra]), 0.5)
         buoni = ((fuori["depth_conf"] >= mediana) & terra & (metrica["depth"] > 1e-2)
                  & (fuori["depth"] > 1e-3))

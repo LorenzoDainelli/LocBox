@@ -1158,3 +1158,14 @@ def test_i_volti_della_stessa_foto_la_aprono_una_volta_sola(archivio_pieno, monk
     assert tutti() == prima
     assert len(aperte) == 1
     assert len(set(prima)) == 3
+
+
+@pytest.mark.parametrize("ha_il_nome", ["una", "altra"])
+def test_dicendo_che_e_la_stessa_persona_il_nome_non_si_perde(archivio, ha_il_nome):
+    connessione = archivio.connessione
+    una = persone.crea(connessione, "Anna" if ha_il_nome == "una" else None)
+    altra = persone.crea(connessione, "Anna" if ha_il_nome == "altra" else None)
+    persone.segna_forse(connessione, una, altra, 0.55)
+    coppia = persone.cassetto(connessione)[0]
+    persone.rispondi_al_forse(connessione, coppia["id"], "si")
+    assert [voce["nome"] for voce in persone.elenco(connessione)] == ["Anna"]

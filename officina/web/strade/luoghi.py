@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 import secrets
+import shutil
+from pathlib import Path
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -10,9 +12,8 @@ from officina import forziere, registro
 from officina.archivio import accesso
 from officina.archivio.database import tutti, uno
 from officina.errori import ErroreOfficina
-from officina.modello import aiuti, luoghi, mosse_dei_luoghi, posti, stanze
-
 from officina.immagini import consegna
+from officina.modello import aiuti, luoghi, mosse_dei_luoghi, posti, stanze
 from officina.web import vista
 from officina.web.strade import base
 
@@ -149,43 +150,6 @@ def luoghi_da_un_ramo(nodo_id: int = Form(...), con_la_cima: int = Form(0)):
     with accesso.aperto().scrittura() as connessione:
         esito = posti.da_un_ramo(connessione, nodo_id, bool(con_la_cima))
     registro.evento("luoghi.da_un_ramo", luoghi=esito["luoghi"], scatti=esito["scatti"])
-    return RedirectResponse("/luoghi", status_code=303)
-
-
-@strada.post("/luoghi/{posto_id}/nome")
-def rinomina_luogo(posto_id: int, nome: str = Form("")):
-    with accesso.aperto().scrittura() as connessione:
-        posti.rinomina(connessione, posto_id, nome)
-    return RedirectResponse("/luoghi", status_code=303)
-
-
-@strada.post("/luoghi/{posto_id}/sposta")
-def sposta_luogo(posto_id: int, genitore_id: str = Form("")):
-    padre = int(genitore_id) if genitore_id.strip().isdecimal() else None
-    with accesso.aperto().scrittura() as connessione:
-        posti.sposta(connessione, posto_id, padre)
-    return RedirectResponse("/luoghi", status_code=303)
-
-
-@strada.post("/luoghi/{posto_id}/cestina")
-def cestina_luogo(posto_id: int):
-    with accesso.aperto().scrittura() as connessione:
-        posti.cestina(connessione, posto_id)
-    return RedirectResponse("/luoghi", status_code=303)
-
-
-@strada.post("/luoghi/{posto_id}/coordinate")
-def coordinate_del_luogo(posto_id: int, coordinate: str = Form("")):
-    lat, lon = posti.leggi_coordinate(coordinate)
-    with accesso.aperto().scrittura() as connessione:
-        posti.metti_coordinate(connessione, posto_id, lat, lon)
-    return RedirectResponse("/luoghi", status_code=303)
-
-
-@strada.post("/luoghi/{posto_id}/dallo-scatto")
-def coordinate_dallo_scatto(posto_id: int, scatto_id: int = Form(...)):
-    with accesso.aperto().scrittura() as connessione:
-        posti.coordinate_da_uno_scatto(connessione, posto_id, scatto_id)
     return RedirectResponse("/luoghi", status_code=303)
 
 
@@ -379,9 +343,6 @@ def _la_stanza(connessione, posto_id: int) -> dict:
 
 
 def _aggiungi_un_aiuto(sorgente, nome: str, archivio, di_chi: dict) -> dict:
-    import shutil
-    from pathlib import Path
-
     from officina.web import passaggio
 
     cartella = passaggio.nuova(archivio.dove)
@@ -395,10 +356,6 @@ def _aggiungi_un_aiuto(sorgente, nome: str, archivio, di_chi: dict) -> dict:
 
 
 async def _carica(richiesta: Request, a_lotti: bool = False, **di_chi) -> dict:
-    from pathlib import Path
-
-    from officina.immagini import consegna
-
     modulo = await richiesta.form()
     archivio = accesso.aperto()
     if a_lotti:
@@ -432,7 +389,7 @@ def api_togli_aiuto(aiuto_id: int):
 
 
 def _miniatura_aiuto(aiuto_id: int):
-    from officina.immagini import consegna, lettura
+    from officina.immagini import lettura
 
     archivio = accesso.aperto()
     with archivio.lettura() as connessione:
@@ -447,8 +404,6 @@ def _miniatura_aiuto(aiuto_id: int):
 
 @strada.get("/aiuti/{aiuto_id}/miniatura")
 async def miniatura_aiuto(aiuto_id: int):
-    from officina.immagini import consegna
-
     fatta = await consegna.subito(_miniatura_aiuto, aiuto_id)
     if fatta is None:
         return Response(status_code=404, headers={"Cache-Control": "no-store"})

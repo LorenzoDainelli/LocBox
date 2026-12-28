@@ -159,13 +159,6 @@ def allinea_il_file(archivio, file_id: int) -> None:
             allinea(connessione, riga["scatto_id"])
 
 
-def allinea_il_lavoro(archivio, lavoro_id: int) -> None:
-    with archivio.scrittura() as connessione:
-        riga = uno(connessione, "SELECT scatto_id FROM ritocchi_lavori WHERE id = ?", lavoro_id)
-        if riga is not None and riga["scatto_id"]:
-            allinea(connessione, riga["scatto_id"])
-
-
 def e_tolto(connessione: sqlite3.Connection, dove: str, riga_id: int) -> bool:
     return uno(connessione, "SELECT 1 FROM persone_tolte WHERE dove = ? AND riga_id = ? LIMIT 1",
                dove, riga_id) is not None

@@ -148,8 +148,8 @@
 .tt-dida { padding: 6px 9px 8px; display: grid; font-size: 12px; }
 .tt-dida b { font: 600 12px var(--mono); }
 .tt-dida small { color: var(--tenue); }
-.tt-durata { position: absolute; right: 6px; top: 6px; background: var(--tg-vetro); color: var(--tg-su-foto); font: 600 11px var(--mono); padding: 1px 6px; border-radius: 6px; }
-.tt-spunta { position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--su-foto); background: rgba(0, 0, 0, .25); display: grid; place-items: center; color: #FFFFFF; font: 600 11px var(--mono); }
+.tt-durata { position: absolute; right: 6px; top: 6px; background: var(--velo-foto); color: var(--su-foto); font: 600 11px var(--mono); padding: 1px 6px; border-radius: 6px; }
+.tt-spunta { position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--su-foto); background: rgba(0, 0, 0, .25); display: grid; place-items: center; color: var(--su-foto); font: 600 11px var(--mono); }
 .tt-mattonella[aria-pressed="true"] { border-color: var(--accento); box-shadow: 0 0 0 2px var(--accento); }
 .tt-mattonella[aria-pressed="true"] .tt-spunta { background: var(--accento); border-color: var(--accento); color: var(--su-accento); }
 .tt-mattonella.non-va { opacity: .45; cursor: not-allowed; }

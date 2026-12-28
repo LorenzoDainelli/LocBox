@@ -65,3 +65,18 @@ def test_dalla_galleria_filtrata_lo_scatto_si_apre_col_filtro(cliente, archivio_
             assert aperto in scelti
         assert not errori, errori
         browser.close()
+
+
+def test_le_frecce_della_tastiera_vanno_dove_vanno_quelle_sullo_schermo(cliente, archivio_pieno):
+    _, scelti = _cuori_a_salti(archivio_pieno)
+    with sync_api.sync_playwright() as p:
+        browser, pagina, errori = _apri(p, cliente)
+        for tasto, freccia, da in (("ArrowRight", ".ft-freccia-dopo", scelti[0]),
+                                   ("ArrowLeft", ".ft-freccia-prima", scelti[1])):
+            pagina.goto(f"http://prova/scatto/{da}?cuore=1")
+            dove = "http://prova" + pagina.locator(freccia).get_attribute("href")
+            pagina.keyboard.press(tasto)
+            pagina.wait_for_url(lambda indirizzo: f"/scatto/{da}?" not in indirizzo)
+            assert pagina.url == dove
+        assert not errori, errori
+        browser.close()

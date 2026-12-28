@@ -1,0 +1,46 @@
+from __future__ import annotations
+
+import pytest
+
+from officina.web import aspetto_nuovo
+
+
+@pytest.fixture
+def cartella(tmp_path, monkeypatch):
+    (tmp_path / "nuovo").mkdir()
+    for nome in ("luoghi.html", "persone.html"):
+        (tmp_path / nome).write_text(f"vecchia {nome}", encoding="utf-8")
+    for nome in ("luoghi.html", "_pezzo.html", "mai_vista.html"):
+        (tmp_path / "nuovo" / nome).write_text(f"nuova {nome}", encoding="utf-8")
+    monkeypatch.setattr(aspetto_nuovo, "CARTELLA", tmp_path)
+    monkeypatch.delenv(aspetto_nuovo.VARIABILE, raising=False)
+    return tmp_path
+
+
+def _scritta(cartella, nome):
+    return aspetto_nuovo.Pagine(directory=str(cartella)).get_template(nome).render()
+
+
+def test_senza_accenderla_resta_la_pagina_di_prima(cartella):
+    assert _scritta(cartella, "luoghi.html") == "vecchia luoghi.html"
+
+
+def test_si_accende_solo_quella_chiesta(cartella, monkeypatch):
+    monkeypatch.setenv(aspetto_nuovo.VARIABILE, "luoghi, persone")
+    assert _scritta(cartella, "luoghi.html") == "nuova luoghi.html"
+    assert _scritta(cartella, "persone.html") == "vecchia persone.html"
+
+
+def test_una_pagina_pronta_si_puo_spegnere(cartella, monkeypatch):
+    monkeypatch.setattr(aspetto_nuovo, "PRONTE", frozenset({"luoghi.html"}))
+    assert _scritta(cartella, "luoghi.html") == "nuova luoghi.html"
+    monkeypatch.setenv(aspetto_nuovo.VARIABILE, "")
+    assert _scritta(cartella, "luoghi.html") == "vecchia luoghi.html"
+
+
+def test_tutte_accende_solo_quelle_che_sostituiscono_una_pagina(cartella):
+    assert aspetto_nuovo.accese("tutte") == {"luoghi.html"}
+
+
+def test_ogni_pagina_pronta_esiste_davvero():
+    assert aspetto_nuovo.PRONTE <= aspetto_nuovo.disegnate()

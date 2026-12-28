@@ -124,35 +124,35 @@ tutti("[data-pericolo]").forEach((tasto) => {
 });
 
 function chiediUnaParola(titolo, parola, cosa, poi) {
-        const velo = document.createElement("div");
-        velo.className = "velo";
-        velo.innerHTML =
-            `<div class="finestrella"><h3>${titolo}</h3><p>${cosa}</p>` +
-            `<p>Per procedere scrivi <b>${parola}</b>.</p>` +
-            `<input class="campo numeri" id="parola-chiave" autocomplete="off" ` +
-            `spellcheck="false" placeholder="${parola}">` +
-            `<div class="in-fila" style="gap:var(--s2);margin-top:var(--s3)">` +
-            `<button class="tasto-comando principale" id="vai" style="flex:1" disabled>` +
-            `Procedi</button>` +
-            `<button class="tasto-comando" id="lascia" style="flex:1">Annulla</button>` +
-            `</div></div>`;
-        document.body.append(velo);
+    const velo = document.createElement("div");
+    velo.className = "velo";
+    velo.innerHTML =
+        `<div class="finestrella"><h3>${titolo}</h3><p>${cosa}</p>` +
+        `<p>Per procedere scrivi <b>${parola}</b>.</p>` +
+        `<input class="campo numeri" id="parola-chiave" autocomplete="off" ` +
+        `spellcheck="false" placeholder="${parola}">` +
+        `<div class="in-fila" style="gap:var(--s2);margin-top:var(--s3)">` +
+        `<button class="tasto-comando principale" id="vai" style="flex:1" disabled>` +
+        `Procedi</button>` +
+        `<button class="tasto-comando" id="lascia" style="flex:1">Annulla</button>` +
+        `</div></div>`;
+    document.body.append(velo);
 
-        const campo = $("parola-chiave");
-        const vai = $("vai");
-        campo.focus();
-        campo.addEventListener("input", () => {
-            vai.disabled = campo.value.trim().toLowerCase() !== parola;
-        });
-        const chiudi = () => { velo.remove(); document.removeEventListener("keydown", esc); };
-        const esc = (evento) => {
-            if (evento.key === "Escape") chiudi();
-            if (evento.key === "Enter" && !vai.disabled) { chiudi(); poi(); }
-        };
-        document.addEventListener("keydown", esc);
-        vai.addEventListener("click", () => { chiudi(); poi(); });
-        $("lascia").addEventListener("click", chiudi);
-        velo.addEventListener("click", (evento) => { if (evento.target === velo) chiudi(); });
+    const campo = $("parola-chiave");
+    const vai = $("vai");
+    campo.focus();
+    campo.addEventListener("input", () => {
+        vai.disabled = campo.value.trim().toLowerCase() !== parola;
+    });
+    const chiudi = () => { velo.remove(); document.removeEventListener("keydown", esc); };
+    const esc = (evento) => {
+        if (evento.key === "Escape") chiudi();
+        if (evento.key === "Enter" && evento.target === campo && !vai.disabled) { chiudi(); poi(); }
+    };
+    document.addEventListener("keydown", esc);
+    vai.addEventListener("click", () => { chiudi(); poi(); });
+    $("lascia").addEventListener("click", chiudi);
+    velo.addEventListener("click", (evento) => { if (evento.target === velo) chiudi(); });
 }
 
 function mettiAspetto(chiave, valore, cliccato = null) {

@@ -35,9 +35,6 @@ PASSO_DELLO_SCHERMO = 256
 LATO_MASSIMO_DELLO_SCHERMO = 8192
 ATTESA_FRA_I_CONTROLLI = 0.25
 
-a_turno = threading.BoundedSemaphore(INSIEME_AL_MASSIMO)
-
-
 
 def filmati_insieme(processori: int | None) -> int:
     if not processori:

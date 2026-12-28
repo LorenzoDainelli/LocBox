@@ -197,3 +197,21 @@ def test_se_l_archivio_non_prende_il_taglio_non_resta_niente(nell_archivio, monk
     with pronta.archivio.lettura() as connessione:
         assert connessione.execute("SELECT count(*) AS n FROM tagli").fetchone()["n"] == 0
     assert not [p for p in pronta.casa.foto.rglob("taglio-*") if p.is_file()]
+
+
+def test_se_l_archivio_si_chiude_mentre_si_unisce_non_resta_il_video_in_chiaro(
+        nell_archivio, monkeypatch, tmp_path):
+    pronta = nell_archivio
+    fatti = tagli.fai(pronta.archivio, pronta.scatto, PEZZI, "separati")["fatti"]
+    scritti = []
+
+    def chiuso(_fonte, verso):
+        scritti.append(verso)
+        assert verso.is_file()
+        raise taglio.TaglioFermato(tagli.ARCHIVIO_CHIUSO)
+
+    monkeypatch.setattr(tagli, "_metti_le_date", chiuso)
+    with pytest.raises(taglio.TaglioFermato):
+        tagli.unisci(pronta.archivio, fatti)
+    assert len(scritti) == 1 and not scritti[0].exists()
+    assert not [p for p in tmp_path.rglob("taglio-*") if p.is_file()]

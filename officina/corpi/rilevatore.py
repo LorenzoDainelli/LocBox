@@ -16,10 +16,7 @@ ALTEZZA_MINIMA = 0.05
 
 PUNTI = 133
 CORPO = range(0, 17)
-PIEDI = range(17, 23)
 VISO = range(23, 91)
-MANO_SINISTRA = range(91, 112)
-MANO_DESTRA = range(112, 133)
 VISO_DAL_CORPO = range(0, 5)
 
 SCALA_DEI_PUNTI = 10.0

@@ -9,7 +9,6 @@ from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, Response
-from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
 from officina import forziere, registro
@@ -17,14 +16,14 @@ from officina.errori import ErroreOfficina
 from officina.archivio import accesso, chiusura, memoria
 from officina.archivio.database import ora_a_parole, uno
 from officina.modello import etichette
-from officina.web import da_sistemare, giro, sfoglia
+from officina.web import aspetto_nuovo, da_sistemare, giro, sfoglia
 from officina.web import statici_timbrati, vista
 from officina import istruzioni
 from officina.programma import aggiornamenti, aspetto, novita
 
 
 CARTELLA = Path(__file__).parent.parent
-pagine = Jinja2Templates(directory=str(CARTELLA / "templates"))
+pagine = aspetto_nuovo.Pagine(directory=str(CARTELLA / "templates"))
 pagine.env.auto_reload = aggiornamenti.canale_attuale() == aggiornamenti.SVILUPPO
 
 pagine.env.filters["numero"] = vista.numero_a_parole
@@ -78,8 +77,6 @@ pagine.env.globals["tasti_di_qui"] = tasti_di_qui
 
 
 def laboratorio_visibile() -> bool:
-    from officina.programma import aggiornamenti
-
     return aggiornamenti.canale_attuale() != aggiornamenti.FINALE
 
 

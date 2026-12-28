@@ -507,3 +507,23 @@ def test_lo_stato_dice_a_che_prova_e_con_quanti_passi_mentre_lavora(archivio, tm
     assert all(v["prova_di"] == totale and v["passi_totali"] == totale for v in viste)
     assert all(1 <= v["tutto"] <= 99 and "manca" in v for v in viste)
     assert "prova_n" not in gara.lavoro.numeri
+
+
+def test_uno_scaricamento_gia_intero_non_resta_bloccato(tmp_path, monkeypatch):
+    import urllib.error
+
+    dove = tmp_path / "a.csv"
+    (tmp_path / "a.csv.parte").write_bytes(b"intero")
+
+    class Risposta(io.BytesIO):
+        status = 200
+
+    def apri(richiesta, timeout=0):
+        if "Range" in richiesta.headers:
+            raise urllib.error.HTTPError(richiesta.full_url, 416, "oltre la fine", {}, None)
+        return Risposta(b"intero")
+
+    monkeypatch.setattr(pub.urllib.request, "urlopen", apri)
+    pub.scarica("https://prova/a.csv", dove)
+    assert dove.read_bytes() == b"intero"
+    assert not (tmp_path / "a.csv.parte").exists()

@@ -731,3 +731,43 @@ def test_la_stanza_caduta_dice_con_che_codice():
     assert lavori.esito_della_stanza(None, None, 1)["uscita"] == "1"
     assert lavori.esito_della_stanza(None, None, 0) == {"guasto": "stanza_muta"}
     assert lavori.esito_della_stanza({"fatto": True}, None, 0) == {"fatto": True}
+
+
+def test_i_fotogrammi_di_una_fusione_fermata_non_restano_sul_disco(importato, cartella):
+    from officina.miglioria import fusione120
+
+    _metti(importato, "piccola.jpg")
+    depositi = []
+    miglioratore = None
+
+    def lancia(lavoro_da_fare, al_passo, ricorda):
+        deposito = fusione120.Deposito(Path(lavoro_da_fare["uscita"]).parent)
+        (deposito.casa / "00000000.npz").write_bytes(b"fotogramma")
+        depositi.append(deposito.casa)
+        miglioratore.ferma()
+        return {"guasto": "stanza_caduta"}
+
+    miglioratore = lavoro.Miglioratore(importato, lancia=lancia, motori_scelti=SCELTI)
+    il_lavoro = miglioratore._il_lavoro
+    miglioratore._il_lavoro = lambda *cose: {**il_lavoro(*cose), "fps120": "fusione"}
+    miglioratore.parti()
+    assert miglioratore.lavoro.aspetta_che_finisca(30)
+    assert depositi and not depositi[0].exists()
+
+
+def test_una_fusione_interrotta_di_colpo_si_pulisce_alla_ripartenza(importato, cartella):
+    from officina.miglioria import attesa, fusione120, scambio
+
+    _metti(importato, "piccola.jpg")
+    with importato.scrittura() as connessione:
+        riga = coda.prossima(connessione)
+        coda.segna(connessione, riga["id"], coda.IN_LAVORO)
+        dove = attesa.cartella(connessione, Path(riga["percorso_originale"]),
+                               importato.dove.radice)
+    attesa.prepara(dove)
+    rimasta = fusione120.Deposito(dove).casa
+    (rimasta / "00000000.npz").write_bytes(b"fotogramma")
+    tua = dove / "altro"
+    tua.mkdir()
+    scambio.ripara(importato)
+    assert not rimasta.exists() and tua.is_dir()

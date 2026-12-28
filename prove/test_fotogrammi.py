@@ -162,3 +162,26 @@ def test_nessun_fotogramma_finisce_su_disco(archivio_misurabile):
     cliente.get(f"/fotogramma/{file_id}?numero=2")
     dopo = {p.name for p in archivio_misurabile.dove.radice.rglob("*") if p.is_file()}
     assert dopo == prima
+
+
+def test_i_tempi_di_un_video_jpeg_seguono_il_suo_orologio(tmp_path):
+    import av
+    import numpy as np
+
+    from officina.importazione import quicktime
+
+    dove = tmp_path / "vecchia.mov"
+    with av.open(str(dove), "w") as fuori:
+        traccia = fuori.add_stream("mjpeg", rate=15)
+        traccia.width, traccia.height, traccia.pix_fmt = 64, 48, "yuvj420p"
+        for numero in range(31):
+            quadro = av.VideoFrame.from_ndarray(
+                np.full((48, 64, 3), numero * 8, np.uint8), format="rgb24")
+            for pezzo in traccia.encode(quadro):
+                fuori.mux(pezzo)
+        for pezzo in traccia.encode():
+            fuori.mux(pezzo)
+    campioni = quicktime.campioni_jpeg(dove)
+    assert len(campioni) == 31
+    assert abs(campioni[15].istante_ms - 1000) <= 1
+    assert abs(campioni[30].istante_ms - 2000) <= 1

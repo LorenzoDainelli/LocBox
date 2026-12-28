@@ -66,8 +66,8 @@ def _controlla_le_librerie(scheda: Scheda, quali=None) -> None:
     if mancanti:
         raise MancanoLeLibrerie(
             f"Per «{scheda.titolo}» manca {', '.join(mancanti)}. Le librerie "
-            "dei modelli si installano a parte perché pesano qualche GB "
-            "(regola 74):\n"
+            "dei modelli si installano a parte perché pesano qualche GB"
+            ":\n"
             f"{istruzioni.motori()}\n"
             "Senza, tutto il resto del programma funziona lo stesso: le "
             "impronte si calcolano con il descrittore disegnato a mano."
@@ -90,7 +90,7 @@ class DaTransformers(Descrittore):
         if not (self.cartella / "config.json").exists():
             raise ModelloNonInCasa(
                 f"«{self.scheda.titolo}» non è ancora in casa. Si scarica una "
-                "volta sola (regola 74):\n"
+                "volta sola:\n"
                 f"{istruzioni.modello(self.scheda.nome)}\n"
                 "Da quel momento il programma non tocca più la rete e funziona "
                 "a scheda di rete spenta."
@@ -189,7 +189,7 @@ class Siglip2(DaTransformers):
         byte_attesi=3_500_000_000,
         lato=384,
         nota="Immagini e parole nello stesso spazio: è quello che permetterà "
-             "di far partire un nodo da zero e di cercare a parole (regola 102).",
+             "di far partire un nodo da zero e di cercare a parole.",
     )
 
     def _estrai(self, ingresso):
@@ -225,8 +225,8 @@ class Radio4(Descrittore):
         byte_attesi=4_200_000_000,
         lato=radio4.LATO,
         nota="Immagini e parole nello stesso spazio, con le parole lette da SigLIP 2 "
-             "giant: serve per cercare a parole e per far partire un nodo da zero "
-             "(regola 580).",
+             "giant: serve per cercare a parole e per far partire un nodo da zero"
+             ".",
         prova_che_c_e=radio4.SCHEDA,
     )
 
@@ -248,7 +248,7 @@ class Radio4(Descrittore):
         if not radio4.ci_sono(self.cartella):
             raise ModelloNonInCasa(
                 f"«{self.scheda.titolo}» non è ancora in casa. Si scarica una "
-                "volta sola (regola 74):\n"
+                "volta sola:\n"
                 f"{istruzioni.modello(self.scheda.nome)}\n"
                 "Da quel momento il programma non tocca più la rete e funziona "
                 "a scheda di rete spenta."

@@ -547,6 +547,7 @@ def campioni_jpeg(percorso: Path) -> list[Campione]:
 
 
 def _tabelle_stbl(file: BinaryIO, inizio: int, fine: int) -> dict | None:
+    orologio = b""
     for nome, contenuto, fine_atomo in _atomi(file, inizio, fine):
         if nome == b"stbl":
             trovate: dict = {}
@@ -557,9 +558,13 @@ def _tabelle_stbl(file: BinaryIO, inizio: int, fine: int) -> dict | None:
             if len(grezzo) >= 16 and grezzo[12:16] == b"jpeg":
                 return trovate
             return None
+        if nome == b"mdhd":
+            orologio = _leggi(file, contenuto, fine_atomo)
         if nome in (b"moov", b"trak", b"mdia", b"minf"):
             trovate = _tabelle_stbl(file, contenuto, fine_atomo)
             if trovate:
+                if orologio:
+                    trovate["mdhd"] = orologio
                 return trovate
     return None
 
@@ -573,17 +578,17 @@ def _componi_campioni(tabelle: dict, dimensione: int | None = None) -> list[Camp
     if not scarti_chunk:
         return []
     per_chunk = _quanti_per_chunk(tabelle.get("stsc", b""), len(scarti_chunk), len(misure))
-    durate = _durate(tabelle.get("stts", b""), len(misure))
+    durate = _durate(tabelle.get("stts", b""), len(misure), _scala(tabelle.get("mdhd", b"")))
 
     campioni: list[Campione] = []
     indice = 0
-    tempo = 0
+    tempo = 0.0
     for chunk, quanti in enumerate(per_chunk[:len(scarti_chunk)]):
         posizione = scarti_chunk[chunk]
         for _ in range(quanti):
             if indice >= len(misure):
                 break
-            campioni.append(Campione(posizione, misure[indice], tempo))
+            campioni.append(Campione(posizione, misure[indice], int(tempo)))
             posizione += misure[indice]
             tempo += durate[indice]
             indice += 1
@@ -640,18 +645,25 @@ def _quanti_per_chunk(stsc: bytes, quanti_chunk: int, quanti_campioni: int) -> l
     return fuori
 
 
-def _durate(stts: bytes, quanti_campioni: int) -> list[int]:
+def _scala(mdhd: bytes) -> int:
+    dove = 20 if mdhd[:1] == b"\x01" else 12
+    if len(mdhd) < dove + 4:
+        return SCALA_TEMPI
+    return struct.unpack(">I", mdhd[dove:dove + 4])[0] or SCALA_TEMPI
+
+
+def _durate(stts: bytes, quanti_campioni: int, scala: int = SCALA_TEMPI) -> list[float]:
     if len(stts) < 8:
         return [0] * quanti_campioni
     quante_righe = struct.unpack(">I", stts[4:8])[0]
-    fuori: list[int] = []
+    fuori: list[float] = []
     for indice in range(quante_righe):
         inizio = 8 + indice * 8
         if inizio + 8 > len(stts) or len(fuori) >= quanti_campioni:
             break
         quanti, passo = struct.unpack(">II", stts[inizio:inizio + 8])
         quanti = min(quanti, quanti_campioni - len(fuori))
-        fuori.extend([int(passo * 1000 / SCALA_TEMPI)] * quanti)
+        fuori.extend([passo * 1000 / scala] * quanti)
     if len(fuori) < quanti_campioni:
         fuori.extend([0] * (quanti_campioni - len(fuori)))
     return fuori[:quanti_campioni]

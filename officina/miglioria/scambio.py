@@ -7,7 +7,7 @@ from officina import registro
 from officina.archivio.database import adesso, tutti, uno
 from officina.errori import ErroreOfficina
 from officina.importazione import impronta
-from officina.miglioria import attesa, coda
+from officina.miglioria import attesa, coda, pezzi
 from officina.modello import file_media
 from officina.sicuro.dall_archivio import SENZA_ARCHIVIO
 from officina.sicuro.ricevuti import con_la_miglioria, percorsi_della_miglioria, presta
@@ -421,6 +421,7 @@ def ripara(archivio) -> dict:
         with presta(archivio, percorsi_della_miglioria(archivio, riga["id"])):
             for dove in cartelle[riga["id"]]:
                 togli_i_parziali(dove, riga["id"])
+                pezzi.butta_i_depositi(dove)
     finiti, fermi = 0, 0
     for riga in in_scambio:
         try:

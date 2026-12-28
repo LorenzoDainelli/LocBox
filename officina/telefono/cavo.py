@@ -147,11 +147,11 @@ def controlla(telefono: Telefono, cartella: Path,
         raise ErroreOfficina(
             "Sull'iPhone c'è il pacchetto di **un altro archivio**: non lo copro. "
             "Se vuoi davvero cambiarlo, prima cancella l'app LocBox dall'iPhone e "
-            "reinstallalo.", codice="cavo_altro_archivio")
+            "reinstallala.", codice="cavo_altro_archivio")
     if not formato.stesso_telefono(lassu, asdict(qui), segreto):
         raise ErroreOfficina(
             "Sull'iPhone c'è il pacchetto di un altro telefono. Ogni telefono ha il "
-            "suo (regola 368): collega l'iPhone giusto, oppure scegli la cartella "
+            "suo: collega l'iPhone giusto, oppure scegli la cartella "
             "del pacchetto di questo.",
             codice="cavo_altro_telefono")
     return lassu

@@ -67,7 +67,7 @@ class Riformulatore:
         if not in_casa(self.cartella.parent):
             raise ModelloNonInCasa(
                 f"«{SCHEDA.titolo}» non è ancora in casa. Si scarica una "
-                "volta sola (regola 74):\n"
+                "volta sola:\n"
                 f"{istruzioni.modello(SCHEDA.nome)}\n"
                 "Senza, la ricerca a parole funziona lo stesso: la frase va "
                 "diritta al modello che capisce le parole."

@@ -48,22 +48,10 @@ DatabaseError = _di_tutti("DatabaseError")
 OperationalError = _di_tutti("OperationalError")
 IntegrityError = _di_tutti("IntegrityError")
 Connessioni = (sqlite3.Connection,) + (() if _cifrato is None else (_cifrato.Connection,))
-Righe = (sqlite3.Row,) + (() if _cifrato is None else (_cifrato.Row,))
 
 
 def c_e_la_cifratura() -> bool:
     return _cifrato is not None
-
-
-def versione_della_cifratura() -> str | None:
-    if _cifrato is None:
-        return None
-    prova = _cifrato.connect(":memory:")
-    try:
-        riga = prova.execute("PRAGMA cipher_version").fetchone()
-    finally:
-        prova.close()
-    return riga[0] if riga else None
 
 
 def serve_la_cifratura() -> None:

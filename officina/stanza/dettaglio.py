@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import math
 
+from officina.stanza.da3 import SoloCielo
+
 TASSELLO = 1008
 SOVRAPPOSTO = 0.15
 FINE = 0.5
@@ -59,7 +61,10 @@ def profondita_fine(stima_un_pezzo, immagine, grezza, fermata=lambda: False):
         fx1, fy1 = round(x1 * fine_larga / larga), round(y1 * fine_alta / alta)
         if fx1 - fx0 < 8 or fy1 - fy0 < 8:
             continue
-        pezzo = np.asarray(stima_un_pezzo(immagine.crop((x0, y0, x1, y1))), dtype=np.float32)
+        try:
+            pezzo = np.asarray(stima_un_pezzo(immagine.crop((x0, y0, x1, y1))), dtype=np.float32)
+        except SoloCielo:
+            continue
         pezzo = cv2.resize(pezzo, (fx1 - fx0, fy1 - fy0), interpolation=cv2.INTER_LINEAR)
         sotto_qui = sotto[fy0:fy1, fx0:fx1]
         buoni = np.isfinite(pezzo) & (pezzo > 0) & np.isfinite(sotto_qui) & (sotto_qui > 0)

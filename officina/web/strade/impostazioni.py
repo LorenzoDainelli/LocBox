@@ -12,7 +12,6 @@ from officina.archivio.database import tutti, uno
 from officina.errori import ErroreOfficina
 from officina.impostazioni import (PAROLE_AMMESSE, PREDEFINITE, SOLO_QUESTA_MACCHINA,
                                    questa_macchina, valore_ammesso)
-from officina.apprendimento import proposte
 from officina.miglioria import centoventi
 from officina.modello import fotografie, nodi, persone
 from officina.web import blocco, da_sistemare
@@ -21,7 +20,7 @@ from officina.web import vista
 from officina.programma import aspetto, sonno
 from officina.sicuro import bitlocker
 
-from officina.web.strade import base, comune, copia_esterna, schermo, tentativi
+from officina.web.strade import base, comune, copia_esterna, tentativi
 
 strada = APIRouter()
 
@@ -90,9 +89,6 @@ def impostazioni(richiesta: Request):
                                  tasti.CHIAVI[tasti.quale_computer(base.dal_portatile())], "")))},
         "quante_miniature": spazio_usato.get("quante", 0),
         "peso_miniature": spazio_usato.get("miniature", "le sto contando"),
-        "porta_aperta": base.la_porta().aperta,
-        "portatili": schermo.i_portatili(),
-        "portatile_collegato": base.la_porta().collegato(),
         "macchina": questa_macchina(),
         "persone_vive": persone.elenco(connessione),
         "forziere_acceso": forziere.per(archivio.dove).acceso,

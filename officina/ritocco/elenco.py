@@ -66,12 +66,6 @@ def di_file(connessione: sqlite3.Connection, file_id: int,
                  file_id, stato)
 
 
-def ha_ritocchi(connessione: sqlite3.Connection, file_id: int) -> bool:
-    return uno(connessione,
-               "SELECT 1 FROM ritocchi WHERE file_id = ? AND stato = ? LIMIT 1",
-               file_id, FATTO) is not None
-
-
 def quanti_fatti(connessione: sqlite3.Connection, file_id: int | None) -> int:
     if file_id is None:
         return 0

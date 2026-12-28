@@ -22,8 +22,8 @@ IN_PIU = (
     ("transformers", "i due descrittori grandi", "requirements-modelli.txt"),
     ("torchvision", "prepara l'immagine per il modello", "requirements-modelli.txt"),
     ("av", "i fotogrammi dei video veri", "requirements-modelli.txt"),
-    ("cv2", "i due modelli dei volti (regola 339)", "requirements-modelli.txt"),
-    ("pynvml", "la temperatura della scheda (regola 181)", "requirements-modelli.txt"),
+    ("cv2", "i due modelli dei volti", "requirements-modelli.txt"),
+    ("pynvml", "la temperatura della scheda", "requirements-modelli.txt"),
 )
 
 SPAZIO_CHE_SERVE = 2_000_000_000

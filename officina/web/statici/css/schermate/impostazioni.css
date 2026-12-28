@@ -93,10 +93,6 @@
 .imp-cerca input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: 16px var(--serif); }
 .imp-cerca input:focus { outline: none; }
 
-.imp-i:hover, .imp-i[aria-expanded="true"] { color: var(--ink); border-color: var(--ink-2); }
-
-a.imp-una:hover { text-decoration: none; border-color: var(--linea-forte); }
-
 .prova-della-luce {
     display: flex;
     gap: 12px;

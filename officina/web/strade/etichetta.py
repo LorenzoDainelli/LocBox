@@ -59,8 +59,6 @@ def pagina_officina(richiesta: Request, scatto: int | None = None, da: str = "")
                                  lambda: etichettatura.dintorni(connessione, None))
         albero_intero = _a_pezzi("albero intero", lambda: albero.forma_dell_albero(
             connessione, con_archiviati=False))
-        senza_etichetta = _a_pezzi("senza etichetta",
-                                   lambda: etichette.quanti_senza_etichetta(connessione))
         luoghi_piatti = _a_pezzi("luoghi", lambda: [
             {"id": r["id"], "nome": r["nome"], "genitore": r["genitore_id"]}
             for r in posti_mod.attivi(connessione)])
@@ -88,11 +86,7 @@ def pagina_officina(richiesta: Request, scatto: int | None = None, da: str = "")
             "gruppo_ambito": filtro.gruppo,
             "pieno": True,
             "torna_scatto": scatto if da == "scatto" and scatto is not None else None,
-            "filtro": filtro,
             "quanti": quanti,
-            "senza_etichetta": senza_etichetta,
-            "solo_da_fare": vista.indirizzo(filtro.copia_con(senza_etichetta=True),
-                                            "/officina"),
             "dati": dati,
         }))
 
@@ -266,9 +260,7 @@ def api_persone_cerca(cerca: str = ""):
     return {"trovate": trovate[:8]}
 
 
-@strada.post("/api/persona-a-mano")
-def api_persona_a_mano(scatto_id: int = Form(...), persona_id: int = Form(...),
-                       stato: str = Form("metti")):
+def _metti_o_togli_la_persona(scatto_id: int, persona_id: int, stato: str) -> None:
     with accesso.aperto().scrittura() as connessione:
         if stato == "togli":
             persone.togli_a_mano(connessione, scatto_id, persona_id)
@@ -277,6 +269,12 @@ def api_persona_a_mano(scatto_id: int = Form(...), persona_id: int = Form(...),
         else:
             persone.metti_a_mano(connessione, scatto_id, persona_id)
             posti_mod.nessuna_persona(connessione, scatto_id, False)
+
+
+@strada.post("/api/persona-a-mano")
+def api_persona_a_mano(scatto_id: int = Form(...), persona_id: int = Form(...),
+                       stato: str = Form("metti")):
+    _metti_o_togli_la_persona(scatto_id, persona_id, stato)
     return {"fatto": True}
 
 
@@ -318,14 +316,7 @@ def _le_tre(scatto_id: int) -> dict:
 @strada.post("/api/persona-conferma")
 def api_persona_conferma(scatto_id: int = Form(...), persona_id: int = Form(...),
                          stato: str = Form("metti")):
-    with accesso.aperto().scrittura() as connessione:
-        if stato == "togli":
-            persone.togli_a_mano(connessione, scatto_id, persona_id)
-            if chi_e.dimentica_nello_scatto(connessione, scatto_id, persona_id):
-                _rifai_chi_e_con_calma()
-        else:
-            persone.metti_a_mano(connessione, scatto_id, persona_id)
-            posti_mod.nessuna_persona(connessione, scatto_id, False)
+    _metti_o_togli_la_persona(scatto_id, persona_id, stato)
     return _le_tre(scatto_id)
 
 

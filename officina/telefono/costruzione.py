@@ -284,8 +284,7 @@ class Travaso:
                 if percorso is None:
                     piano.saltati.append(Saltato(
                         posto=f"scatto {scatto_id}",
-                        perche="l'originale non si trova più sul disco "
-                               "(regola 96)"))
+                        perche="l'originale non si trova più sul disco"))
                     continue
                 impronta = migliorata or riga["impronta"]
                 posto = _posto(riuso, presi, _per_il_riuso("originale", impronta),
@@ -465,7 +464,7 @@ class Travaso:
                 raise ErroreOfficina(
                     f"In questa cartella c'è il pacchetto di {di_chi}, e stai "
                     f"preparando quello di «{piano.telefono}». Ogni telefono ha "
-                    "la sua cartella (regola 368).",
+                    "la sua cartella.",
                     codice="telefono_diverso")
 
         if vecchia:

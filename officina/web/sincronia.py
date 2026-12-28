@@ -211,27 +211,27 @@ def racconta(esito: fusione.Esito) -> list[str]:
     if esito.etichette_perse:
         righe.append(
             f"{esito.etichette_perse} etichette in arrivo sono state scartate "
-            "perché qui c'era una tua decisione più forte (regole 404, 405).")
+            "perché qui c'era una tua decisione più forte.")
     if esito.nodi_risorti:
         righe.append(
             f"{esito.nodi_risorti} nodi sono tornati in vita perché qui li "
-            "avevi usati dopo (regola 407).")
+            "avevi usati dopo.")
     if esito.impostazioni_arrivate:
         righe.append(
             f"Impostazioni: {esito.impostazioni_arrivate} sono passate da "
             "quel computer a questo. Quelle che dipendono dalla macchina "
-            "— la scheda video, lo schermo, il blocco — restano di qui "
-            "(regola 28).")
+            "— la scheda video, lo schermo, il blocco — restano di qui"
+            ".")
     if esito.persone_nominate:
         righe.append(f"{esito.persone_nominate} persone hanno preso il nome "
                      "che gli avevi dato sull'altro computer.")
     if esito.persone_da_guardare:
         righe.append(
             f"{esito.persone_da_guardare} coppie di persone sono finite nel "
-            "cassetto: le guardi affiancate e decidi tu (regola 408).")
+            "cassetto: le guardi affiancate e decidi tu.")
     if esito.cuori_arrivati:
         righe.append(f"{esito.cuori_arrivati} cuori dal telefono, col nome del "
-                     "telefono attaccato (regola 409).")
+                     "telefono attaccato.")
     for nota in esito.note[:30]:
         righe.append(f"Nota — {nota}")
     return righe

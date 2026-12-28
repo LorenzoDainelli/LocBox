@@ -367,7 +367,10 @@ def rispondi_al_forse(connessione: sqlite3.Connection, coppia_id: int,
         raise OperazioneNonPermessa("Questa coppia non c'è più.")
 
     if risposta == "si":
-        fatto = unisci(connessione, riga["una_id"], riga["altra_id"])
+        via, resta = riga["una_id"], riga["altra_id"]
+        if per_id(connessione, via)["nome"] and not per_id(connessione, resta)["nome"]:
+            via, resta = resta, via
+        fatto = unisci(connessione, via, resta)
         return {"unite": True, **fatto}
     if risposta not in ("no", "non_so"):
         raise OperazioneNonPermessa(f"Risposta sconosciuta: {risposta}")

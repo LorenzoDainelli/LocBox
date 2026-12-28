@@ -25,6 +25,7 @@ from officina.schermo import rete as rete_di_casa
 GETTONE = f"{NOME}/portatile"
 ATTESA_RETE = 8.0
 ATTESA_BUSSATA = 0.6
+PAUSA_DOPO_UN_NO = 0.02
 ATTESA_RICHIESTE = 120.0
 PEZZO = 256 * 1024
 AVVISO_DOPO = 120.0
@@ -121,6 +122,11 @@ def consumo_a_parole(prima: tuple | None, dopo: tuple | None, nuclei: int) -> st
             f"scritti {scritti:.1f} MB al minuto")
 
 
+def _tutta_arrivata(risposta) -> None:
+    if getattr(risposta, "length", None):
+        raise http.client.IncompleteRead(b"", risposta.length)
+
+
 def _segno_di(tenuta: tuple) -> str | None:
     return next((valore for chiave, valore in tenuta[3] if chiave.lower() == "etag"), None)
 
@@ -164,7 +170,8 @@ def _chiedi_in_giro(secondi: float) -> dict[str, dict]:
             except socket.timeout:
                 continue
             except OSError:
-                break
+                time.sleep(PAUSA_DOPO_UN_NO)
+                continue
             try:
                 dati = json.loads(arrivato)
                 voce = {"nome": str(dati["nome"])[:80], "indirizzo": da_chi,
@@ -925,6 +932,7 @@ class Ponte:
                 with open(in_file, "wb") as uscita:
                     while pezzo := risposta.read(PEZZO):
                         uscita.write(pezzo)
+                _tutta_arrivata(risposta)
                 return risposta.status, b""
             except NoDalFisso:
                 raise
@@ -1096,6 +1104,7 @@ class Ponte:
             self._rimanda(gestore, risposta)
         except (OSError, http.client.HTTPException, ssl.SSLError):
             self._butta_la_connessione()
+            gestore.close_connection = True
 
     def _al_fisso_per(self, gestore: BaseHTTPRequestHandler, corpo: bytes | None,
                       intestazioni: dict) -> tuple:
@@ -1185,5 +1194,6 @@ class Ponte:
                 gestore.wfile.write(f"{len(pezzo):x}\r\n".encode() + pezzo + b"\r\n")
             else:
                 gestore.wfile.write(pezzo)
+        _tutta_arrivata(risposta)
         if a_pezzi:
             gestore.wfile.write(b"0\r\n\r\n")

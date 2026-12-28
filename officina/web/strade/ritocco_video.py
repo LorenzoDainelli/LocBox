@@ -271,6 +271,8 @@ def _salva(file_id: int, parti: list[dict], foto: dict | None) -> dict:
         legati = [parte["foto"] for parte in parti if parte["foto"] is not None]
         if sorted(legati) != list(range(len(pezzi))):
             raise ErroreOfficina(FOTO_SENZA_VIDEO, codice="ritocco_foto_senza_video")
+    elif any(parte["foto"] is not None for parte in parti):
+        raise ErroreOfficina(ritocco_strade.NON_TORNA, codice="ritocco_non_torna")
     nuovi = []
     for parte in parti:
         nel_video = {"file_id": file_id, "seguito_id": parte["seguito"], "cosa": parte["cosa"],

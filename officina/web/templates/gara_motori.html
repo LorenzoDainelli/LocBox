@@ -36,7 +36,7 @@
     </header>
 
     <section class="gm-comandi">
-{% if confronto %}        <button class="tasto-comando primario" id="gm-avvia" type="button">Avvia il confronto</button>
+{% if confronto %}        <button class="tasto-comando principale" id="gm-avvia" type="button">Avvia il confronto</button>
 {% endif %}        <button class="tasto-comando" id="gm-svuota" type="button">Svuota</button>
         <button class="tasto-comando" id="gm-copia" type="button">Copia i dettagli tecnici</button>
         <span class="gm-sicuro" id="gm-sicuro" hidden>
@@ -73,7 +73,7 @@
             </div>
             <div class="gm-lettere" id="gm-lettere"></div>
             <div class="gm-fine">
-                <button class="tasto-comando primario" id="gm-finita" type="button">Ho finito questa</button>
+                <button class="tasto-comando principale" id="gm-finita" type="button">Ho finito questa</button>
                 <span class="gm-nota" id="gm-finita-nota"></span>
             </div>
         </div>
@@ -413,7 +413,7 @@ function disegnaIlVoto() {
     segnaLaCasella(scatola, d, "originale");
     const segnate = Object.keys(d.livelli || {}).length;
     $("gm-finita").textContent = d.fatta ? "✓ Finita (premi per riaprirla)" : "Ho finito questa";
-    $("gm-finita").classList.toggle("primario", !d.fatta);
+    $("gm-finita").classList.toggle("principale", !d.fatta);
     $("gm-finita-nota").textContent = d.fatta ? "conta nella classifica" : (segnate ? `${segnate} segnate: le altre prendono 0` : "nessuna segnata: se premi, vuol dire che nessuna va bene");
 }
 
@@ -424,7 +424,7 @@ function segnaLaCasella(div, d, lettera) {
     for (const nome of Object.keys(LIVELLI)) div.classList.toggle(nome, livello === nome);
     for (const tasto of div.querySelectorAll("button[data-livello]")) {
         const su = tasto.dataset.livello === livello;
-        tasto.classList.toggle("primario", su);
+        tasto.classList.toggle("principale", su);
         tasto.textContent = `${su ? "✓ " : ""}${LIVELLI[tasto.dataset.livello]}`;
     }
 }

@@ -253,16 +253,12 @@ def tutti(cambiati: dict[str, list[str]]) -> dict[str, list[str]]:
     return {c.id: list(cambiati.get(c.id, c.tasti)) for c in COMANDI}
 
 
-def si_toccano(zona_a: str, zona_b: str) -> bool:
-    return zona_a == zona_b
-
-
 def conflitti(id_: str, tasto: str, scelti: dict[str, list[str]]) -> list[str]:
     comando = PER_ID[id_]
     if tasto in RISERVATI_OVUNQUE:
         return ["ovunque.chiudi"]
     return [altro.id for altro in COMANDI
-            if altro.id != id_ and si_toccano(comando.zona, altro.zona)
+            if altro.id != id_ and altro.zona == comando.zona
             and tasto in scelti.get(altro.id, ())]
 
 

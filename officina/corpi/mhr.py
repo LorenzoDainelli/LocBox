@@ -156,10 +156,6 @@ class Mhr:
         return self.n["facce"]
 
     @property
-    def quante_forme(self) -> int:
-        return int(self.n["forme"].shape[0])
-
-    @property
     def quante_espressioni(self) -> int:
         return int(self.n["espressioni"].shape[0])
 

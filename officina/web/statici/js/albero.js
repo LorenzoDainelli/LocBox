@@ -4,13 +4,9 @@ import { albero_e_aperto, chiudi_albero } from "/statici/js/albero_sopra.js";
 import { e as tastoDi, nomeDi } from "/statici/js/tasti.js";
 import { chiediUnNome, chiediSeSi, chiediAlcuni, htmlFidato } from "/statici/js/finestrina.js";
 
-function scampaTasto(nome) {
-    return nome.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-}
-
 function tastoScritto(id) {
     const nome = nomeDi(id);
-    return nome ? ` <kbd>${scampaTasto(nome)}</kbd>` : "";
+    return nome ? ` <kbd>${scampa(nome)}</kbd>` : "";
 }
 
 async function scrivi(indirizzo, dati) {
@@ -38,17 +34,16 @@ const PAROLE = LUOGHI
 const $ = (nome) => document.getElementById(P + nome);
 const iniziali = leggiDatiIncorporati(P + "dati-albero") || { nodi: [] };
 
-const FASCE = [{ alto: 34, corpo: 13 }, { alto: 34, corpo: 13 },
-               { alto: 34, corpo: 13 }, { alto: 34, corpo: 13 }];
-const fascia = (esempi) => esempi < 10 ? 0 : esempi < 30 ? 1 : esempi < 80 ? 2 : 3;
+const ALTO = 34;
+const CORPO = 13;
 
 const SALUTE = LUOGHI
     ? { nutrire: "senza coordinate", crescita: "coordinate del luogo che lo contiene", salute: "ha le sue coordinate" }
     : OGGETTI
     ? { nutrire: "senza esempi: dagli qualche esempio", crescita: "impara dai tuoi esempi", salute: "cercato con le parole inglesi" }
     : { nutrire: "da nutrire", crescita: "in crescita", salute: "in salute" };
-const SPAZIO_FRA_COLONNE = 62;  // il respiro fra una generazione e la dopo:
-const RIGA = 20;          // quanto respirano due fratelli
+const SPAZIO_FRA_COLONNE = 62;
+const RIGA = 20;
 const VICINO_QUADRATINO = 70;
 const VICINO_FILO = 58;
 
@@ -56,17 +51,17 @@ const stato = {
     nodi: iniziali.nodi || [],
     senzaEtichetta: iniziali.senza_etichetta || 0,
     scelto: null,
-    sotto: null,             // il nodo sotto il puntatore
-    chiusi: {},              // rami richiusi a mano
+    sotto: null,
+    chiusi: {},
     archiviati: false,
-    trascino: null,          // {nodo, bersaglio}
+    trascino: null,
     vista: { x: 40, y: 0, k: 1 },
-    toccata: false,          // regola 233: finche' non la tocchi, si adatta
+    toccata: false,
     aFuoco: false,
     daRiaddestrare: 0,
     annulla: [],
     rifai: [],
-    inSospeso: null,         // la finestrella di conferma aperta
+    inSospeso: null,
 };
 
 let disposizione = {};
@@ -168,8 +163,7 @@ function cammino(nodoScelto) {
 }
 
 function larghezza(n) {
-    const misura = FASCE[fascia(n.esempi)];
-    misuratore.font = `500 ${misura.corpo}px system-ui, sans-serif`;
+    misuratore.font = `500 ${CORPO}px system-ui, sans-serif`;
     const nome = misuratore.measureText(n.nome).width;
 
     misuratore.font = "400 11px system-ui, sans-serif";
@@ -213,13 +207,12 @@ function disponi() {
 
     const cammina = (n, profondita) => {
         const figli = stato.chiusi[n.id] ? [] : figliDi(n.id);
-        const misura = FASCE[fascia(n.esempi)];
         if (!figli.length) {
             disposizione[n.id] = {
-                x: dove(profondita), y: riga + misura.alto / 2,
-                w: larghezza(n), h: misura.alto, corpo: misura.corpo,
+                x: dove(profondita), y: riga + ALTO / 2,
+                w: larghezza(n), h: ALTO,
             };
-            riga += misura.alto + RIGA;
+            riga += ALTO + RIGA;
         } else {
             const altezze = [];
             figli.forEach((figlio) => {
@@ -229,7 +222,7 @@ function disponi() {
             disposizione[n.id] = {
                 x: dove(profondita),
                 y: (altezze[0] + altezze[altezze.length - 1]) / 2,
-                w: larghezza(n), h: misura.alto, corpo: misura.corpo,
+                w: larghezza(n), h: ALTO,
             };
         }
     };
@@ -401,7 +394,7 @@ function disegnaTutto() {
         elemento.className = classi;
         elemento.style.cssText =
             `left:${mio.x}px;top:${mio.y - mio.h / 2}px;width:${mio.w}px;` +
-            `height:${mio.h}px;font-size:${mio.corpo}px`;
+            `height:${mio.h}px;font-size:${CORPO}px`;
         elemento.dataset.nodo = n.id;
         const figli = figliDi(n.id).length;
         elemento.innerHTML =
@@ -652,7 +645,7 @@ function chiediConferma(chi, bersaglio, x, y) {
             `<b>${padre ? scampa(padre.nome) : "la radice"}</b> e ` +
             `<b>${scampa(figlio.nome)}</b>.`;
         nota = `Solo <b>${scampa(figlio.nome)}</b> scende sotto di lui: gli altri ` +
-            `figli restano dove sono${ALTRO ? "" : " (regola 211)"}.`;
+            `figli restano dove sono${ALTRO ? "" : ""}.`;
     }
 
     const scatola = document.createElement("div");
@@ -670,7 +663,7 @@ function chiediConferma(chi, bersaglio, x, y) {
             ? `<p class="minuscolo tenue">Le foto dove è stato trovato restano: ` +
               `cambia solo dove l'oggetto è appeso.</p>`
             : `<p class="minuscolo tenue">Le foto già etichettate non si toccano: ` +
-              `cambia solo dove il nodo è appeso (regola 220).</p>`) +
+              `cambia solo dove il nodo è appeso.</p>`) +
         `<div class="in-fila" style="gap:var(--s2)">` +
         `<button class="tasto-comando principale" id="${P}conferma-si" style="flex:1">` +
         `Conferma <kbd>&crarr;</kbd></button>` +
@@ -836,7 +829,6 @@ async function apriPannello(id, dalNodo = false) {
                   `<img src="/miniatura/${s.file_id}" alt="" loading="lazy"></a>`).join("") +
               `</div></div>`
             : "") +
-        (dati.stanza ? riquadroDellaStanza(dati.stanza) : "") +
         `<div class="azioni-nodo">` +
         `<button class="tasto-comando piccolo" data-fa="rinomina">Rinomina</button>` +
         `<button class="tasto-comando piccolo" data-fa="sposta">Sposta${tastoScritto("albero.sposta")}</button>` +
@@ -1103,6 +1095,7 @@ async function apriPannelloDelLuogo(id, dalNodo = false) {
                   `<img src="/miniatura/${s.file_id}" alt="" loading="lazy"></a>`).join("") +
               `</div></div>`
             : "") +
+        (dati.stanza ? riquadroDellaStanza(dati.stanza) : "") +
         `<div class="azioni-nodo">` +
         `<button class="tasto-comando piccolo" data-fa="rinomina">Rinomina</button>` +
         `<button class="tasto-comando piccolo" data-fa="sposta">Sposta${tastoScritto("albero.sposta")}</button>` +
@@ -1315,7 +1308,7 @@ async function azioneSullOggetto(quale, dati) {
     }
 }
 
-let modoRicerca = "cerca";      // cerca | sposta | unisci
+let modoRicerca = "cerca";
 let inMovimento = null;
 
 function cominciaSpostamentoAParole(id) {
@@ -1450,8 +1443,11 @@ $("cerca-mappa").addEventListener("keydown", async (evento) => {
         scivolanoDa(foto);
         const unito = mv() && $("albero-mondo").querySelector(`.nodo[data-nodo="${dove.id}"]`);
         if (unito) window.movimenti.saltello(unito, 1.1);
-        avvisa(`Unito: ${fatto.etichette_spostate} etichette e ` +
-               `${fatto.figli_spostati} nodi sono passati a «${dove.nome}»`);
+        const rimaste = fatto.sagome.rimaste
+            ? `. ${fatto.sagome.rimaste} sagome restano sul nodo vecchio, archiviato: in quegli scatti ce n'erano già altre`
+            : "";
+        avvisa(`Unito: ${fatto.etichette_spostate} etichette, ${fatto.sagome.passate} sagome e ` +
+               `${fatto.figli_spostati} nodi sono passati a «${dove.nome}»${rimaste}`);
     } catch (errore) { avvisa(errore.message); }
 });
 
@@ -1644,7 +1640,7 @@ function scriviSuggerimenti() {
             ...[["albero.nuovo", LUOGHI ? "nuovo luogo" : OGGETTI ? "nuovo oggetto" : "nuovo nodo"], ["albero.sposta", "sposta a parole"],
                 ["albero.annulla", "annulla"]]
                 .filter(([id]) => nomeDi(id))
-                .map(([id, cosa]) => `<b>${scampaTasto(nomeDi(id))}</b> = ${cosa}`),
+                .map(([id, cosa]) => `<b>${scampa(nomeDi(id))}</b> = ${cosa}`),
             "rotella = zoom"].join(" &nbsp;·&nbsp; ");
 }
 

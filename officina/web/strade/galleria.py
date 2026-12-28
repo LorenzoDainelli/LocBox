@@ -137,7 +137,6 @@ def galleria(richiesta: Request):
         "gruppi_archivio": elenco_gruppi_archivio,
         "conteggio": f"{vista.numero_a_parole(quanti)} scatti",
         "quanti": quanti,
-        "nodi_filtro": elenco_nodi,
         "generi": generi,
         "fasce_fps": fasce_fps,
         "fasce_misura": fasce_misura,

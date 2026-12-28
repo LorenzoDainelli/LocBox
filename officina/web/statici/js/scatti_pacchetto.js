@@ -200,7 +200,7 @@ function chiudi(forza) {
     S.aperto = false;
     nascondiAnteprima();
     if (osservaFondo) osservaFondo.disconnect();
-    if (osservaMini) osservaMini.disconnect();
+    if (osservaMini) { osservaMini.disconnect(); osservaMini = null; }
     const s = scatola, w = velo;
     s.classList.add("esce"); s.classList.remove("su"); w.classList.remove("su");
     document.documentElement.classList.remove("ms-fermo");

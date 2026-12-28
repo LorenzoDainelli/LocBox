@@ -20,7 +20,7 @@ from officina.errori import ErroreOfficina
 from officina.parole import a_parole
 from officina.web import tempi
 
-TASTI = "123456789 0".replace(" ", "")
+TASTI = "1234567890"
 
 QUANTE_PROPOSTE = 5
 

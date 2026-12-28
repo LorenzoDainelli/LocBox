@@ -273,3 +273,52 @@ def test_date_ai_bordi_del_calendario_non_rompono_l_abbinamento():
     from officina.importazione import motore
     assert motore._istante_meno("0001-01-01T00:00:00Z", 10) == "0001-01-01T00:00:00Z"
     assert motore._istante_piu("9999-12-31T23:59:59Z", 10) == "9999-12-31T23:59:59Z"
+
+
+def test_la_foto_arrivata_dopo_il_suo_video_non_cancella_il_lavoro_fatto_a_mano(archivio):
+    from officina.importazione.motore import unisci_live
+    from officina.modello import nodi, posti
+
+    quando = "2026-01-01T00:00:00Z"
+    with archivio.scrittura() as c:
+        video, foto = (c.execute("INSERT INTO scatti (genere, creato_il) VALUES (?, ?)",
+                                 (genere, quando)).lastrowid for genere in ("video", "foto"))
+        file_video, file_foto = (c.execute(
+            "INSERT INTO file_media (impronta, dimensione, genere, scatto_id, ruolo, aggiunto_il) "
+            "VALUES (?, 10, ?, ?, 'principale', ?)", (segno, genere, scatto, quando)).lastrowid
+            for segno, genere, scatto in (("v", "video", video), ("f", "immagine", foto)))
+        nodo = nodi.crea(c, "nodo_a")
+        luogo = posti.crea(c, "luogo_a")
+        posti.metti(c, video, luogo)
+        persona = c.execute("INSERT INTO persone (nome, nata_il) VALUES ('Persona', ?)",
+                            (quando,)).lastrowid
+        c.execute("INSERT INTO persone_negli_scatti (scatto_id, persona_id, messa_il) "
+                  "VALUES (?, ?, ?)", (video, persona, quando))
+        c.execute("INSERT INTO sagome (scatto_id, file_id, fotogramma, nodo_id, maschera, x, y, w, h, "
+                  "area, come, creata_il, cambiata_il) "
+                  "VALUES (?, ?, 0, ?, X'00', 0, 0, 1, 1, 1, 'mano', ?, ?)",
+                  (video, file_video, nodo, quando, quando))
+        c.execute("UPDATE scatti SET nota = 'una nota', cuore = 1, cuore_il = ? WHERE id = ?",
+                  (quando, video))
+        assert unisci_live(c, file_foto, file_video, 2400)
+        assert uno(c, "SELECT 1 FROM scatti WHERE id = ?", video) is None
+        riga = uno(c, "SELECT genere, nota, cuore, cuore_il FROM scatti WHERE id = ?", foto)
+        assert tuple(riga) == ("live", "una nota", 1, quando)
+        for tabella in ("sagome", "persone_negli_scatti", "posti_negli_scatti"):
+            assert uno(c, f"SELECT count(*) AS q FROM {tabella} WHERE scatto_id = ?", foto)["q"] == 1
+
+
+def test_una_cartella_dal_nome_simile_non_entra_nel_nome_della_mandata(archivio):
+    from officina.importazione import storico
+
+    quando = "2026-01-01T00:00:00Z"
+    with archivio.scrittura() as c:
+        for cartella in ("C:\\foto", "C:\\foto vecchie", "D:\\"):
+            c.execute("INSERT INTO cartelle_sorgente (percorso, aggiunta_il) VALUES (?, ?)",
+                      (cartella, quando))
+        mandata = c.execute("INSERT INTO importazioni (iniziata_il, stato, totale) "
+                            "VALUES (?, 'finita', 2)", (quando,)).lastrowid
+        for file in ("C:\\foto vecchie\\a.jpg", "D:\\b.jpg"):
+            c.execute("INSERT INTO coda_importazione (importazione_id, percorso, dimensione) "
+                      "VALUES (?, ?, 1)", (mandata, file))
+        assert storico.mandata(c, mandata).cartelle == ["foto vecchie", "D:"]

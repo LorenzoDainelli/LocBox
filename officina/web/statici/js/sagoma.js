@@ -122,7 +122,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
     const seguiEControllo = `
                             <button type="button" data-sg="segui" id="sg-segui" title="Fai seguire la sagoma per i prossimi ${BLOCCO_DEL_SEGUITO} fotogrammi">Segui di nuovo</button>
                             <button type="button" data-sg="segui-tutto" id="sg-segui-tutto" title="Fai seguire la sagoma fino alla fine del video, anche mentre fai altro" hidden>Segui fino in fondo</button>
-                            <button type="button" data-sg="veloce" id="sg-veloce" title="${scampa(aiutoVeloce())}${tra("sagome.controllo")}" hidden>${pannello ? "Controllo" : "Controllo veloce"}<kbd>V</kbd></button>
+                            <button type="button" data-sg="veloce" id="sg-veloce" title="${scampa(aiutoVeloce())}${tra("sagome.controllo")}" hidden>${pannello ? "Controllo" : "Controllo veloce"}${nomeDi("sagome.controllo") ? `<kbd>${scampa(nomeDi("sagome.controllo"))}</kbd>` : ""}</button>
                             <span class="sg-conta" id="sg-conta" hidden></span>`;
     const legenda = `<div class="sg-legenda tenue"><span class="utente"></span> tua <span class="sicura"></span> seguita <span class="dubbia"></span> da controllare <span class="nonbuona"></span> non buona <span class="persa"></span> persa <span class="assente"></span> non c'è <span class="controllata"></span> già controllata</div>`;
     const lato = pannello ? `
@@ -230,7 +230,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
 
     const s = {
         strumento: "clic", raggio: 18, griglia: null, punti: [], sam: null, base: null,
-        gesti: [], inCorso: null, samUsato: false, manoUsata: false, guardata: null,
+        gesti: [], inCorso: null, guardata: null,
         chiedendo: 0, vivo: true, basta: new AbortController(), cambiata: false, mostraBordo: true, inFila: new Map(), fermi: 0,
         video: null, fotogramma: -1, righe: [], seguita: null, giro: null, caricando: 0, aggiunta: null,
         multi: null, vuoti: new Map(), guardati: new Set(), proposta: null,
@@ -642,7 +642,6 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
                 const kx = larga / dati.larghezza;
                 const ky = alta / dati.altezza;
                 s.sam = { img, x: dati.x * kx, y: dati.y * ky, w: dati.larga * kx, h: dati.alta * ky };
-                s.samUsato = true;
                 scrivi(dati.dove === "processore" ? "Fatto (col processore: la scheda era occupata)." : "Fatto. Correggi con altri clic, col pennello o col contorno; Shift+clic per un altro pezzo staccato.");
             }
             s.cambiata = true;
@@ -759,7 +758,6 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
         if (!s.inCorso) return;
         s.gesti.push(s.inCorso);
         s.inCorso = null;
-        s.manoUsata = true;
         s.cambiata = true;
         ridisegna();
     };
@@ -1530,9 +1528,9 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
         (insieme() ? seguiSoloQuesto() : seguiDiNuovo()).finally(() => { s.ripartendo = false; });
     }
 
-    async function seguiSoloQuesto() {
+    async function seguiSoloQuesto(tutto = false) {
         try {
-            await chiedi(`/api/sagome/video/${foto}/${nodo}/segui`, json({ dove: s.fotogramma, tutto: false }));
+            await chiedi(`/api/sagome/video/${foto}/${nodo}/segui`, json({ dove: s.fotogramma, tutto }));
             await aggiorna();
         } catch (errore) {
             scrivi(errore.message, true);
@@ -1540,13 +1538,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
     }
 
     async function seguiDiNuovo(tutto = false) {
-        if (insieme()) { await seguiQuestoInsieme(tutto); return; }
-        try {
-            await chiedi(`/api/sagome/video/${foto}/${nodo}/segui`, json({ dove: s.fotogramma, tutto }));
-            await aggiorna();
-        } catch (errore) {
-            scrivi(errore.message, true);
-        }
+        await (insieme() ? seguiQuestoInsieme(tutto) : seguiSoloQuesto(tutto));
     }
 
     function preparaLaBase(indirizzo) {
@@ -1853,24 +1845,11 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
             scrivi(`Hai già cominciato a correggere questo fotogramma: premi ${nomeDi("sagome.salva") || "Salva"} per salvare la correzione, oppure Annulla.`, true);
             return;
         }
-        const prima = { buona: riga.buona, controllata: riga.controllata, da_controllare: riga.da_controllare };
-        const voto = { buona, fotogramma: riga.fotogramma };
-        vc.votati.set(riga.id, voto);
-        rimettiIVoti();
-        const finito = () => { if (vc.votati.get(riga.id) === voto) vc.votati.delete(riga.id); };
-        chiedi(`/api/sagome/${riga.id}/buona`, json({ buona, vista: vistaDi(riga) })).then(finito, (errore) => {
-            if (!s.vivo || vc.votati.get(riga.id) !== voto) return;
-            finito();
-            const ancora = s.righe.find((x) => x.id === riga.id && x.fotogramma === riga.fotogramma);
-            if (ancora) Object.assign(ancora, prima);
-            scrivi(`${errore.message} (fotogramma ${riga.fotogramma + 1}: il voto non è stato salvato)`, true);
-            disegnaStriscia();
-        });
+        votaQui(riga, buona);
         if (buona) {
             vaiAlProssimo(1);
             return;
         }
-        disegnaStriscia();
         scrivi(`Segnata non buona. Correggila qui (clic, pennello o contorno) e premi ${nomeDi("sagome.salva") || "Salva"}: diventa una tua scelta e l'IA riparte da lì.${nomeDi("sagome.prossimo") ? ` Oppure premi ${nomeDi("sagome.prossimo")} per andare avanti.` : ""}`);
     }
 
@@ -2001,11 +1980,6 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
     function tintaDi(id) {
         if (!s.multi || !s.multi.colori.has(id)) return TINTE[0];
         return TINTE[s.multi.colori.get(id) % TINTE.length];
-    }
-
-    function nomeDi(id) {
-        const voce = nodi.find((x) => x.nodo === id);
-        return voce ? voce.nome : "";
     }
 
     function coloreLibero() {
@@ -2247,7 +2221,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
 
     function scambiaSubito(id, lascia) {
         if (!lascia) {
-            s.multi.stati.set(nodo, { punti: s.punti, gesti: s.gesti, sam: s.sam, base: s.base, samUsato: s.samUsato, manoUsata: s.manoUsata, fotogramma: s.fotogramma });
+            s.multi.stati.set(nodo, { punti: s.punti, gesti: s.gesti, sam: s.sam, base: s.base, fotogramma: s.fotogramma });
         }
         s.multi.righe.set(nodo, s.righe);
         s.multi.seguite.set(nodo, s.seguita);
@@ -2255,14 +2229,14 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
         s.multi.stati.delete(id);
         const qui = ripreso && ripreso.fotogramma === s.fotogramma ? ripreso : null;
         nodo = id;
-        nome = nomeDi(id);
+        nome = nomeDelNodo(id);
         sagoma = null;
         s.chiedendo += 1;
         s.caricando += 1;
         s.inCorso = null;
         Object.assign(s, {
             punti: qui ? qui.punti : [], gesti: qui ? qui.gesti : [], sam: qui ? qui.sam : null,
-            base: qui ? qui.base : null, samUsato: qui ? qui.samUsato : false, manoUsata: qui ? qui.manoUsata : false,
+            base: qui ? qui.base : null,
         });
         s.righe = video ? s.multi.righe.get(id) || [] : righeDi(id);
         s.seguita = s.multi.seguite.get(id) || null;

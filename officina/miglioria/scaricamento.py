@@ -339,7 +339,10 @@ def scarica(cartella_modelli: Path, nome: str = "seedvr2",
     di_passo = al_passo or (lambda _testo: None)
 
     nuova = arrivo.with_name(nome + ".nuova")
-    tenere = {f"{PESI}/{p['nome']}" for p in atteso["pesi"]} | {f"{PESI}/.cache"}
+    from officina.miglioria import da_hf
+    voluti = [Path(PESI) / p["nome"] for p in atteso["pesi"]]
+    tenere = {f"{PESI}/.cache"} | {
+        posto.as_posix() for voluto in voluti for posto in (voluto, da_hf.parte_di(voluto))}
     tieni_solo(nuova, tenere)
     (nuova / PESI).mkdir(parents=True, exist_ok=True)
     prima = torcia.con_la_rete_accesa()

@@ -20,6 +20,10 @@ NON_USATI = (
 DA_RANSAC = 10
 
 
+class SoloCielo(ValueError):
+    pass
+
+
 def pesi_da_usare(letti: dict) -> dict:
     pesi = {}
     for nome, valore in letti.items():

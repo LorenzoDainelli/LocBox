@@ -63,12 +63,7 @@ mattonelle.forEach((m) => m.addEventListener("click", () => {
     const dove = scelti.indexOf(scatto);
     const primo = scelti[0];
     if (dove >= 0) scelti.splice(dove, 1); else scelti.push(scatto);
-    $("tt-editor")?.addEventListener("click", () => {
-    if (scelti.length < 2) return;
-    window.location.href = `/ritocco/tagli/anteprima?scatti=${scelti.join(",")}`;
-});
-
-disegna();
+    disegna();
     if (scelti[0] !== primo) controlla();
 }));
 
@@ -83,12 +78,7 @@ $("tt-unisci")?.addEventListener("click", async () => {
     } catch (errore) {
         avvisa(errore.message);
         tasto.textContent = "Unisci";
-        $("tt-editor")?.addEventListener("click", () => {
-    if (scelti.length < 2) return;
-    window.location.href = `/ritocco/tagli/anteprima?scatti=${scelti.join(",")}`;
-});
-
-disegna();
+        disegna();
     }
 });
 

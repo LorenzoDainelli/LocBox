@@ -24,7 +24,7 @@
 
     <p class="st-forma" id="st-forma" hidden></p>
     <section class="st-comandi">
-        <button class="tasto-comando primario" id="st-avvia" type="button">Avvia</button>
+        <button class="tasto-comando principale" id="st-avvia" type="button">Avvia</button>
         <button class="tasto-comando" id="st-ferma" type="button">Ferma</button>
         <a class="tasto-comando" id="st-scarica" href="/api/stampa/scarica">Scarica le approvate (<span id="st-approvate">0</span>)</a>
         <button class="tasto-comando" id="st-svuota" type="button">Svuota</button>
@@ -82,6 +82,8 @@
 </style>
 
 <script type="module">
+import { chiediSeSi } from "/statici/js/finestrina.js";
+import { avviso } from "/statici/js/movimenti.js";
 const $ = (id) => document.getElementById(id);
 let stato = { foto: [] };
 let aperta = null;
@@ -172,7 +174,7 @@ function riga(uno) {
     togli.textContent = "Togli";
     togli.addEventListener("click", async () => {
         try { await chiedi(`/api/stampa/${uno.id}/togli`, { method: "POST" }); await aggiorna(); }
-        catch (e) { alert(e.message); }
+        catch (e) { avviso(e.message); }
     });
     div.append(togli);
     return div;
@@ -280,7 +282,7 @@ function segnaLaScelta(uno) {
 async function scegli(quale) {
     if (aperta === null) return;
     try { await chiedi(`/api/stampa/${aperta}/scegli`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quale }) }); await aggiorna(); }
-    catch (e) { alert(e.message); }
+    catch (e) { avviso(e.message); }
 }
 
 function apri(id, tieniLaVista = false) {
@@ -379,12 +381,14 @@ window.addEventListener("drop", (e) => {
 });
 $("st-file").addEventListener("change", (e) => carica(e.target.files));
 $("st-avvia").addEventListener("click", async () => {
-    try { stato = await chiedi("/api/stampa/avvia", { method: "POST" }); disegna(); } catch (e) { alert(e.message); }
+    try { stato = await chiedi("/api/stampa/avvia", { method: "POST" }); disegna(); } catch (e) { avviso(e.message); }
 });
-$("st-ferma").addEventListener("click", async () => { stato = await chiedi("/api/stampa/ferma", { method: "POST" }); disegna(); });
+$("st-ferma").addEventListener("click", async () => {
+    try { stato = await chiedi("/api/stampa/ferma", { method: "POST" }); disegna(); } catch (e) { avviso(e.message); }
+});
 $("st-svuota").addEventListener("click", async () => {
-    if (!confirm("Cancello tutte le foto della stampa veloce?")) return;
-    try { stato = await chiedi("/api/stampa/svuota", { method: "POST" }); disegna(); } catch (e) { alert(e.message); }
+    if (!await chiediSeSi({ titolo: "Cancello tutte le foto della stampa veloce?", sotto: "Se ne vanno anche le versioni già fatte.", tasto: "Svuota", pericolo: true })) return;
+    try { stato = await chiedi("/api/stampa/svuota", { method: "POST" }); disegna(); } catch (e) { avviso(e.message); }
 });
 const PEZZO_ZIP = 4 * 1024 * 1024;
 let salvo_lo_zip = false;
@@ -431,7 +435,7 @@ async function salva_lo_zip(quante) {
     }
 }
 $("st-scarica").addEventListener("click", async (e) => {
-    if (!stato.approvate) { e.preventDefault(); alert("Prima scegli almeno una foto."); return; }
+    if (!stato.approvate) { e.preventDefault(); avviso("Prima scegli almeno una foto."); return; }
     if (!nel_programma()) { scrivi_zip(dove_va_lo_zip(stato.approvate, false)); return; }
     e.preventDefault();
     if (salvo_lo_zip) return;

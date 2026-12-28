@@ -810,7 +810,6 @@ document.querySelectorAll("[data-cuore], [data-stella]").forEach(function (tasto
     const prima = {{ (vicini.prima and "/scatto/%s%s" % (vicini.prima, coda)) | tojson }};
     const dopo = {{ (vicini.dopo and "/scatto/%s%s" % (vicini.dopo, coda)) | tojson }};
     const indietro = {{ ritorno | tojson }};
-    const parametri = window.location.search;
 
     document.addEventListener("keydown", function (evento) {
         if (evento.target.tagName === "INPUT" || evento.target.tagName === "TEXTAREA") return;
@@ -818,11 +817,11 @@ document.querySelectorAll("[data-cuore], [data-stella]").forEach(function (tasto
         if (evento.key === "ArrowRight" && dopo) {
             evento.preventDefault();
             try { sessionStorage.setItem("mv.sfoglia", JSON.stringify({ verso: 1, quando: Date.now() })); } catch (errore) { }
-            location.href = dopo + parametri;
+            location.href = dopo;
         } else if (evento.key === "ArrowLeft" && prima) {
             evento.preventDefault();
             try { sessionStorage.setItem("mv.sfoglia", JSON.stringify({ verso: -1, quando: Date.now() })); } catch (errore) { }
-            location.href = prima + parametri;
+            location.href = prima;
         } else if (evento.key === "Escape") {
             evento.preventDefault();
             if (window.torna) window.torna(indietro); else location.href = indietro;

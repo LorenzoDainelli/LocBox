@@ -168,11 +168,16 @@ def togli(connessione: sqlite3.Connection, scatto_id: int, posto_id: int) -> Non
 
 
 def non_so(connessione: sqlite3.Connection, scatto_id: int, acceso: bool = True) -> None:
+    erano = [riga["posto_id"] for riga in tutti(
+        connessione, "SELECT posto_id FROM posti_negli_scatti WHERE scatto_id = ?",
+        scatto_id)] if acceso else []
     if acceso:
         connessione.execute("DELETE FROM posti_negli_scatti WHERE scatto_id = ?",
                             (scatto_id,))
     connessione.execute("UPDATE scatti SET posto_non_so = ? WHERE id = ?",
                         (1 if acceso else 0, scatto_id))
+    for posto_id in erano:
+        ricalcola_coordinate(connessione, posto_id)
 
 
 def nessuna_persona(connessione: sqlite3.Connection, scatto_id: int,
@@ -556,19 +561,6 @@ def stato_delle_tre(connessione: sqlite3.Connection, scatto_id: int) -> dict:
     return {"tipologia": bool(riga["tipologia"]), "persone": bool(riga["persone"]),
             "luogo": bool(riga["luogo"]), "nessuna_persona": bool(riga["nessuna_persona"]),
             "non_so": bool(riga["posto_non_so"])}
-
-
-NON_FINITO = """
-    s.fuori_archivio = 0 AND (
-      NOT EXISTS (SELECT 1 FROM etichette e JOIN nodi n ON n.id = e.nodo_id
-                  WHERE e.scatto_id = s.id AND e.stato = 'si' AND n.stato = 'attivo')
-      OR (s.nessuna_persona = 0 AND NOT EXISTS (
-              SELECT 1 FROM persone_negli_scatti q JOIN persone p ON p.id = q.persona_id
-              WHERE q.scatto_id = s.id AND p.stato = 'attiva'))
-      OR (s.posto_non_so = 0 AND NOT EXISTS (
-              SELECT 1 FROM posti_negli_scatti q JOIN posti p ON p.id = q.posto_id
-              WHERE q.scatto_id = s.id AND p.stato = 'attivo')))
-"""
 
 
 def riepilogo(connessione: sqlite3.Connection) -> list[dict]:

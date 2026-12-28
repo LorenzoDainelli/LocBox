@@ -170,18 +170,6 @@ def schermate_tienile():
     return RedirectResponse("/sistemare", status_code=303)
 
 
-@strada.post("/elenchi/schermate-fuori-archivio")
-def schermate_fuori():
-    with accesso.aperto().scrittura() as connessione:
-        connessione.execute(
-            "UPDATE scatti SET fuori_archivio = 1 WHERE sembra_schermata = 1"
-        )
-        connessione.execute(
-            "UPDATE segnalazioni SET risolta = 1 WHERE tipo = 'schermata'"
-        )
-    return RedirectResponse("/sistemare", status_code=303)
-
-
 @strada.post("/elenchi/controlla-i-file")
 def controlla_i_file():
     esito = file_media.controlla_presenza_senza_fermare(accesso.aperto())

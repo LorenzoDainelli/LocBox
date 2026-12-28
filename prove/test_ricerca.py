@@ -132,3 +132,21 @@ def test_le_etichette_di_qualcun_altro_non_entrano(archivio_misurabile):
     risposta = ricerca.cerca(connessione, archivio_misurabile.dove.modelli,
                              "nodo_solitario")
     assert [t.scatto_id for t in risposta.trovati] == [scatto_id]
+
+
+def test_il_mese_con_l_anno_stringe_a_quel_mese_e_maggiore_non_e_maggio(archivio):
+    assert ricerca._dal_al(2023, [8]) == ("2023-08-01", "2023-08-31")
+    assert ricerca._dal_al(2024, [2]) == ("2024-02-01", "2024-02-29")
+    assert ricerca._dal_al(2024, []) == ("2024-01-01", "2024-12-31")
+    capiti = ricerca._cosa_riconosco(archivio.connessione, "Agosto 2023")
+    assert [(pezzo, c.testo, c.numero) for pezzo, c in capiti] == [
+        ("2023", "2023", None), ("Agosto", "agosto", 8)]
+    assert ricerca._cosa_riconosco(archivio.connessione, "lago Maggiore") == []
+
+
+def test_un_anno_dentro_il_nome_di_un_nodo_non_filtra_la_data(archivio):
+    connessione = archivio.connessione
+    nodi.crea(connessione, "Mare 2023", None)
+    connessione.commit()
+    capiti = ricerca._cosa_riconosco(connessione, "mare 2023")
+    assert [c.genere for _, c in capiti] == ["nodo"]

@@ -130,9 +130,6 @@ class ConfrontoPezzi(gm.GaraMotori):
                 voto[parte].pop(chiave, None)
             self._salva_il_voto(voto)
 
-    def originale_di(self, uno: dict) -> Path:
-        return self._posto(self.cartella / gm.ORIGINALI / uno["file"])
-
     def al_lavoro(self):
         return cassetto.al_lavoro(self._dove, self.cartella)
 

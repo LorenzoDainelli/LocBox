@@ -1,4 +1,4 @@
-{% from "_icone.html" import icona, fotina, fotina_sbuca %}
+{% from "_icone.html" import icona, fotina_sbuca %}
 {% macro voce(s) -%}
 <a class="voce {{ 'qui' if s.qui }}" href="{{ s.dove }}" {% if s.dove == '/albero' %}data-apri-albero{% endif %}{% if s.qui %} aria-current="page"{% endif %}>
     {{ icona(s.icona) }}<span class="voce-nome">{{ s.nome }}</span>

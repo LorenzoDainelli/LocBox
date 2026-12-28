@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import calendar
 import re
 import sqlite3
 import threading
@@ -259,12 +260,14 @@ def _cosa_riconosco(connessione: sqlite3.Connection,
         fuori.append((frase[trovato.start():trovato.end()],
                       Capito("filtro", trovato.group(0), None, "fps", fascia)))
 
-    for anno in re.findall(r"\b(19\d{2}|20\d{2})\b", frase):
-        fuori.append((anno, Capito("quando", anno)))
+    for trovato in re.finditer(r"\b(?:19|20)\d{2}\b", basso):
+        if libero(trovato.start(), trovato.end()):
+            fuori.append((trovato.group(0), Capito("quando", trovato.group(0))))
     for nome_mese, numero in MESI.items():
-        if nome_mese in basso:
-            fuori.append((nome_mese, Capito("quando", nome_mese, numero)))
-
+        trovato = re.search(rf"\b{nome_mese}\b", basso)
+        if trovato and libero(trovato.start(), trovato.end()):
+            fuori.append((frase[trovato.start():trovato.end()],
+                          Capito("quando", nome_mese, numero)))
     return fuori
 
 
@@ -284,9 +287,16 @@ def _fotocamere_da_riconoscere(
     return fuori
 
 
+def _dal_al(anno: int, mesi: list[int]) -> tuple[str, str]:
+    primo, ultimo = (min(mesi), max(mesi)) if mesi else (1, 12)
+    return (f"{anno}-{primo:02d}-01",
+            f"{anno}-{ultimo:02d}-{calendar.monthrange(anno, ultimo)[1]:02d}")
+
+
 def _dalle_tue_etichette(connessione: sqlite3.Connection, capiti: list[Capito],
                          quanti: int) -> list[Trovato]:
     filtro = scatti.Filtro()
+    mesi = [c.numero for c in capiti if c.genere == "quando" and c.numero]
     qualcosa = False
     for capito in capiti:
         if capito.genere == "nodo":
@@ -302,8 +312,7 @@ def _dalle_tue_etichette(connessione: sqlite3.Connection, capiti: list[Capito],
             filtro.oggetti.append(capito.numero)
             qualcosa = True
         elif capito.genere == "quando" and capito.testo.isdecimal():
-            filtro.dal = f"{capito.testo}-01-01"
-            filtro.al = f"{capito.testo}-12-31"
+            filtro.dal, filtro.al = _dal_al(int(capito.testo), mesi)
             qualcosa = True
         elif capito.genere == "luogo" and filtro.luogo is None:
             filtro.luogo = capito.numero

@@ -207,12 +207,15 @@ class SeguitoreDelleSagome:
                     self.al_clic.ferma()
                 return dict(self._stati[chi])
             self._gira = True
+        self._avvia()
+        return self.stato(file_id, nodo_id)
+
+    def _avvia(self) -> None:
         if not self.lavoro.parti(self._giri, nome="segui la sagoma"):
             self.lavoro.aspetta_che_finisca(PER_RIPARTIRE)
             if not self.lavoro.parti(self._giri, nome="segui la sagoma"):
                 with self._lucchetto:
                     self._gira = False
-        return self.stato(file_id, nodo_id)
 
     def aggiungi(self, file_id: int, nodo_id: int, cartella: Path, percorso, chiave: str,
                  preparato: dict, fotogramma: int, maschera: bytes) -> dict:
@@ -232,11 +235,7 @@ class SeguitoreDelleSagome:
                     self.al_clic.ferma()
                 return dict(self._stati[chi])
             self._gira = True
-        if not self.lavoro.parti(self._giri, nome="segui la sagoma"):
-            self.lavoro.aspetta_che_finisca(PER_RIPARTIRE)
-            if not self.lavoro.parti(self._giri, nome="segui la sagoma"):
-                with self._lucchetto:
-                    self._gira = False
+        self._avvia()
         return self.stato(file_id, nodo_id)
 
     def stato_insieme(self, file_id: int, nodi) -> dict:
@@ -350,9 +349,7 @@ class SeguitoreDelleSagome:
                     self._segna_tutti(chi, stato=GUASTA, guasto=errore.messaggio,
                                       dettaglio=getattr(errore, "dettaglio", "") or "")
                     registro.errore("sagome.seguita_guasta", file=chi[0])
-                except BaseException as errore:
-                    if not isinstance(errore, Exception):
-                        raise
+                except Exception as errore:
                     self._segna_tutti(chi, stato=GUASTA, guasto=ritocco_web.NON_SEGUE,
                                       dettaglio=registro.passi_del_guasto(errore))
                     registro.errore("sagome.seguita_rotta", file=chi[0],
@@ -661,7 +658,7 @@ def _con(opzioni: dict) -> dict:
 def _chi_ha_la_scheda() -> str:
     chi = lavori.turno.chi
     if chi is None:
-        return lavori.NOMI_NEL_TURNO.get("", "un altro lavoro")
+        return "un altro lavoro"
     return lavori.NOMI_NEL_TURNO.get(chi.cosa, chi.cosa)
 
 

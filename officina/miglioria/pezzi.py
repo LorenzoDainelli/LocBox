@@ -16,6 +16,7 @@ FIRMA = "firma.json"
 FINITO = "finito"
 FINE = ".mkv"
 IN_CORSO = ".in-corso"
+DEPOSITO = "fusione120-"
 CODEC = "ffv1"
 FORMATO = "bgr0"
 FORMATO_PROFONDO = "gbrp16le"
@@ -41,6 +42,12 @@ def butta_quelli_di(dove: Path, miglioria_id: int) -> int:
         return 0
     return sum(butta(cantiere) for fine in (CARTELLA, FLUIDI)
                for cantiere in dove.glob(f"{int(miglioria_id)}-*{fine}"))
+
+
+def butta_i_depositi(dove: Path) -> int:
+    if not dove.is_dir():
+        return 0
+    return sum(butta(rimasto) for rimasto in dove.glob(f"{DEPOSITO}*"))
 
 
 class Pezzi:

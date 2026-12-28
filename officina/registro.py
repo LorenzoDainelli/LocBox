@@ -38,14 +38,11 @@ def tipo_di(errore: BaseException) -> Parola:
 
 
 def dove_si_e_rotto(errore: BaseException) -> dict:
-    nostro = _CASA_MIA
     scelto = None
     passo = errore.__traceback__
     while passo is not None:
         dove = Path(passo.tb_frame.f_code.co_filename)
-        if nostro is None or nostro in dove.parents:
-            scelto = passo
-        elif scelto is None:
+        if scelto is None or _CASA_MIA in dove.parents:
             scelto = passo
         passo = passo.tb_next
     if scelto is None:
@@ -76,7 +73,7 @@ def passi_del_guasto(errore: BaseException) -> str:
         passo = giro.__traceback__
         while passo is not None:
             codice = passo.tb_frame.f_code
-            nostro = _CASA_MIA is not None and _CASA_MIA in Path(codice.co_filename).parents
+            nostro = _CASA_MIA in Path(codice.co_filename).parents
             righe.append(f"  {'' if nostro else '(libreria) '}"
                          f"{_pulisci(Parola(Path(codice.co_filename).stem))}"
                          f" · {_pulisci(Parola(codice.co_name))} · riga {passo.tb_lineno}")

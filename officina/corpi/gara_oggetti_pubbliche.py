@@ -84,6 +84,9 @@ def scarica(url: str, dove: Path, al_pezzo: Callable[[int], None] | None = None,
                     if al_pezzo:
                         al_pezzo(len(pezzo))
     except OSError as guasto:
+        if gia and getattr(guasto, "code", None) == 416:
+            parte.unlink(missing_ok=True)
+            return scarica(url, dove, al_pezzo, fermata)
         raise ScaricamentoFallito(
             "Non riesco a scaricare le foto pubbliche della gara: controlla che internet "
             "funzioni e premi di nuovo «Avvia». Riprende da dove era.") from guasto

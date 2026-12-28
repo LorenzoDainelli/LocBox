@@ -59,6 +59,22 @@ async function esci(finestra) {
     finestra.remove();
 }
 
+function segui(finestra, occupata = () => false) {
+    let chiusa = false;
+    let risolvi;
+    const risposta = new Promise((fatto) => { risolvi = fatto; });
+    const chiudi = async (valore) => {
+        if (chiusa || occupata()) return;
+        chiusa = true;
+        await esci(finestra);
+        risolvi(valore);
+    };
+    finestra.addEventListener("cancel", (evento) => { evento.preventDefault(); chiudi(null); });
+    finestra.addEventListener("click", (evento) => { if (evento.target === finestra) chiudi(null); });
+    finestra.querySelector("[data-no]").addEventListener("click", () => chiudi(null));
+    return { risposta, chiudi, chiusa: () => chiusa };
+}
+
 function scuoti(el) {
     if (!muove() || !el.animate) return;
     el.animate([0, -8, 7, -5, 3, -1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
@@ -117,43 +133,33 @@ function mostra(opzioni) {
     const errore = finestra.querySelector(".finestrina-errore");
     const si = finestra.querySelector("[data-si]");
 
-    return new Promise((risolvi) => {
-        let chiusa = false;
-        const chiudi = async (risposta) => {
-            if (chiusa) return;
-            chiusa = true;
-            await esci(finestra);
-            risolvi(risposta);
-        };
-        const conferma = () => {
-            if (!campo) { chiudi(true); return; }
-            const nome = campo.value.trim();
-            const problema = !nome && !opzioni.vuoto ? "Scrivi un nome."
-                : (nome && opzioni.controlla ? opzioni.controlla(nome) : "");
-            if (problema) {
-                errore.textContent = problema;
-                errore.hidden = false;
-                scuoti(campo);
-                campo.focus();
-                return;
-            }
-            chiudi(nome);
-        };
+    const { risposta, chiudi } = segui(finestra);
+    const conferma = () => {
+        if (!campo) { chiudi(true); return; }
+        const nome = campo.value.trim();
+        const problema = !nome && !opzioni.vuoto ? "Scrivi un nome."
+            : (nome && opzioni.controlla ? opzioni.controlla(nome) : "");
+        if (problema) {
+            errore.textContent = problema;
+            errore.hidden = false;
+            scuoti(campo);
+            campo.focus();
+            return;
+        }
+        chiudi(nome);
+    };
 
-        finestra.addEventListener("cancel", (evento) => { evento.preventDefault(); chiudi(null); });
-        finestra.addEventListener("click", (evento) => { if (evento.target === finestra) chiudi(null); });
-        finestra.querySelector("[data-no]").addEventListener("click", () => chiudi(null));
-        finestra.querySelector("form").addEventListener("submit", (evento) => {
-            evento.preventDefault();
-            if (!opzioni.pericolo) conferma();
-        });
-        if (campo) campo.addEventListener("input", () => { errore.hidden = true; });
-        if (opzioni.pericolo) tieniPremuto(si, () => chiudi(true));
-
-        finestra.showModal();
-        entra(finestra);
-        if (campo) { campo.focus(); campo.select(); } else si.focus();
+    finestra.querySelector("form").addEventListener("submit", (evento) => {
+        evento.preventDefault();
+        if (!opzioni.pericolo) conferma();
     });
+    if (campo) campo.addEventListener("input", () => { errore.hidden = true; });
+    if (opzioni.pericolo) tieniPremuto(si, () => chiudi(true));
+
+    finestra.showModal();
+    entra(finestra);
+    if (campo) { campo.focus(); campo.select(); } else si.focus();
+    return risposta;
 }
 
 export function chiediUnNome({ titolo, sotto = "", valore = "", segnaposto = "Nome",
@@ -194,42 +200,32 @@ export function chiediAlcuni({ titolo, sotto = "", voci, tasto = "Conferma", ann
     const errore = finestra.querySelector(".finestrina-errore");
     const elenco = finestra.querySelector(".finestrina-scelte");
 
-    return new Promise((risolvi) => {
-        let chiusa = false;
-        const chiudi = async (risposta) => {
-            if (chiusa) return;
-            chiusa = true;
-            await esci(finestra);
-            risolvi(risposta);
-        };
-        campo.addEventListener("input", () => {
-            const cercato = campo.value.trim().toLowerCase();
-            elenco.querySelectorAll(".finestrina-scelta").forEach((riga) => {
-                riga.hidden = cercato !== "" && !riga.dataset.testo.includes(cercato);
-            });
+    const { risposta, chiudi } = segui(finestra);
+    campo.addEventListener("input", () => {
+        const cercato = campo.value.trim().toLowerCase();
+        elenco.querySelectorAll(".finestrina-scelta").forEach((riga) => {
+            riga.hidden = cercato !== "" && !riga.dataset.testo.includes(cercato);
         });
-        campo.addEventListener("keydown", (evento) => {
-            if (evento.key === "Enter") evento.preventDefault();
-        });
-        elenco.addEventListener("change", () => { errore.hidden = true; });
-        finestra.addEventListener("cancel", (evento) => { evento.preventDefault(); chiudi(null); });
-        finestra.addEventListener("click", (evento) => { if (evento.target === finestra) chiudi(null); });
-        finestra.querySelector("[data-no]").addEventListener("click", () => chiudi(null));
-        finestra.querySelector("form").addEventListener("submit", (evento) => {
-            evento.preventDefault();
-            const scelti = [...elenco.querySelectorAll("input:checked")].map((x) => Number(x.value));
-            if (!scelti.length) {
-                errore.textContent = "Spunta almeno un nodo.";
-                errore.hidden = false;
-                scuoti(elenco);
-                return;
-            }
-            chiudi(scelti);
-        });
-        finestra.showModal();
-        entra(finestra);
-        campo.focus();
     });
+    campo.addEventListener("keydown", (evento) => {
+        if (evento.key === "Enter") evento.preventDefault();
+    });
+    elenco.addEventListener("change", () => { errore.hidden = true; });
+    finestra.querySelector("form").addEventListener("submit", (evento) => {
+        evento.preventDefault();
+        const scelti = [...elenco.querySelectorAll("input:checked")].map((x) => Number(x.value));
+        if (!scelti.length) {
+            errore.textContent = "Spunta almeno un nodo.";
+            errore.hidden = false;
+            scuoti(elenco);
+            return;
+        }
+        chiudi(scelti);
+    });
+    finestra.showModal();
+    entra(finestra);
+    campo.focus();
+    return risposta;
 }
 
 window.finestrina = { chiediUnNome, chiediSeSi, chiediAlcuni, htmlFidato };
@@ -266,26 +262,16 @@ export function chiediFraTre({ titolo, sotto = "", primo, secondo, annulla = "An
         `<button type="submit" class="tasto-comando principale" data-primo>${scampa(primo)} <kbd>&crarr;</kbd></button>` +
         `</div></form>`;
     document.body.appendChild(finestra);
-    return new Promise((risolvi) => {
-        let chiusa = false;
-        const chiudi = async (risposta) => {
-            if (chiusa) return;
-            chiusa = true;
-            await esci(finestra);
-            risolvi(risposta);
-        };
-        finestra.addEventListener("cancel", (evento) => { evento.preventDefault(); chiudi(null); });
-        finestra.addEventListener("click", (evento) => { if (evento.target === finestra) chiudi(null); });
-        finestra.querySelector("[data-no]").addEventListener("click", () => chiudi(null));
-        finestra.querySelector("[data-secondo]").addEventListener("click", () => chiudi("secondo"));
-        finestra.querySelector("form").addEventListener("submit", (evento) => {
-            evento.preventDefault();
-            chiudi("primo");
-        });
-        finestra.showModal();
-        entra(finestra);
-        finestra.querySelector("[data-primo]").focus();
+    const { risposta, chiudi } = segui(finestra);
+    finestra.querySelector("[data-secondo]").addEventListener("click", () => chiudi("secondo"));
+    finestra.querySelector("form").addEventListener("submit", (evento) => {
+        evento.preventDefault();
+        chiudi("primo");
     });
+    finestra.showModal();
+    entra(finestra);
+    finestra.querySelector("[data-primo]").focus();
+    return risposta;
 }
 
 export function chiediLaPassword({ titolo, sotto = "", primo = "", secondo = "",
@@ -314,56 +300,41 @@ export function chiediLaPassword({ titolo, sotto = "", primo = "", secondo = "",
     const errore = finestra.querySelector(".finestrina-errore");
     const tasti = [...finestra.querySelectorAll("button")];
 
-    return new Promise((risolvi) => {
-        let chiusa = false;
-        let provo = false;
-        const chiudi = async (risposta) => {
-            if (chiusa || provo) return;
-            chiusa = true;
-            await esci(finestra);
-            risolvi(risposta);
-        };
-        const sbagliato = (testo) => {
-            errore.textContent = testo;
-            errore.hidden = false;
-            scuoti(campo);
-            campo.focus();
-        };
-        finestra.addEventListener("cancel", (evento) => {
-            evento.preventDefault();
-            chiudi(null);
-        });
-        finestra.addEventListener("click", (evento) => {
-            if (evento.target === finestra) chiudi(null);
-        });
-        finestra.querySelector("[data-no]").addEventListener("click", () => chiudi(null));
-        finestra.querySelector("[data-secondo]")?.addEventListener("click",
-            () => chiudi("secondo"));
-        finestra.querySelector("form").addEventListener("submit", async (evento) => {
-            evento.preventDefault();
-            if (!primo || provo) return;
-            if (!campo) { chiudi("primo"); return; }
-            const valore = campo.value;
-            campo.value = "";
-            if (!valore) { sbagliato("Scrivi la password."); return; }
-            provo = true;
-            tasti.forEach((tasto) => { tasto.disabled = true; });
-            let problema;
-            try {
-                problema = await prova(valore);
-            } catch (guasto) {
-                problema = "Qualcosa è andato storto. Riprova.";
-            }
-            provo = false;
-            tasti.forEach((tasto) => { tasto.disabled = false; });
-            if (problema) sbagliato(problema);
-            else chiudi("primo");
-        });
-        if (campo) campo.addEventListener("input", () => { errore.hidden = true; });
-        if (finche) finche(() => chiusa).then((fine) => { if (fine) chiudi(fine); });
-        finestra.showModal();
-        entra(finestra);
-        (campo || finestra.querySelector("[data-primo]")
-            || finestra.querySelector("[data-no]")).focus();
+    let provo = false;
+    const { risposta, chiudi, chiusa } = segui(finestra, () => provo);
+    const sbagliato = (testo) => {
+        errore.textContent = testo;
+        errore.hidden = false;
+        scuoti(campo);
+        campo.focus();
+    };
+    finestra.querySelector("[data-secondo]")?.addEventListener("click",
+        () => chiudi("secondo"));
+    finestra.querySelector("form").addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        if (!primo || provo) return;
+        if (!campo) { chiudi("primo"); return; }
+        const valore = campo.value;
+        campo.value = "";
+        if (!valore) { sbagliato("Scrivi la password."); return; }
+        provo = true;
+        tasti.forEach((tasto) => { tasto.disabled = true; });
+        let problema;
+        try {
+            problema = await prova(valore);
+        } catch (guasto) {
+            problema = "Qualcosa è andato storto. Riprova.";
+        }
+        provo = false;
+        tasti.forEach((tasto) => { tasto.disabled = false; });
+        if (problema) sbagliato(problema);
+        else chiudi("primo");
     });
+    if (campo) campo.addEventListener("input", () => { errore.hidden = true; });
+    if (finche) finche(chiusa).then((fine) => { if (fine) chiudi(fine); });
+    finestra.showModal();
+    entra(finestra);
+    (campo || finestra.querySelector("[data-primo]")
+        || finestra.querySelector("[data-no]")).focus();
+    return risposta;
 }

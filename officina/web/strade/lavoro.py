@@ -67,17 +67,17 @@ def casa_del_lavoro(richiesta: Request):
     senza_etichetta = conti_barra["senza_etichetta"]
     da_rivedere = conti[miglioria_coda.DA_RIVEDERE]
 
-    def tappa(nome, dove, stato, detto, tasto, icona, tasto_dove=""):
+    def tappa(nome, dove, stato, detto, tasto, tasto_dove=""):
         return {"nome": nome, "dove": dove, "stato": stato, "detto": detto,
-                "tasto": tasto, "icona": icona, "tasto_dove": tasto_dove or dove}
+                "tasto": tasto, "tasto_dove": tasto_dove or dove}
 
     if importa_corre:
         aggiungi = tappa("Aggiungi scatti", "/importazione", "gira",
-                         "Sto aggiungendo gli scatti nuovi.", "Guarda", "aggiungi")
+                         "Sto aggiungendo gli scatti nuovi.", "Guarda")
     elif not totale:
         aggiungi = tappa("Aggiungi scatti", "/importazione", "tocca",
                          "Non ci sono ancora scatti. Si comincia da qui: scegli le cartelle dove stanno.",
-                         "Aggiungi le cartelle", "aggiungi")
+                         "Aggiungi le cartelle")
     else:
         quando = ""
         if ultima and ultima["finita_il"]:
@@ -85,11 +85,11 @@ def casa_del_lavoro(richiesta: Request):
             quando += (f": {ultima['nuovi_scatti']} nuovi." if ultima["nuovi_scatti"] else ".")
         aggiungi = tappa("Aggiungi scatti", "/importazione", "fatto",
                          f"{totale:,} scatti da {cartelle} {'cartella' if cartelle == 1 else 'cartelle'}.".replace(",", ".") + quando,
-                         "Aggiungi", "aggiungi")
+                         "Aggiungi")
 
     if not totale:
         ia = tappa("Intelligenza artificiale", "/intelligenza", "dopo",
-                   "Guarderà le foto appena ci sono.", "Apri", "chip")
+                   "Guarderà le foto appena ci sono.", "Apri")
     elif ia_corre:
         fila = intelligenza.come_va_la_fila_ia()
         adesso = fila["adesso"] or next((k for k in intelligenza.IA_IN_FILA
@@ -99,73 +99,73 @@ def casa_del_lavoro(richiesta: Request):
         pct = fila["lavori"].get(adesso, {}).get("percento")
         ia = tappa("Intelligenza artificiale", "/intelligenza", "gira",
                    f"Sta lavorando: {nomi.get(adesso, 'guarda le foto')}" + (f", {pct}%." if pct is not None else "."),
-                   "Guarda", "chip")
+                   "Guarda")
     elif not all(in_casa.values()):
         senza = [n for k, n in (("impronte", "le impronte"), ("volti", "i volti"),
                                 ("corpi", "i corpi"), ("scritte", "le scritte"))
                  if not in_casa[k]]
         ia = tappa("Intelligenza artificiale", "/intelligenza", "tocca",
                    "Mancano i modelli per " + " e ".join(senza) + ". Si scaricano una volta sola.",
-                   "Scaricali", "chip", "/impostazioni#salute")
+                   "Scaricali", "/impostazioni#salute")
     elif ia_mancano:
         quali = [n for k, n in (("impronte", "impronte"), ("volti", "volti"),
                                 ("corpi", "corpi"), ("scritte", "scritte"))
                  if in_casa[k] and mancano[k]]
         ia = tappa("Intelligenza artificiale", "/intelligenza", "tocca",
                    "Da fare: " + ", ".join(quali) + ". Parte con un tasto e lavora da sola.",
-                   "Avvia", "chip")
+                   "Avvia")
     else:
         ia = tappa("Intelligenza artificiale", "/intelligenza", "fatto",
-                   "Tutti gli scatti guardati: impronte, volti, corpi e scritte.", "Apri", "chip")
+                   "Tutti gli scatti guardati: impronte, volti, corpi e scritte.", "Apri")
 
     if not totale:
-        sistema = tappa("Da sistemare", "/sistemare", "dopo", "Ancora niente.", "Apri", "controlla")
+        sistema = tappa("Da sistemare", "/sistemare", "dopo", "Ancora niente.", "Apri")
     elif da_sistemare:
         sistema = tappa("Da sistemare", "/sistemare", "tocca",
                         f"{da_sistemare} {'cosa aspetta' if da_sistemare == 1 else 'cose aspettano'} una tua risposta.",
-                        "Sistema", "controlla")
+                        "Sistema")
     else:
-        sistema = tappa("Da sistemare", "/sistemare", "fatto", "Niente da sistemare.", "Apri", "controlla")
+        sistema = tappa("Da sistemare", "/sistemare", "fatto", "Niente da sistemare.", "Apri")
 
     if not totale:
-        etichetta = tappa("Etichetta", "/officina", "dopo", "Ancora niente da etichettare.", "Apri", "etichetta")
+        etichetta = tappa("Etichetta", "/officina", "dopo", "Ancora niente da etichettare.", "Apri")
     elif senza_etichetta:
         etichetta = tappa("Etichetta", "/officina", "tocca",
                           f"{senza_etichetta:,} scatti senza etichetta.".replace(",", ".")
                           + (f" Ti eri fermato al {ripartenza}." if ripartenza else ""),
-                          "Continua", "etichetta")
+                          "Continua")
     else:
         etichetta = tappa("Etichetta", "/officina", "fatto", "Tutti gli scatti hanno un'etichetta.",
-                          "Ripassa", "etichetta")
+                          "Ripassa")
 
     if da_rivedere:
         migliora = tappa("Miglioramento", "/miglioramento", "tocca",
                          f"{da_rivedere} {'foto migliorata' if da_rivedere == 1 else 'foto migliorate'} da rivedere.",
-                         "Rivedi", "migliora")
+                         "Rivedi")
     elif conti[miglioria_coda.IN_LAVORO] or conti[miglioria_coda.IN_CODA]:
         migliora = tappa("Miglioramento", "/miglioramento", "gira",
-                         f"{conti[miglioria_coda.IN_CODA]} in coda, ci sta lavorando.", "Guarda", "migliora")
+                         f"{conti[miglioria_coda.IN_CODA]} in coda, ci sta lavorando.", "Guarda")
     elif not totale:
-        migliora = tappa("Miglioramento", "/miglioramento", "dopo", "Ancora niente da migliorare.", "Apri", "migliora")
+        migliora = tappa("Miglioramento", "/miglioramento", "dopo", "Ancora niente da migliorare.", "Apri")
     else:
         approvate = conti[miglioria_coda.APPROVATA]
         migliora = tappa("Miglioramento", "/miglioramento", "fatto",
                          "Niente da rivedere." + (f" {approvate} foto migliorate e approvate." if approvate else ""),
-                         "Apri", "migliora")
+                         "Apri")
 
     tappe = [aggiungi, ia, sistema, etichetta, migliora]
     if ritocchi[ritocco_coda.DA_RIVEDERE]:
         quanti = ritocchi[ritocco_coda.DA_RIVEDERE]
         tappe.append(tappa("Ritocco", "/ritocco", "tocca",
                            f"{quanti} {'ritocco pronto' if quanti == 1 else 'ritocchi pronti'} da rivedere.",
-                           "Rivedi", "quadretti", "/ritocco/rivedi"))
+                           "Rivedi", "/ritocco/rivedi"))
     elif ritocchi[ritocco_coda.IN_CODA] or ritocchi[ritocco_coda.IN_LAVORO]:
         quanti = ritocchi[ritocco_coda.IN_CODA] + ritocchi[ritocco_coda.IN_LAVORO]
         corre = coda_ritocco.sta_lavorando()
         tappe.append(tappa("Ritocco", "/ritocco", "gira" if corre else "tocca",
                            f"{quanti} {'ritocco' if quanti == 1 else 'ritocchi'} in coda"
                            + (", ci sta lavorando." if corre else ": premi Avvia."),
-                           "Guarda" if corre else "Apri", "quadretti"))
+                           "Guarda" if corre else "Apri"))
     prossimo = next((t for t in tappe if t["stato"] == "tocca"), None)
     if prossimo:
         prossimo["qui"] = True

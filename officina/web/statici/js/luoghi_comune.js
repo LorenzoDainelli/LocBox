@@ -67,7 +67,7 @@ export function avvisa(testo, male = false, mossa = null, resta = false) {
 export function comeTornato(esito) {
     const parti = [esito.rimessi ? `${scattiAParole(esito.rimessi)} ${esito.rimessi === 1 ? "è tornato com'era" : "sono tornati com'erano"}.` : (esito.rimasti ? "Non ho rimesso niente." : "Annullato.")];
     if (esito.rimasti) {
-        parti.push(`${scattiAParole(esito.rimasti)} nel frattempo ${esito.rimasti === 1 ? "è stato cambiato" : "sono stati cambiati"}: ${esito.rimasti === 1 ? "resta" : "restano"} com'${esito.rimasti === 1 ? "è" : "sono"}.`);
+        parti.push(`${scattiAParole(esito.rimasti)} nel frattempo ${esito.rimasti === 1 ? "è stato cambiato: resta com'è" : "sono stati cambiati: restano come sono"}.`);
     }
     return parti.join(" ");
 }

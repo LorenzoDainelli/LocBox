@@ -114,7 +114,7 @@ def elenca(cartelle: list[Path]) -> Trovati:
             raise CartellaNonTrovata(
                 f"La cartella «{cartella}» non c'è. Se è su un disco esterno, "
                 "collegalo: gli scatti che contiene restano nell'archivio con le "
-                "loro etichette (regola 96)."
+                "loro etichette."
             )
         for percorso, stato in sorted(_tutti_i_file(cartella, trovati), key=lambda voce: voce[0]):
             if percorso.name.startswith("."):

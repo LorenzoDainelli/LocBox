@@ -716,9 +716,51 @@ def unisci_live(connessione: sqlite3.Connection, foto_file_id: int, video_file_i
     return True
 
 
+LAVORO_FATTO_A_MANO = (
+    ("etichette", "UPDATE OR IGNORE etichette SET scatto_id = ? WHERE scatto_id = ?"),
+    ("persone_negli_scatti", "UPDATE OR IGNORE persone_negli_scatti SET scatto_id = ? WHERE scatto_id = ?"),
+    ("posti_negli_scatti", "UPDATE OR IGNORE posti_negli_scatti SET scatto_id = ? WHERE scatto_id = ?"),
+    ("sagome", "UPDATE OR IGNORE sagome SET scatto_id = ? WHERE scatto_id = ?"),
+    ("sagome_assenti", "UPDATE OR IGNORE sagome_assenti SET scatto_id = ? WHERE scatto_id = ?"),
+    ("non_volti", "UPDATE OR IGNORE non_volti SET scatto_id = ? WHERE scatto_id = ?"),
+    ("risposte_a_parole", "UPDATE OR IGNORE risposte_a_parole SET scatto_id = ? WHERE scatto_id = ?"),
+    ("volti", "UPDATE OR IGNORE volti SET scatto_id = ? WHERE scatto_id = ?"
+     " AND deciso_da = 'utente'"),
+    ("oggetti_trovati", "UPDATE OR IGNORE oggetti_trovati SET scatto_id = ? WHERE scatto_id = ?"
+     " AND (stato <> 'proposto' OR figlio_come = 'tuo')"),
+    ("cuori", "UPDATE OR IGNORE cuori SET scatto_id = ? WHERE scatto_id = ?"),
+    ("raccolte_scatti", "UPDATE OR IGNORE raccolte_scatti SET scatto_id = ? WHERE scatto_id = ?"),
+    ("stanze_foto", "UPDATE OR IGNORE stanze_foto SET scatto_id = ? WHERE scatto_id = ?"),
+    ("migliorie", "UPDATE OR IGNORE migliorie SET scatto_id = ? WHERE scatto_id = ?"),
+    ("ritocchi", "UPDATE OR IGNORE ritocchi SET scatto_id = ? WHERE scatto_id = ?"),
+    ("ritocchi_lavori", "UPDATE OR IGNORE ritocchi_lavori SET scatto_id = ? WHERE scatto_id = ?"),
+    ("persone_tolte", "UPDATE OR IGNORE persone_tolte SET scatto_id = ? WHERE scatto_id = ?"),
+    ("tagli", "UPDATE OR IGNORE tagli SET scatto_id = ? WHERE scatto_id = ?"),
+    ("tagli", "UPDATE tagli SET da_scatto_id = ? WHERE da_scatto_id = ?"),
+    ("tagli_salvataggi", "UPDATE tagli_salvataggi SET da_scatto_id = ? WHERE da_scatto_id = ?"),
+)
+SCRITTO_SULLO_SCATTO = {"nota", "visto_il", "cuore", "cuore_il", "evidenziato", "evidenziato_il",
+                        "nessuna_persona", "posto_non_so"}
+
+
 def _sposta_quello_che_resta(connessione: sqlite3.Connection, da: int, a: int) -> None:
-    connessione.execute("UPDATE OR IGNORE etichette SET scatto_id = ? WHERE scatto_id = ?",
-                        (a, da))
+    ci_sono = {riga["name"] for riga in tutti(
+        connessione, "SELECT name FROM sqlite_master WHERE type = 'table'")}
+    for tabella, domanda in LAVORO_FATTO_A_MANO:
+        if tabella in ci_sono:
+            connessione.execute(domanda, (a, da))
+    colonne = {riga["name"] for riga in tutti(connessione, "PRAGMA table_info(scatti)")}
+    if colonne >= SCRITTO_SULLO_SCATTO:
+        connessione.execute(
+            "UPDATE scatti SET nota = coalesce(scatti.nota, v.nota), "
+            "visto_il = coalesce(scatti.visto_il, v.visto_il), "
+            "cuore = max(scatti.cuore, v.cuore), "
+            "cuore_il = coalesce(scatti.cuore_il, v.cuore_il), "
+            "evidenziato = max(scatti.evidenziato, v.evidenziato), "
+            "evidenziato_il = coalesce(scatti.evidenziato_il, v.evidenziato_il), "
+            "nessuna_persona = max(scatti.nessuna_persona, v.nessuna_persona), "
+            "posto_non_so = max(scatti.posto_non_so, v.posto_non_so) "
+            "FROM scatti v WHERE v.id = ? AND scatti.id = ?", (da, a))
 
 
 def _cartella_di(percorso: str | None) -> str | None:

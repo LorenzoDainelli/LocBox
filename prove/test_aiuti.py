@@ -263,3 +263,58 @@ def test_fermando_spariscono_solo_le_foto_non_ancora_guardate(archivio_pieno, tm
                    lotto="ab" * 8, nome="Festa")
     assert aiuti.rinuncia(archivio_pieno, persona_id) == 1
     assert len(_file_in(archivio_pieno)) == 1
+
+
+def test_dimenticando_una_persona_spariscono_anche_le_sue_foto_dal_disco(archivio_pieno, cliente, tmp_path):
+    via = _una_persona(archivio_pieno)
+    resta = _una_persona(archivio_pieno, "Bruno")
+    sola = _una_foto(tmp_path / "sola.jpg")
+    comune = _una_foto(tmp_path / "comune.jpg", colore=(10, 90, 200))
+    for foto in (sola, comune):
+        aiuti.aggiungi(archivio_pieno, foto, foto.name, persona_id=via)
+    aiuti.aggiungi(archivio_pieno, comune, comune.name, persona_id=resta)
+    assert len(_file_in(archivio_pieno)) == 2
+
+    assert cliente.post(f"/api/persone/{via}/dimentica").status_code == 200
+
+    with archivio_pieno.lettura() as connessione:
+        rimaste = [voce["file"] for voce in aiuti.di_persona(connessione, resta)]
+    assert len(rimaste) == 1
+    assert len(_file_in(archivio_pieno)) == 1
+
+
+def _mai_guardate(archivio) -> int:
+    with archivio.lettura() as connessione:
+        return connessione.execute("SELECT count(*) FROM aiuti WHERE guardato IS NULL").fetchone()[0]
+
+
+def test_fermando_a_meta_di_una_foto_di_aiuto_quella_si_riguarda(archivio_pieno, tmp_path):
+    from officina.corpi import Interrotta, aiuti_persona
+
+    persona_id = _una_persona(archivio_pieno)
+    aiuti.aggiungi(archivio_pieno, _una_foto(tmp_path / "a.jpg"), "a.jpg", persona_id=persona_id)
+
+    class SiFerma(_Corpi):
+        def guarda(self, immagine):
+            passata.ferma()
+            raise Interrotta()
+
+    passata = aiuti_persona.Passata(archivio_pieno, volti=_Volti([_Faccia()]), rilevatore=SiFerma([]), figure=None)
+    fatto = passata.esegui()
+    assert (fatto.fatti, fatto.saltati) == (0, 0)
+    assert _mai_guardate(archivio_pieno) == 1
+
+
+def test_se_la_scheda_non_si_accende_le_foto_di_aiuto_restano_da_guardare(archivio_pieno, tmp_path):
+    from officina.corpi import NonSiAccende, aiuti_persona
+
+    persona_id = _una_persona(archivio_pieno)
+    aiuti.aggiungi(archivio_pieno, _una_foto(tmp_path / "a.jpg"), "a.jpg", persona_id=persona_id)
+
+    class Spenta(_Corpi):
+        def guarda(self, immagine):
+            raise NonSiAccende("niente scheda")
+
+    with pytest.raises(NonSiAccende):
+        aiuti_persona.Passata(archivio_pieno, volti=_Volti([_Faccia()]), rilevatore=Spenta([]), figure=None).esegui()
+    assert _mai_guardate(archivio_pieno) == 1

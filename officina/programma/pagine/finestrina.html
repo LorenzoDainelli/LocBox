@@ -310,7 +310,7 @@ input.campo { user-select: text; }
     <section class="passo" data-passo="chiave" hidden>
         <h1>La chiave di Hugging Face</h1>
         <p class="attenuato">
-            Quattro dei modelli che guardano le foto si scaricano solo con una chiave
+            Cinque dei modelli che guardano le foto si scaricano solo con una chiave
             personale. È gratis e ci vogliono pochi minuti.
         </p>
         <ol class="istruzioni">
@@ -737,7 +737,6 @@ input.campo { user-select: text; }
             campo.value = "";
             return api().salva_la_chiave(valore);
         },
-        salta_la_chiave: function () { return api().salta_la_chiave(); },
         scarica_i_modelli: function () {
             var voluti = Object.keys(scelti_mg || {}).filter(function (q) { return scelti_mg[q]; });
             return api().scarica_i_modelli(voluti).then(function (r) {

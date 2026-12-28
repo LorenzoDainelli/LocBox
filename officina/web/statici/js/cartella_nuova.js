@@ -14,21 +14,12 @@ for (const riquadro of riquadri) {
     const finestraAperta = riquadro.querySelector("[data-finestra-aperta]");
     const incolla = riquadro.querySelector("[data-incolla]");
 
-    const sceltaGruppo = riquadro.querySelector("[data-gruppo-scelta]");
-    const nomeGruppo = riquadro.querySelector("[data-gruppo-nuovo]");
     const domanda = riquadro.querySelector("[data-chiedi-gruppo]");
     const moduloGruppo = domanda?.querySelector("[data-gruppo-modulo]");
     const gruppo = moduloGruppo ? sceltaDelGruppo(moduloGruppo) : null;
     const confermaGruppo = moduloGruppo?.querySelector("[type=submit]");
 
     modulo.noValidate = true;
-
-    if (sceltaGruppo && nomeGruppo) {
-        sceltaGruppo.addEventListener("change", () => {
-            nomeGruppo.hidden = sceltaGruppo.value !== "nuovo";
-            if (!nomeGruppo.hidden) nomeGruppo.focus();
-        });
-    }
 
     for (const apri of riquadro.querySelectorAll("[data-apri-annulla]")) {
         const finestra = document.getElementById(apri.dataset.apriAnnulla);
@@ -37,10 +28,6 @@ for (const riquadro of riquadri) {
         for (const chiudi of finestra.querySelectorAll("[data-chiudi-annulla]")) {
             chiudi.addEventListener("click", () => finestra.close());
         }
-    }
-
-    for (const cambia of riquadro.querySelectorAll("[data-cambia-gruppo]")) {
-        cambia.addEventListener("change", () => cambia.form.submit());
     }
 
     function sgrida(cosa) {
@@ -96,11 +83,6 @@ for (const riquadro of riquadri) {
         campo.value = percorso;
         if (domanda && !gruppoDetto) {
             chiediIlGruppo(percorso);
-            return;
-        }
-        if (sceltaGruppo && sceltaGruppo.value === "nuovo" && !nomeGruppo.value.trim()) {
-            sgrida("Scrivi il nome del gruppo nuovo, per esempio Snapchat.");
-            nomeGruppo.focus();
             return;
         }
         try {

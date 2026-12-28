@@ -18,7 +18,7 @@ from officina.immagini import compatibile, consegna, copie_galleria
 from officina.importazione import miniature, quicktime
 from officina.modello import file_media, scatti, segnalazioni
 from officina.miglioria import misura as miglioria_misura
-from officina.ritocco import elenco as elenco_ritocchi, tagli, taglio
+from officina.ritocco import elenco as elenco_ritocchi, tagli
 from officina.sicuro import blocchi, cache_cifrata, dall_archivio
 from officina.sicuro.dall_archivio import DallArchivio, si_apre_a_parte
 from officina.web import miglioramento as miglioramento_web
@@ -86,7 +86,7 @@ PEZZO_DA_RILEGGERE = 4 * 1024 * 1024
 
 def _lato_dal_biscotto(richiesta: Request) -> int | None:
     scritto = richiesta.cookies.get(BISCOTTO_DELLO_SCHERMO, "")
-    if not scritto.isdigit():
+    if not scritto.isdecimal():
         return None
     return consegna.lato_dello_schermo(int(scritto))
 
@@ -277,8 +277,6 @@ def uno_scatto(richiesta: Request, scatto_id: int):
         "ritocchi": ritocchi,
         "tagliato_da": tagliato_da,
         "tagliati": tagliati,
-        "si_taglia": bool(scatto["genere"] == "video" and principale is not None
-                          and not non_si_apre and taglio.si_puo_tagliare(principale)),
         "si_puo_migliorare": bool(
             miglioria is None and scatto["larghezza"] and scatto["altezza"]
             and (not miglioria_misura.e_gia_grande(
@@ -635,17 +633,12 @@ async def una_immagine(richiesta: Request, file_id: int, lato: int | None = None
     atteso = segno_di_passaggio("immagine", chiave) if dall_archivio_sicuro else segno("immagine", chiave)
     if gia_ce_l_ha(richiesta, atteso):
         return non_e_cambiata(atteso, dall_archivio_sicuro)
-    if dall_archivio_sicuro:
-        fatta = await consegna.a_parte(richiesta, _foto_pronta, percorso, impronta,
-                                       lato, luce, intera)
-        return Response(status_code=404) if fatta is None else da_non_tenere(*fatta, atteso)
-
     fatta = await consegna.a_parte(richiesta, _foto_pronta, percorso, impronta,
                                    lato, luce, intera)
     if fatta is None:
         return Response(status_code=404)
-    dati, tipo = fatta
-    return da_ricontrollare(dati, tipo, atteso)
+    manda_la_foto = da_non_tenere if dall_archivio_sicuro else da_ricontrollare
+    return manda_la_foto(*fatta, atteso)
 
 
 @strada.get("/fotogramma/{file_id}")

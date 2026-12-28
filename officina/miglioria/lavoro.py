@@ -104,17 +104,6 @@ def giga_in_su(quanti: int) -> int:
     return -(-quanti // GIGA)
 
 
-def tempo_a_parole(secondi: float) -> str:
-    tondi = max(0, round(secondi))
-    ore, resto = divmod(tondi, 3600)
-    minuti, secondi = divmod(resto, 60)
-    if ore:
-        return f"{ore} h {minuti} min"
-    if minuti:
-        return f"{minuti} min {secondi} s"
-    return f"{secondi} s"
-
-
 def _giga_a_parole(giga: float) -> str:
     return f"{giga:.1f}".removesuffix(".0").replace(".", ",") + " GB"
 
@@ -1012,6 +1001,8 @@ class Miglioratore:
                                  self._ricorda)
         finally:
             self._processo = None
+        if lavoro.get("fps120"):
+            pezzi.butta_i_depositi(parziale.parent)
         if self._fermati.is_set():
             parziale.unlink(missing_ok=True)
             return None

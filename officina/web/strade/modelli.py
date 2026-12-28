@@ -17,10 +17,10 @@ strada = APIRouter()
 
 def _a_cosa_serve(carta) -> str:
     if carta.dimensione:
-        return "l'impronta numerica di ogni scatto (regola 16)"
+        return "l'impronta numerica di ogni scatto"
     if carta.nome == "parole":
-        return "leggere le insegne e i cartelli dentro le foto (regola 418)"
-    return "capire e riscrivere quello che cerchi a parole (regola 137)"
+        return "leggere le insegne e i cartelli dentro le foto"
+    return "capire e riscrivere quello che cerchi a parole"
 
 
 def come_stanno_i_modelli(dove: Path) -> list[dict]:
@@ -55,7 +55,7 @@ def come_stanno_i_modelli(dove: Path) -> list[dict]:
         "licenza": "InsightFace — uso NON commerciale",
         "si_chiama": "SCRFD-10GF · AdaFace R100",
         "a_cosa_serve": ("trovare le facce, anche piccole e di profilo, e "
-                         "riconoscere chi si somiglia (regola 339)"),
+                         "riconoscere chi si somiglia"),
         "precisione": "nessuna",
         "codice_di_terzi": False,
     })
@@ -105,8 +105,7 @@ def come_stanno_i_modelli(dove: Path) -> list[dict]:
         "si_chiama": "SeedVR2 7B FP16 · numz/ComfyUI-SeedVR2_VideoUpscaler",
         "a_cosa_serve": ("porta i video piccoli a 4K, 2K o FHD guardando più "
                          "fotogrammi insieme, così non tremolano; fa anche le foto "
-                         "quando Kandinsky manca o non entra nella scheda "
-                         "(regole 472 e 476)"),
+                         "quando Kandinsky manca o non entra nella scheda"),
         "precisione": "nessuna",
         "codice_di_terzi": True,
     })

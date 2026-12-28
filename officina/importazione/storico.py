@@ -105,10 +105,11 @@ def _cartelle_di(connessione: sqlite3.Connection, importazione_id: int,
                  radici) -> list[str]:
     dentro = []
     for radice in radici:
+        base = radice["percorso"].rstrip("\\/") + ("\\" if "\\" in radice["percorso"] else "/")
         trovato = connessione.execute(
             "SELECT 1 FROM coda_importazione "
             "WHERE importazione_id = ? AND percorso LIKE ? ESCAPE '\\' LIMIT 1",
-            (importazione_id, _come(radice["percorso"]) + "%"),
+            (importazione_id, _come(base) + "%"),
         ).fetchone()
         if trovato:
             dentro.append(nome_corto(radice["percorso"]))

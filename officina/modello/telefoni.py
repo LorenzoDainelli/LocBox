@@ -51,7 +51,7 @@ def crea(connessione: sqlite3.Connection, nome: str,
     nome = (nome or "").strip()
     if not nome:
         raise ErroreOfficina("Un telefono ha bisogno di un nome: serve a "
-                             "sapere per chi è un pacchetto (regola 368).")
+                             "sapere per chi è un pacchetto.")
     if sistema not in SISTEMI:
         raise ErroreOfficina(f"Sistema sconosciuto: «{sistema}».")
     if per_nome(connessione, nome):

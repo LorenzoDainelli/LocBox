@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
 from officina.errori import ErroreOfficina, SpazioInsufficiente
+from officina.miglioria.pezzi import DEPOSITO
 
 LATO = 480
 RAGGIO = 10
@@ -159,7 +160,7 @@ def _cifra_di_passaggio():
 class Deposito:
 
     def __init__(self, cartella: str | Path | None = None) -> None:
-        self.casa = Path(tempfile.mkdtemp(prefix="fusione120-",
+        self.casa = Path(tempfile.mkdtemp(prefix=DEPOSITO,
                                           dir=None if cartella is None else str(cartella)))
         self._vicini: dict[int, object] = {}
         self._cifra = _cifra_di_passaggio()

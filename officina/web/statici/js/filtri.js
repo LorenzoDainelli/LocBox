@@ -167,8 +167,8 @@ function preparaIlPeriodo(modulo) {
     const leggiIGiorni = () => {
         const nuovoDal = daParole(giornoDal.value);
         const nuovoAl = daParole(giornoAl.value);
-        giornoDal.toggleAttribute("aria-invalid", nuovoDal === null);
-        giornoAl.toggleAttribute("aria-invalid", nuovoAl === null);
+        giornoDal.setAttribute("aria-invalid", String(nuovoDal === null));
+        giornoAl.setAttribute("aria-invalid", String(nuovoAl === null));
         if (nuovoDal === null || nuovoAl === null) {
             sbaglio.textContent = "Scrivi la data come giorno/mese/anno, per esempio 04/11/2021.";
             sbaglio.hidden = false;
@@ -233,7 +233,8 @@ function preparaIlPeriodo(modulo) {
         let dati = { mesi: {} };
         try {
             const risposta = await fetch("/api/periodo");
-            if (risposta.ok) dati = await risposta.json();
+            if (!risposta.ok) throw new Error();
+            dati = await risposta.json();
         } catch (errore) {
             caricato = false;
         }

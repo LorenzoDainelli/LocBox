@@ -281,10 +281,9 @@
 .ms-fascia .ms-freccia { transition: transform var(--passo) var(--uscita); }
 .ms-fascia.chiusa .ms-freccia { transform: rotate(-90deg); }
 
-@keyframes ms-lampo { 0% { background: color-mix(in srgb, var(--accento) 22%, transparent); } }
 .ms-spunta { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--linea-forte); background: var(--superficie); display: grid; place-items: center; transition: background var(--gesto), border-color var(--gesto), transform var(--gesto) cubic-bezier(.34, 1.56, .64, 1); }
 .ms-spunta svg path { stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset 220ms var(--uscita); }
-.ms-img { position: absolute; inset: 0; background: radial-gradient(circle at var(--x) var(--y), hsl(var(--h) 52% 74%), hsl(var(--h) 34% 38%) 62%, hsl(var(--h) 30% 22%)); }
+.ms-img { position: absolute; inset: 0; background: var(--pozzo); overflow: hidden; }
 .ms-img.carica::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, var(--pozzo) 30%, var(--superficie-alta) 50%, var(--pozzo) 70%); background-size: 300% 100%; animation: ms-luccica 1.1s var(--andirivieni) infinite; }
 @keyframes ms-luccica { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .ms-segno { position: absolute; left: 4px; bottom: 4px; display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px; border-radius: 6px; background: rgba(15,12,10,.55); backdrop-filter: blur(4px); color: #fff; font-size: 9.5px; font-weight: 700; letter-spacing: .3px; }
@@ -337,22 +336,17 @@
 .ms-scatola .ms-avviso { position: absolute; bottom: 84px; }
 
 .ms-scatola { top: 10px; right: 10px; bottom: 10px; width: min(760px, calc(100vw - 20px)); border-radius: 20px; transform: translateX(calc(100% + 20px)); transition: transform var(--scena) var(--uscita); }
-.ms-spunta { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--linea-forte); background: var(--superficie); display: grid; place-items: center; transition: background var(--gesto), border-color var(--gesto), transform var(--gesto) cubic-bezier(.34, 1.56, .64, 1); }
-.ms-spunta svg path { stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset 220ms var(--uscita); }
 .on .ms-spunta { background: var(--accento); border-color: var(--accento); }
 .on .ms-spunta svg path { stroke-dashoffset: 0; }
-.ms-img { position: absolute; inset: 0; background: var(--pozzo); overflow: hidden; }
 .ms-foto { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .ms-tessera.presa { transform: scale(.94); }
 .ms-tessera.lampo { animation: ms-lampo 700ms var(--uscita); }
 @keyframes ms-lampo { 0% { box-shadow: 0 0 0 3px var(--accento); } }
 .ms-fondo { height: 1px; }
-.ms-anteprima .ms-img { position: relative; display: block; height: 190px; }
 .ms-anteprima .ms-si { color: var(--bene); }
 .ms-anteprima .ms-no { color: var(--male); }
 .ms-domanda .ms-male { color: var(--male); }
 .ms-capienza b[hidden] { display: none; }
-.ms-scatola .ms-avviso { position: absolute; bottom: 84px; }
 html.ms-fermo { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .ms-tasto, .ms-tasto svg, .ms-velo, .ms-scatola, .ms-tessera, .ms-spunta, .ms-menu, .ms-menu button, .ms-avviso, .ms-anteprima, .ms-su, .ms-sporco, .ms-capienza i, .ms-macchia, .ms-domanda, .ms-domanda > div { animation: none !important; transition: none !important; }

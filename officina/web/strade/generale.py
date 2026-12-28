@@ -140,55 +140,43 @@ def disco_occupato() -> bool:
     return miglioratore is not None and miglioratore.lavoro.sta_lavorando
 
 
+def _prova(guaio: str, fai, *argomenti) -> None:
+    try:
+        fai(*argomenti)
+    except Exception as guasto:
+        registro.errore(guaio, **registro.dove_si_e_rotto(guasto))
+
+
+def _chiudi_la_porta() -> None:
+    porta = base.la_porta()
+    if porta.chiusura is None:
+        porta.chiudi()
+
+
 def ferma_tutto(entro: float = 5.0) -> None:
     from officina.impronte import rifacimento
 
     rifacimento.del_programma.smetti()
     proposte_a_parte.ferma()
     sosta.per_la_copia.smetti(entro)
-    try:
-        prova_sul_video.ferma_alla_chiusura(entro)
-    except Exception as guasto:
-        registro.errore("chiusura.prova_non_fermata", **registro.dove_si_e_rotto(guasto))
-    comune.raddrizza_basta.set()
-    comune.date_basta.set()
-    comune.macchine_basta.set()
-    comune.fps_basta.set()
-    comune.ferma_la_qualita.set()
-    try:
-        if base.la_porta().chiusura is None:
-            base.la_porta().chiudi()
-    except Exception as guasto:
-        registro.errore("chiusura.porta_non_chiusa", **registro.dove_si_e_rotto(guasto))
+    _prova("chiusura.prova_non_fermata", prova_sul_video.ferma_alla_chiusura, entro)
+    for basta in (comune.raddrizza_basta, comune.date_basta, comune.macchine_basta,
+                  comune.fps_basta, comune.ferma_la_qualita):
+        basta.set()
+    _prova("chiusura.porta_non_chiusa", _chiudi_la_porta)
     comune.fila_ia["fermata"] = True
-    try:
-        coda_ritocco.ferma()
-    except Exception as guasto:
-        registro.errore("chiusura.ritocco_non_fermato", **registro.dove_si_e_rotto(guasto))
+    _prova("chiusura.ritocco_non_fermato", coda_ritocco.ferma)
     in_disparte.ferma_tutti()
     for passata in (comune.coda_impronte, comune.passata_volti, comune.passata_corpi,
-                    comune.passata_parole,
-                    comune.passata_doppioni):
-        if passata is None:
-            continue
-        try:
-            passata.ferma()
-        except Exception as guasto:
-            registro.errore("chiusura.passata_non_fermata", **registro.dove_si_e_rotto(guasto))
-    try:
-        telefono_web.in_corso.ferma()
-    except Exception as guasto:
-        registro.errore("chiusura.travaso_non_fermato", **registro.dove_si_e_rotto(guasto))
+                    comune.passata_parole, comune.passata_doppioni):
+        if passata is not None:
+            _prova("chiusura.passata_non_fermata", passata.ferma)
+    _prova("chiusura.travaso_non_fermato", telefono_web.in_corso.ferma)
     scadenza = time.monotonic() + entro
     if comune.lavoro is not None:
-        try:
-            comune.lavoro.ferma(0)
-        except Exception as guasto:
-            registro.errore("chiusura.importazione_non_fermata",
-                            **registro.dove_si_e_rotto(guasto))
+        _prova("chiusura.importazione_non_fermata", comune.lavoro.ferma, 0)
         if comune.lavoro._filo is not None:
             comune.lavoro._filo.join(timeout=max(0.0, scadenza - time.monotonic()))
     for un_lavoro in _tutti_i_lavori():
-        if un_lavoro is not None:
-            un_lavoro.aspetta_che_finisca(max(0.0, scadenza - time.monotonic()))
+        un_lavoro.aspetta_che_finisca(max(0.0, scadenza - time.monotonic()))
     in_disparte.chiudi(max(0.0, scadenza - time.monotonic()))

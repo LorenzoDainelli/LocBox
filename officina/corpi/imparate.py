@@ -651,46 +651,55 @@ class Passata:
     def _allena_tutte(self) -> None:
         with self.archivio.lettura() as connessione:
             lavori = da_allenare(connessione, self.carta.nome, self.carta.versione)
-        for parte_id, sagome, foto, firma in lavori:
+        for lavoro in lavori:
             if self.fermata:
                 return
-            if not sagome and not foto["si"]:
-                with self.archivio.scrittura() as connessione:
-                    dimentica_il_modello(connessione, parte_id)
-                continue
-            esempi = []
-            for sagoma in sagome:
-                if self.fermata:
-                    return
-                try:
-                    with self.archivio.lettura() as connessione:
-                        immagine = pezzi_mod._immagine_di(connessione, sagoma)
-                    esempio = esempio_da(self._descrittore, self.carta, immagine, sagoma)
-                except Exception as errore:          # noqa: BLE001
-                    registro.avviso("imparate.sagoma_saltata", sagoma=sagoma["id"],
-                                    motivo=registro.Parola(type(errore).__name__))
-                    esempio = None
-                if esempio is not None:
-                    esempi.append(esempio)
-            if len(esempi) < MINIMO_SAGOME:
-                esempi = []
-            le_foto = self._le_foto(parte_id, foto)
-            if le_foto is None:
-                return
-            if not abbastanza_foto({"si": [f for f in le_foto if f.c_e],
-                                    "no": [f for f in le_foto if not f.c_e]}):
-                le_foto = []
-            fatto = allena(esempi, le_foto) if esempi or le_foto else None
+            try:
+                self._allena_una(*lavoro)
+            except DaRifare as errore:
+                registro.avviso("imparate.parte_rimandata",
+                                motivo=registro.Parola(errore.codice or "da_rifare"))
+
+    def _allena_una(self, parte_id: int, sagome: list[dict], foto: dict, firma: str) -> None:
+        if not sagome and not foto["si"]:
             with self.archivio.scrittura() as connessione:
-                if elenco.una(connessione, parte_id) is None:
-                    continue
-                if fatto is None:
-                    dimentica_il_modello(connessione, parte_id)
-                    continue
-                modello, resoconto = fatto
-                salva_il_modello(connessione, parte_id, self.carta.nome, self.carta.versione,
-                                 modello, resoconto, firma)
-            self.avanzamento.allenate += 1
+                dimentica_il_modello(connessione, parte_id)
+            return
+        esempi = []
+        for sagoma in sagome:
+            if self.fermata:
+                return
+            try:
+                with self.archivio.lettura() as connessione:
+                    immagine = pezzi_mod._immagine_di(connessione, sagoma)
+                esempio = esempio_da(self._descrittore, self.carta, immagine, sagoma)
+            except DaRifare:
+                raise
+            except Exception as errore:          # noqa: BLE001
+                registro.avviso("imparate.sagoma_saltata", sagoma=sagoma["id"],
+                                motivo=registro.Parola(type(errore).__name__))
+                esempio = None
+            if esempio is not None:
+                esempi.append(esempio)
+        if len(esempi) < MINIMO_SAGOME:
+            esempi = []
+        le_foto = self._le_foto(parte_id, foto)
+        if le_foto is None:
+            return
+        if not abbastanza_foto({"si": [f for f in le_foto if f.c_e],
+                                "no": [f for f in le_foto if not f.c_e]}):
+            le_foto = []
+        fatto = allena(esempi, le_foto) if esempi or le_foto else None
+        with self.archivio.scrittura() as connessione:
+            if elenco.una(connessione, parte_id) is None:
+                return
+            if fatto is None:
+                dimentica_il_modello(connessione, parte_id)
+                return
+            modello, resoconto = fatto
+            salva_il_modello(connessione, parte_id, self.carta.nome, self.carta.versione,
+                             modello, resoconto, firma)
+        self.avanzamento.allenate += 1
 
     def _le_foto(self, parte_id: int, foto: dict) -> list[Foto] | None:
         from officina.corpi.parti import quadri_di
@@ -714,6 +723,8 @@ class Passata:
                         fuori.append(foto_da(self._descrittore, self.carta, immagine,
                                              scatto_id, c_e, riquadri))
                         break
+                except DaRifare:
+                    raise
                 except Exception as errore:          # noqa: BLE001
                     registro.avviso("imparate.foto_saltata",
                                     motivo=registro.Parola(type(errore).__name__))

@@ -37,8 +37,7 @@ def imposta(chiave: str, valore: str) -> dict[str, str]:
         raise ErroreOfficina(f"«{valore}» non è una scelta possibile per «{chiave}».")
     tutta = carta.leggi()
     attuale = tutta.get("aspetto") if isinstance(tutta.get("aspetto"), dict) else {}
-    tutta["aspetto"] = {**attuale, chiave: valore}
-    carta.scrivi(tutta)
+    carta.aggiorna(aspetto={**attuale, chiave: valore})
     return leggi()
 
 

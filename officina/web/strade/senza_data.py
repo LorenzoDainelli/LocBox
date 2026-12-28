@@ -5,8 +5,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from officina.archivio import accesso
 from officina.archivio.database import uno
+from officina.errori import ErroreOfficina
 from officina.importazione import rileggi_date
-from officina.modello import scatti
+from officina.modello import mappa, scatti
 
 from officina.web.strade import base
 
@@ -87,12 +88,20 @@ def _senza_data_a_gruppi(voci: list[dict]) -> dict:
             "discordi": discordi, "senza_proposta": senza}
 
 
+def _dai_la_data(connessione, giorno: str, quali: list[int]) -> None:
+    valido = mappa.giorno_valido(giorno)
+    if valido is None:
+        raise ErroreOfficina("Serve una data.")
+    for scatto_id in quali:
+        scatti.imposta_data(connessione, scatto_id, f"{valido}T12:00:00",
+                            fuso_minuti=None, origine="manuale")
+        scatti.marca_senza_data(connessione, scatto_id)
+
+
 @strada.post("/senza-data/{scatto_id}/imposta")
 def imposta_data(scatto_id: int, giorno: str = Form(...)):
     with accesso.aperto().scrittura() as connessione:
-        scatti.imposta_data(connessione, scatto_id, f"{giorno}T12:00:00",
-                            fuso_minuti=None, origine="manuale")
-        scatti.marca_senza_data(connessione, scatto_id)
+        _dai_la_data(connessione, giorno, [scatto_id])
     return RedirectResponse("/senza-data", status_code=303)
 
 
@@ -106,10 +115,7 @@ def lascia_senza_data(scatto_id: int):
 @strada.post("/senza-data/gruppo")
 def data_a_un_gruppo(giorno: str = Form(...), scatto: list[int] = Form(default=[])):
     with accesso.aperto().scrittura() as connessione:
-        for scatto_id in scatto:
-            scatti.imposta_data(connessione, scatto_id, f"{giorno}T12:00:00",
-                                fuso_minuti=None, origine="manuale")
-            scatti.marca_senza_data(connessione, scatto_id)
+        _dai_la_data(connessione, giorno, scatto)
     return RedirectResponse("/senza-data", status_code=303)
 
 
@@ -124,8 +130,6 @@ def lascia_un_gruppo_senza_data(scatto: list[int] = Form(default=[])):
 @strada.post("/senza-data/blocco")
 def data_in_blocco(giorno: str = Form(...)):
     with accesso.aperto().scrittura() as connessione:
-        for riga in scatti.senza_data(connessione):
-            scatti.imposta_data(connessione, riga["id"], f"{giorno}T12:00:00",
-                                fuso_minuti=None, origine="manuale")
-            scatti.marca_senza_data(connessione, riga["id"])
+        _dai_la_data(connessione, giorno,
+                     [riga["id"] for riga in scatti.senza_data(connessione)])
     return RedirectResponse("/senza-data", status_code=303)

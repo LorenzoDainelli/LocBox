@@ -1342,9 +1342,11 @@ $("tg-panoramica").addEventListener("pointerdown", (evento) => {
     const fine = () => {
         $("tg-panoramica").removeEventListener("pointermove", muovi);
         $("tg-panoramica").removeEventListener("pointerup", fine);
+        $("tg-panoramica").removeEventListener("pointercancel", fine);
     };
     $("tg-panoramica").addEventListener("pointermove", muovi);
     $("tg-panoramica").addEventListener("pointerup", fine);
+    $("tg-panoramica").addEventListener("pointercancel", fine);
 });
 window.addEventListener("resize", () => { if (mappa) disegnaLinea(); });
 function buttaLeScelte() {

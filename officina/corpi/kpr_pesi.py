@@ -57,7 +57,6 @@ PESI = (
          sha256="531613d583246220a4ed25807a447c791f0bd191f7bd8ad88f19240b1ff82d81",
          byte=391_679_254),
 )
-BYTE_CIRCA = sum(p.byte for p in PESI)
 
 PREDEFINITI_KPR = {
     "pooling": "gwap", "normalization": "identity", "dim_reduce": "after_pooling",

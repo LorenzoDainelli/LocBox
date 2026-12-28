@@ -151,7 +151,7 @@ def _configurazione_della_voce(voce: bytes, codec: str) -> bytes:
 
 
 def analizza(percorso: Path, tracce_suono: list[int] | None = None) -> Fonte:
-    av = _av()
+    _av()
     formato = taglio.formato_di(percorso)
     if formato not in ("mov", "mp4"):
         raise Ferma(NON_SI_DISSOLVE.format(motivo="formato del file"))
@@ -542,7 +542,7 @@ def _impronta(quadro) -> str:
 
 class Lettore:
     def __init__(self, fonte: Fonte, da_pts: int):
-        av = _av()
+        _av()
         self.fonte = fonte
         self._pila = contextlib.ExitStack()
         self.contenitore = self._pila.enter_context(taglio.apri(fonte.percorso))
@@ -817,7 +817,7 @@ def _controlla_corsa(piano: Piano, corsa: Corsa, contesto) -> None:
 
 def suono_decodificato(percorso: Path, indice: int, scarto: float, canali: int, da: int,
                        a: int, ritmo: int) -> numpy.ndarray:
-    av = _av()
+    _av()
     lungo = a - da
     fuori = numpy.zeros((canali, lungo), dtype=numpy.float32)
     with taglio.apri(percorso) as dentro:
@@ -939,7 +939,7 @@ class Esito:
 def scrivi(fonti_pezzi: list[tuple[Path, list[tuple[float, float]]]],
            tracce: list[dict[int, int]] | None, uscita: Path, scelte: list[bool],
            durata: float = DURATA) -> Esito:
-    av = _av()
+    _av()
     fonti = [analizza(p) for p, _ in fonti_pezzi]
     for altra in fonti[1:]:
         if altra.codec != fonti[0].codec or altra.visione != fonti[0].visione:
@@ -1264,7 +1264,7 @@ def _errori_del_lettore():
 
 
 def _verifica(piano: Piano, percorso: Path, campioni: list[int], indici: dict[int, int]) -> None:
-    av = _av()
+    _av()
     base = piano.fonti[0].base
     rifatte: dict[int, str] = {}
     for corsa in piano.corse:
@@ -1306,7 +1306,7 @@ def _verifica(piano: Piano, percorso: Path, campioni: list[int], indici: dict[in
 
 
 def _verifica_suono(piano: Piano, percorso: Path, corsa: CorsaSuono, indice: int) -> None:
-    av = _av()
+    _av()
     ritmo = piano.ritmi[corsa.traccia]
     with taglio.apri(percorso) as dentro:
         immagini = taglio._immagini(dentro)

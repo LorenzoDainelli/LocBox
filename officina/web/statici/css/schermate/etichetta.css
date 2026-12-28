@@ -18,8 +18,6 @@
 
 .pagina-persone { display: grid; gap: 16px; align-content: start; }
 
-.pe-destra { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
-
 .faccina {
     width: 22px; height: 22px;
     border-radius: 50%;
@@ -57,22 +55,6 @@
 
 .nv-righe { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 
-.pagina-controllare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
-
-.dc-scegli { grid-column: 1 / -1; display: grid; gap: 12px; margin-top: 14px; }
-
-.dc-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-
-.dc-voce img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-@media (max-width: 900px) {
-    .dc-due { grid-template-columns: minmax(0, 1fr); }
-    .dc-indice { position: static; }
-}
-.dc-testa { display: grid; gap: 4px; }
-
-.dc-cosa { display: grid; gap: 2px; min-width: 0; }
-
 .pagina-mazzo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
 
 .pagina-senza-data { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
@@ -81,11 +63,6 @@
 .sd-mini-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .sd-uno { position: relative; }
-
-
-.rd-testa { display: grid; gap: 4px; }
-
-.rd-facce { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; }
 
 .ia { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .ia-testa { display: grid; gap: 6px; }
@@ -168,7 +145,6 @@
 .et-piu { position: absolute; width: 18px; height: 18px; z-index: 2; border: 1px dashed var(--tenue); border-radius: 6px; color: var(--tenue); display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; background: var(--laterale); }
 .et-piu:hover { border-color: var(--accento); color: var(--accento-scritto); }
 .et-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
-.et-angolo { position: absolute; right: 10px; top: 10px; z-index: 3; }
 .et-zoom button { width: 28px; height: 28px; border-radius: 7px; background: var(--superficie); border: 1px solid var(--linea-forte); color: var(--ink); cursor: pointer; }
 .et-bordo { background: var(--linea); cursor: col-resize; }
 .et-bordo:hover, .et-bordo.attivo { background: var(--accento); }

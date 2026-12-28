@@ -149,3 +149,47 @@ def test_l_ultimo_pezzo_corto_si_riempie_con_i_fotogrammi_di_prima(tmp_path: Pat
     usciti = [[quadro.tobytes() for quadro in togliere_video.leggi(tmp_path / nome)]
               for nome in ("con.mkv", "senza.mkv")]
     assert usciti[0] == usciti[1] and len(usciti[0]) == QUANTI
+
+
+@pytest.mark.parametrize("quando", ["spazio", "copia"])
+def test_un_video_in_sfida_che_si_ferma_non_lascia_le_toppe_della_b(importato, cartella, monkeypatch, quando):
+    import json
+    from types import SimpleNamespace
+
+    from officina.ritocco import coda, elenco, lavoro, sfida_togli
+    from prove.test_ritocco_lavoro import _file_di, _lavoro, _seguito
+
+    monkeypatch.setitem(togliere.MOTORI, "finto-due", togliere.MOTORI[togliere.FINTO])
+    importato.imposta(sfida_togli.SCELTI[sfida_togli.VIDEO], json.dumps([togliere.FINTO, "finto-due"]))
+    file_id = _file_di(importato, "giro.mp4")
+    lavoro_id = coda.metti(importato, [{"file_id": file_id, "genere": elenco.TOGLI,
+                                        "seguito_id": _seguito(importato, file_id, quali=range(QUANTI))}])
+    fatte = []
+
+    def in_casa(richiesta, ricorda):
+        esito = _in_casa(richiesta, ricorda)
+        fatte.append(richiesta)
+        return esito
+
+    ritoccatore = lavoro.Ritoccatore(importato, a_parte=False, toglie=in_casa)
+    buttate = []
+    vera = ritoccatore._butta_le_b
+
+    def guarda(quale, ritocchi_b):
+        toppe = [Path(r["risultato"]) for r in ritocchi_b or () if r.get("lato_b") and r["risultato"]]
+        assert toppe and all(toppa.is_file() for toppa in toppe)
+        vera(quale, ritocchi_b)
+        buttate.extend(toppe)
+
+    monkeypatch.setattr(ritoccatore, "_butta_le_b", guarda)
+    if quando == "spazio":
+        monkeypatch.setattr(lavoro.shutil, "disk_usage", lambda _: SimpleNamespace(free=0))
+    else:
+        def rotta(*_):
+            raise lavoro.RitoccoFermato("guasto")
+        monkeypatch.setattr(ritoccatore, "_fai_il_video", rotta)
+    assert ritoccatore.parti()
+    assert ritoccatore.lavoro.aspetta_che_finisca(60)
+    assert len(fatte) == 2
+    assert buttate and not any(toppa.exists() for toppa in buttate)
+    assert _lavoro(importato, lavoro_id)["stato"] != coda.DA_RIVEDERE

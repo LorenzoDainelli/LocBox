@@ -132,13 +132,10 @@ def benvenuto_cartella(richiesta: Request):
 
 @strada.get("/benvenuto/lavoro", response_class=HTMLResponse)
 def benvenuto_lavoro(richiesta: Request):
-    from officina.descrittori import SCHEDE, pronti
-
     archivio = accesso.aperto()
     motore = importazione.motore_attuale()
     stato = motore.stato()
     with archivio.lettura() as connessione:
-        gia_fatte = uno(connessione, "SELECT count(*) AS q FROM impronte")["q"]
         avanzamento = magazzino_impronte.avanzamento(connessione)
         quanti_scatti = misura.quanti_scatti_in_archivio(connessione)
 
@@ -146,9 +143,6 @@ def benvenuto_lavoro(richiesta: Request):
         **base.comune(richiesta, ""), "passo": 5,
         "stato": stato,
         "mai_importato": motore.importazione_id is None,
-        "impronte_fatte": gia_fatte,
-        "descrittori_pronti": pronti(archivio.dove.modelli),
-        "schede": SCHEDE,
         **misura.contesto_impronte(archivio, avanzamento, quanti_scatti),
     })
 

@@ -486,3 +486,18 @@ def test_se_un_prestito_non_si_rende_gli_altri_si_rendono_lo_stesso(aperto, monk
         _occupa(finto, ".json")
     assert not ricevuti._prestiti and in_chiaro(aperto) == []
     assert _leggi(primo) == b"uno" * 5000 and _leggi(secondo) == b"due" * 5000
+
+
+@pytest.mark.parametrize("domanda", ["_nessuno_lo_vuole", "_non_e_quello_scritto"])
+def test_se_il_database_non_risponde_non_si_cancella_e_si_avvisa(aperto, avvisi, monkeypatch,
+                                                                domanda):
+    import sqlite3
+
+    def occupato(*_, **__):
+        raise sqlite3.OperationalError("database is locked")
+
+    mio = _arriva(aperto, b"unica copia")
+    monkeypatch.setattr("officina.archivio.database.uno", occupato)
+    assert getattr(ricevuti, domanda)(aperto, mio) is False
+    assert avvisi.count("forziere.prestito_senza_archivio") == 1
+    assert _leggi(mio) == b"unica copia"

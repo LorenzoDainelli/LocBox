@@ -10,7 +10,7 @@
     </div>
     {% for gruppo in gruppi %}
     <section class="carta sd-gruppo">
-        <h2>{{ gruppo.tipo }} · <span class="numeri">{{ gruppo.quanti|numero }}</span> {{ 'file' }}</h2>
+        <h2>{{ gruppo.tipo }} · <span class="numeri">{{ gruppo.quanti|numero }}</span> file</h2>
         <ul class="minuscolo">
             {% for campo, esito in gruppo.motivi %}<li><b>{{ campo }}</b>: {{ esito }}</li>{% endfor %}
         </ul>

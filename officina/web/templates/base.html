@@ -42,7 +42,7 @@
       data-dove="{{ voce_attiva }}" data-qui="{{ qui }}"
       {% if forziere_acceso and impostazioni.blocco_dopo_minuti %}
       data-blocco-dopo="{{ impostazioni.blocco_dopo_minuti }}"{% endif %}>
-{% from "_icone.html" import icona, fotina %}
+{% from "_icone.html" import fotina %}
 <div class="guscio {{ 'guscio-guida' if guida or pieno else 'guscio-A' }}">
     {% if not guida and not pieno %}{% include "_navigazione.html" %}{% endif %}
     <div class="colonna-app">

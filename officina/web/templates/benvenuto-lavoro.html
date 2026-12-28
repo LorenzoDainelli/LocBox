@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_spiega.html" import spiega %}
 {% from "_icone.html" import icona %}
 {% import "_guida.html" as guida_pezzi %}
 {% set guida = true %}
@@ -97,59 +96,7 @@
         } catch (errore) {  }
     }
 
-    const zonaModelli = document.getElementById("corso-modelli");
-    const righeModelli = document.getElementById("righe-modelli");
-    const statoModelli = document.getElementById("stato-modelli");
-    const guastoModelli = document.getElementById("guasto-modelli");
-    let orologioModelli = null;
-    let vistoScaricare = zonaModelli && zonaModelli.dataset.lavorava === "1";
-
-    async function guardaIModelli() {
-        try {
-            const dati = await chiedi("/api/modelli");
-            zonaModelli.classList.remove("nascosto");
-            righeModelli.textContent = dati.righe.join("\n");
-            righeModelli.scrollTop = righeModelli.scrollHeight;
-
-            const zonaBarra = document.getElementById("barra-modelli-zona");
-            if (zonaBarra) {
-                const c_e = typeof dati.percento === "number";
-                zonaBarra.hidden = !c_e;
-                if (c_e) {
-                    const gb = (n) => {
-                        const quanto = n >= 1e9 ? n / 1e9 : n / 1e6;
-                        return quanto.toFixed(1).replace(".", ",") + (n >= 1e9 ? " GB" : " MB");
-                    };
-                    document.getElementById("barra-modelli").style.width =
-                        dati.percento + "%";
-                    document.getElementById("quanti-modelli").textContent = dati.unita === "pezzi"
-                        ? dati.percento + "% — librerie: " + dati.scaricati + " di " + dati.da_scaricare
-                        : dati.percento + "% — " + gb(dati.scaricati) + " di circa " + gb(dati.da_scaricare);
-                }
-            }
-            if (dati.sta_lavorando) {
-                vistoScaricare = true;
-                statoModelli.textContent = "Sto scaricando.";
-                return;
-            }
-            clearInterval(orologioModelli);
-            statoModelli.textContent = dati.guasto ? "Non è andata." : "Fatto.";
-
-            if (guastoModelli) {
-                guastoModelli.textContent = dati.guasto || "";
-                guastoModelli.hidden = !dati.guasto;
-            }
-
-            if (vistoScaricare && !dati.guasto)
-                setTimeout(() => window.location.reload(), 1200);
-        } catch (errore) {  }
-    }
-
     guardaLeFoto();
     setInterval(guardaLeFoto, 2500);
-    if (zonaModelli && !zonaModelli.classList.contains("nascosto")) {
-        orologioModelli = setInterval(guardaIModelli, 2000);
-        guardaIModelli();
-    }
 </script>
 {% endblock %}

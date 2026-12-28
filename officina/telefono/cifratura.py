@@ -115,7 +115,7 @@ class Chiave:
         if not password or len(password) < 8:
             raise ErroreOfficina(
                 "La password deve essere lunga almeno otto caratteri. È la "
-                "stessa del forziere (regola 115).")
+                "stessa del forziere.")
         return cls(hashlib.scrypt(
             password.encode("utf-8"), salt=sale, n=costo, r=blocco,
             p=parallelo, dklen=LUNGHEZZA_CHIAVE,
@@ -326,7 +326,7 @@ def _leggi_intestazione(dentro) -> tuple[dict, int]:
     if versione not in VERSIONI_LETTE or type(versione) is not int:
         raise ErroreOfficina(
             "Questo pacchetto è stato scritto da una versione più nuova del "
-            "programma (regola 372). Si rifà il pacchetto dal computer.")
+            "programma. Si rifà il pacchetto dal computer.")
     if testa.get("blocco") != BLOCCO:
         raise PacchettoRovinato(
             "Questo file del pacchetto usa blocchi di un'altra misura.")
@@ -357,6 +357,6 @@ def controlla_la_password(password: str, sale: bytes, prova: str,
     if not chiave.apre(prova):
         raise PasswordSbagliata(
             "La password non apre questo pacchetto. È la stessa del forziere "
-            "sul computer (regola 115): se lì è cambiata dopo l'ultimo "
+            "sul computer: se lì è cambiata dopo l'ultimo "
             "travaso, il pacchetto ha ancora quella vecchia, e si rifà.")
     return chiave

@@ -140,12 +140,6 @@ class Piano:
     cambiati: list[dict]
 
 
-@dataclass
-class Prodotti:
-    uscite: list[Uscita] = field(default_factory=list)
-    avvisi: list[str] = field(default_factory=list)
-
-
 def _cestino():
     from officina.sicuro.cestino import cestino_di_sistema
 
@@ -1382,10 +1376,6 @@ def _origine(connessione, scatto_id: int) -> int:
     return riga["da_scatto_id"] if riga is not None and riga["da_scatto_id"] else scatto_id
 
 
-def _nome_breve(fonte: Sorgente) -> str:
-    return fonte.dove.name
-
-
 def _base_dell_unione(archivio, prima: Sorgente) -> Sorgente:
     if prima.nell_archivio:
         return prima
@@ -1497,6 +1487,7 @@ def _scrivi_l_unione(archivio, scelte: list[tuple[Sorgente, list, float]],
         else:
             lasciate = taglio.unisci([(f.percorso, pezzi) for f, pezzi, _ in scelte],
                                      esito.tracce, uscita.provvisorio)
+        uscita.fatto = taglio.Fatto([], esito.lasciate + lasciate)
         _metti_le_date(fonti[0], uscita.provvisorio)
     except taglio.TaglioFermato:
         _togli_i_provvisori([uscita])
@@ -1508,7 +1499,6 @@ def _scrivi_l_unione(archivio, scelte: list[tuple[Sorgente, list, float]],
     except BaseException:
         _togli_i_provvisori([uscita])
         raise
-    uscita.fatto = taglio.Fatto([], esito.lasciate + lasciate)
     usati = _numera(base, [uscita], gia)
     _al_suo_posto(archivio, base, [uscita], usati)
     descritte = [{"scatto": f.scatto_id, "impronta": f.impronta, "nome": f.dove.name,

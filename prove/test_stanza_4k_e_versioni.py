@@ -104,3 +104,17 @@ def test_la_nuvola_tiene_i_gruppi(tmp_path):
     punti, colori, gruppi = costruzione.leggi_tutta_la_nuvola(percorso)
     assert punti.dtype == np.float32 and float(punti[0, 0]) == 7.25
     assert gruppi.tolist() == [0, 1, 2]
+
+
+def test_un_tassello_di_solo_cielo_resta_come_nella_stima_grezza():
+    from PIL import Image
+
+    from officina.stanza.da3 import SoloCielo
+
+    def cielo(pezzo):
+        raise SoloCielo("tutta cielo")
+
+    grezza = np.full((126, 252), 2.0, dtype=np.float32)
+    fine = dettaglio.profondita_fine(cielo, Image.new("RGB", (2016, 1008)), grezza)
+    assert fine.shape == (504, 1008)
+    assert fine == pytest.approx(2.0, abs=1e-4)

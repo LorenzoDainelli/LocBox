@@ -272,3 +272,13 @@ def test_tolta_mentre_si_apre_non_dice_che_non_si_legge(cliente, pronto, trattie
         pagina.wait_for_timeout(700)
         assert pagina.locator("#sg-stato").text_content().startswith("Tolta")
         browser.close()
+
+
+def test_gli_strumenti_dicono_il_loro_tasto(cliente, pronto, con_sam):
+    with sync_api.sync_playwright() as p:
+        browser, pagina, errori = _apri(p, cliente, 1440, 900)
+        _apri_l_editor(pagina, pronto)
+        for strumento in ("clic", "pennello", "gomma", "contorno"):
+            assert pagina.inner_text(f'[data-strumento="{strumento}"] kbd').strip()
+        assert errori == []
+        browser.close()

@@ -61,6 +61,18 @@ def test_la_data_a_un_gruppo_tocca_solo_quelli_scelti(archivio_pieno):
         assert scatti.per_id(connessione, lasciato)["giorno"] is None
 
 
+@pytest.mark.parametrize("giorno", ["ieri", "2024-02-30", "20240703", "2024-07-03T10:00"])
+def test_una_data_che_non_esiste_non_entra(archivio_pieno, giorno):
+    with archivio_pieno.lettura() as connessione:
+        scatto = scatti.senza_data(connessione)[0]["id"]
+    for dove in (f"/senza-data/{scatto}/imposta", "/senza-data/gruppo", "/senza-data/blocco"):
+        _cliente().post(dove, data={"giorno": giorno, "scatto": [scatto]},
+                        follow_redirects=False)
+        with archivio_pieno.lettura() as connessione:
+            riga = scatti.per_id(connessione, scatto)
+        assert riga["giorno"] is None and not riga["data_locale"], dove
+
+
 def test_lasciarli_senza_data_non_li_tocca(archivio_pieno):
     with archivio_pieno.lettura() as connessione:
         scatto = scatti.senza_data(connessione)[0]["id"]

@@ -442,3 +442,19 @@ def test_lo_stato_dice_a_che_oggetto_e_con_quanti_passi_mentre_lavora(archivio_p
     assert [v["passi_fatti"] for v in viste] == [0, 1]
     assert all(v["passi_totali"] == 2 and 1 <= v["tutto"] <= 99 for v in viste)
     assert viste[0]["tutto"] < viste[1]["tutto"]
+
+
+def test_con_l_archivio_chiuso_quello_che_ha_imparato_non_si_dimentica(archivio_pieno):
+    from officina.errori import DaRifare
+
+    oggetto = _con_sagome(archivio_pieno, _video(archivio_pieno))
+    assert _misura(archivio_pieno, oggetto, Cercatore(aiuta=True))["acceso"]
+
+    def chiuso(_riga):
+        raise DaRifare("chiuso", codice="archivio_chiuso")
+
+    with pytest.raises(DaRifare):
+        prova_imp.Misuratore(archivio_pieno, Cercatore(aiuta=True), Descrittore(), Carta,
+                             leggi=chiuso).misura_oggetto(oggetto)
+    with archivio_pieno.scrittura() as connessione:
+        assert set(imp.accesi(connessione, "disegnato", "x")) == {oggetto}

@@ -242,6 +242,7 @@ class Rilevatore:
                 self._scarta(riquadro, larghezza, altezza, sicurezza, SCARTO_RADDRIZZA)
                 continue
 
+            self.conteggio.tenute += 1
             tenuti_qui.append(riquadro)
             facce.append(self._faccia(riquadro, sicurezza, larga, alta, larghezza, altezza,
                                       dritta, numpy))
@@ -455,18 +456,6 @@ def _rimpicciolita(quadro, lato: int | None = None) -> tuple[object, float]:
     quadrato = numpy.zeros((lato, lato, 3), dtype=numpy.uint8)
     quadrato[:nuova[1], :nuova[0]] = piccola
     return quadrato, scala
-
-
-def in_tela_intera(quadro, numpy):
-    passo = max(GRADINI)
-    altezza, larghezza = quadro.shape[:2]
-    alta = -(-altezza // passo) * passo
-    larga = -(-larghezza // passo) * passo
-    if (alta, larga) == (altezza, larghezza):
-        return quadro
-    tela = numpy.zeros((alta, larga) + tuple(quadro.shape[2:]), dtype=quadro.dtype)
-    tela[:altezza, :larghezza] = quadro
-    return tela
 
 
 def _preparata_per_scrfd(quadro, numpy):

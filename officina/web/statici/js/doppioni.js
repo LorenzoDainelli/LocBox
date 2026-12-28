@@ -116,39 +116,6 @@ function riga(gruppo, giaDeciso) {
     return elemento;
 }
 
-function apertoA(gruppo) {
-    const dentro = pezzo("div", "dp-aperto dp-aperto-a");
-    const fila = pezzo("div", "dp-copie");
-    const tenuta = daTenere(gruppo);
-    gruppo.copie.forEach((copia) => {
-        const tieniQuesta = copia === tenuta;
-        const scheda = pezzo("button", "dp-copia" + (tieniQuesta ? " tieni" : ""));
-        scheda.type = "button";
-        scheda.setAttribute("aria-pressed", String(tieniQuesta));
-        scheda.append(figura(copia, true));
-        const sopra = pezzo("span", "dp-copia-t");
-        sopra.append(pezzo("span", "piccolo numeri", sulCopia(copia)));
-        sopra.append(pezzo("span", tieniQuesta ? "dp-tieni" : "piccolo tenue",
-                           tieniQuesta ? "Tieni" : "esce"));
-        scheda.append(sopra);
-        scheda.addEventListener("click", () => {
-            scelte.set(gruppo.firma, copia.file_id);
-            aggiorna(gruppo);
-        });
-        fila.append(scheda);
-    });
-    dentro.append(fila);
-
-    const sotto = pezzo("div", "dp-az");
-    sotto.append(tasto("Va bene così", () => tieni(gruppo, daTenere(gruppo).file_id),
-                       "tasto-comando principale piccolo"));
-    sotto.append(pezzo("span", "piccolo tenue dp-spazio", "Tocca una foto per tenere quella."));
-    sotto.append(tasto("Sono diverse", () => diverse(gruppo), "tasto-comando nudo piccolo"));
-    sotto.append(tasto("Chiudi", () => apri(gruppo, false), "tasto-comando nudo piccolo"));
-    dentro.append(sotto);
-    return dentro;
-}
-
 let pieno = null;
 let pienoDi = "";
 
@@ -294,9 +261,6 @@ function aggiorna(gruppo) {
         disegna();
         return;
     }
-    const seguente = vecchia.nextElementSibling;
-    if (seguente && seguente.classList.contains("dp-aperto")) seguente.remove();
-
     const nuova = riga(gruppo);
     vecchia.replaceWith(nuova);
     if (aperto === gruppo.firma && !decisi.has(gruppo.firma)) nuova.classList.add("aperta");
@@ -397,7 +361,7 @@ async function tieni(gruppo, fileId) {
         if (window.movimenti) {
             const riquadro = document.querySelector(`.dp-pieno[data-firma="${CSS.escape(gruppo.firma)}"]`)
                 || document.querySelector(`[data-firma="${CSS.escape(gruppo.firma)}"]`);
-            const copie = riquadro ? [...riquadro.querySelectorAll(".dp-copia, .dp-b-lato")] : [];
+            const copie = riquadro ? [...riquadro.querySelectorAll(".dp-copia")] : [];
             const questa = copie.find((c) => c.querySelector(`img[src^="/immagine/${fileId}?"]`));
             if (questa) await window.movimenti.doppione(questa, copie.filter((c) => c !== questa));
         }
@@ -523,7 +487,3 @@ async function comeVa() {
 if (riquadroLavoro && dati.sta_lavorando) comeVa();
 
 disegna();
-if (aperto) {
-    const gruppo = gruppi.find((g) => g.firma === aperto);
-    if (gruppo) mettiIlFuoco(gruppo);
-}

@@ -1,22 +1,4 @@
-.tasto-lente {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s2);
 
-    height: var(--altezza-pillola);
-    padding: 0 var(--s3);
-    border-radius: var(--raggio-controllo);
-    border: 1px solid var(--linea);
-    background: transparent;
-    color: var(--attenuato);
-    font-size: var(--testo-comando);
-    cursor: pointer;
-    transition: color var(--gesto) var(--uscita), border-color var(--gesto) var(--uscita);
-}
-.tasto-lente:hover { color: var(--ink); border-color: var(--tenue); }
-
-.ag-passo.qui .ag-numero { background: var(--accento); color: var(--su-accento); }
-.ag-passo.fatto .ag-numero { background: var(--carta-sopra); color: var(--bene); }
 
 .mappa-testa .pillola[aria-selected="true"] {
     background: var(--fill);
@@ -25,32 +7,16 @@
     font-weight: 500;
 }
 
-.lu-punto.scelto .lu-punto-nome { color: var(--ink); font-weight: 500; }
-
-
 .pagina-miglioramento { display: grid; gap: 18px; align-content: start; }
 .pagina-miglioramento.mg-b { max-width: none; }
 
 .mg-testa > div { flex: 1; display: grid; gap: 4px; min-width: 260px; }
 .mg-testa h1 { margin: 0; }
-.mg-rivedi { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 14px 18px 14px 14px; }
-.mg-rivedi h2 { margin: 0 0 4px; font: var(--peso-titolo) 24px/1.2 var(--serif); }
-.mg-rivedi p { margin: 0; }
-.mg-anteprime { display: flex; gap: 3px; border-radius: 10px; overflow: hidden; }
-.mg-anteprime img { width: 88px; height: 66px; object-fit: cover; display: block; background: var(--pozzo); }
-
-.mg-motore-cosa b { color: var(--ink); font-weight: 500; }
-.mg-motore .barretta { width: 180px; }
-.mg-motore form, .mg-testa form { display: contents; }
-
-.mg-carta h2 { margin: 0; display: flex; align-items: baseline; gap: 8px; font: var(--peso-titolo) 17px/1.3 var(--serif); }
-
-.mg-carta p { margin: 0; }
+.mg-testa form { display: contents; }
 .mg-sotto { margin: 6px 0 0; display: flex; align-items: baseline; gap: 8px; font-size: var(--testo-minore); font-weight: 500; }
 .mg-tutte > summary { list-style: none; justify-self: start; }
 .mg-tutte > summary::-webkit-details-marker { display: none; }
 .mg-tutte[open] > summary { display: none; }
-.mg-carta .righe-coda .miniatura-coda { width: 40px; height: 30px; }
 .mg-togli-tutte { display: grid; gap: 6px; margin-top: 6px; }
 .mg-togli-tutte > summary { list-style: none; justify-self: start; cursor: pointer; }
 .mg-togli-tutte > summary::-webkit-details-marker { display: none; }
@@ -73,8 +39,6 @@
 @media (max-width: 1000px) { .mg-colonne { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
     .mg-colonne { grid-template-columns: minmax(0, 1fr); }
-    .mg-rivedi { grid-template-columns: minmax(0, 1fr); }
-    .mg-rivedi > .tasto-comando { justify-self: start; }
 }
 
 .miniatura-coda {

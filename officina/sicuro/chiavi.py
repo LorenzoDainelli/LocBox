@@ -301,7 +301,7 @@ def apri(cartella: Path, password: str, ripara: bool = True) -> Chiave:
         raise PasswordSbagliata(
             "La password non è quella. Non c'è nessun altro modo di aprire "
             "l'Archivio sicuro: non esiste un «password dimenticata» e non c'è "
-            "una chiave di riserva (regola 506). Le foto non sono state "
+            "una chiave di riserva. Le foto non sono state "
             "toccate.")
     return chiave
 

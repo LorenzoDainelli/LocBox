@@ -305,6 +305,15 @@ class Ritoccatore:
                 self._motore_ora = None
                 if self.seguitore is not None:
                     self.seguitore.lascia(self.lavoro)
+        try:
+            return self._le_copie_del_video(lavoro_id, file_id, da, fatto, ritocchi,
+                                            ritocchi_b, sfida)
+        except BaseException:
+            self._butta_le_b(file_id, ritocchi_b)
+            raise
+
+    def _le_copie_del_video(self, lavoro_id: int, file_id: int, da, fatto: dict, ritocchi,
+                            ritocchi_b, sfida) -> dict:
         strati = self._strati(ritocchi, da.impronta_base)
         quando = da.le_date()
         dove = da.in_attesa(self.archivio)

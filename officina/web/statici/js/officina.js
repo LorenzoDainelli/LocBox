@@ -82,9 +82,7 @@ function ricorda(chiave, valore) {
 const st = {
     pezzo: null,
     filtro: dati.filtro || {},
-    aperti: new Set(leggi("eti-aperti", [])),
     parte: 0,
-    apertiDi: { 0: null, 2: new Set(leggi("eti-aperti-luoghi", [])), 3: new Set(leggi("eti-aperti-oggetti", [])) },
     persone: dati.persone || [],
     cursore: 0,
     vista: { x: 20, y: 20, k: 1 },
@@ -216,7 +214,6 @@ const questoScatto = () => (st.pezzo ? st.pezzo.scatto.id : null);
 
 const oggettiQui = () => (st.pezzo && st.pezzo.oggetti) || [];
 const oggettoDi = (voce) => (voce.figlio_id && voce.figlio_come === "tuo" ? voce.figlio_id : voce.oggetto_id);
-const DOVE_SI_RICORDA = ["eti-aperti", "eti-aperti", "eti-aperti-luoghi", "eti-aperti-oggetti"];
 
 function mie(parte = st.parte) {
     if (!st.pezzo) return [];
@@ -365,10 +362,6 @@ function larghezza(n) {
     return Math.ceil(misura.measureText(n.nome).width) + (foglia(n) ? 28 : 52);
 }
 
-function finestra() {
-    return { inizio: 0, prime: radici(), aperto: (n) => !foglia(n) };
-}
-
 function curva(x1, y1, x2, y2) {
     const m = (x1 + x2) / 2;
     return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;
@@ -380,8 +373,7 @@ function disegnaAlbero() {
     if (!indice.size) { mondo.innerHTML = ""; return; }
     misura.font = `14px ${getComputedStyle(document.documentElement).getPropertyValue("--sans") || "system-ui"}`;
 
-    const { inizio, prime, aperto } = finestra();
-    apertoOra = aperto;
+    const prime = radici();
     const etichettate = new Set(mie());
     const dallIa = new Set(proposte().map((voce) => voce.nodo_id));
     const sopraMie = new Set();
@@ -393,26 +385,13 @@ function disegnaAlbero() {
     const misuraTutti = (ids) => ids.forEach((id) => {
         const n = nodo(id);
         colonna[n.prof] = Math.max(colonna[n.prof] || 0, larghezza(n));
-        if (aperto(n)) misuraTutti(n.figli);
+        misuraTutti(n.figli);
     });
     misuraTutti(prime);
 
-    const gruppi = [];
-    prime.forEach((id) => {
-        const padre = nodo(id).genitore;
-        let gruppo = gruppi.find((x) => x.padre === padre);
-        if (!gruppo) gruppi.push(gruppo = { padre, ids: [] });
-        gruppo.ids.push(id);
-    });
-    let briciole = 0;
-    gruppi.forEach((gruppo) => {
-        if (gruppo.padre !== null) percorso(nodo(gruppo.padre)).forEach((n) => {
-            briciole = Math.max(briciole, misura.measureText(n.nome).width * 0.86 + 30);
-        });
-    });
     const xDi = {};
-    let x = briciole ? briciole + 20 : 0;
-    for (let d = inizio; colonna[d]; d += 1) { xDi[d] = x; x += colonna[d] + 70; }
+    let x = 0;
+    for (let d = 0; colonna[d]; d += 1) { xDi[d] = x; x += colonna[d] + 70; }
 
     posti = {};
     ordine = [];
@@ -420,11 +399,10 @@ function disegnaAlbero() {
     const piazza = (id) => {
         const n = nodo(id);
         ordine.push(id);
-        const sotto = aperto(n) ? n.figli : [];
         let centro;
-        if (sotto.length) {
+        if (n.figli.length) {
             const a = y;
-            sotto.forEach(piazza);
+            n.figli.forEach(piazza);
             centro = (a + y - ALTO) / 2;
         } else {
             centro = y;
@@ -435,17 +413,7 @@ function disegnaAlbero() {
 
     let html = "";
     let fili = "";
-    gruppi.forEach((gruppo) => {
-        const y0 = y;
-        gruppo.ids.forEach(piazza);
-        if (gruppo.padre !== null) {
-            const via = percorso(nodo(gruppo.padre));
-            html += `<div class="et-briciola" data-sopra="${via.map((n) => n.id).join(",")}" style="left:0;top:${y0 - 4}px">` +
-                via.map((n) => `<button type="button" data-chiudi="${n.id}" title="Torna a ${scampa(n.nome)}">${scampa(n.nome)}</button>`).join("") +
-                "</div>";
-        }
-        y += 18;
-    });
+    prime.forEach(piazza);
 
     Object.keys(posti).forEach((chiave) => {
         const n = nodo(Number(chiave));
@@ -466,7 +434,7 @@ function disegnaAlbero() {
         const titolo = percorso(n).map((x) => x.nome).join(" › ");
         html += `<div class="${classe}" data-nodo="${n.id}" title="${scampa(titolo)}" ` +
             `style="left:${p.x}px;top:${p.y - 15}px;width:${p.w}px">` +
-            (foglia(n) ? "" : `<span class="ramo">${aperto(n) ? "−" : "+"}</span>`) +
+            (foglia(n) ? "" : `<span class="ramo">−</span>`) +
             `<span>${scampa(n.nome)}</span></div>`;
         if (!foglia(n) && st.parte !== 3) {
             html += `<div class="et-piu" data-piu="${n.id}" style="left:${p.x + p.w - 12}px;top:${p.y + 5}px" ` +
@@ -479,12 +447,11 @@ function disegnaAlbero() {
 }
 
 let accesoSu = null;
-let apertoOra = (n) => !foglia(n);
 
 function accendiPercorso(id) {
     const mondo = $("mondo");
     accesoSu = id;
-    mondo.querySelectorAll(".et-acceso, .et-accesa").forEach((el) => el.classList.remove("et-acceso", "et-accesa"));
+    mondo.querySelectorAll(".et-acceso").forEach((el) => el.classList.remove("et-acceso"));
     const n = id !== null ? nodo(id) : null;
     mondo.classList.toggle("con-percorso", !!n);
     if (!n) return;
@@ -492,10 +459,6 @@ function accendiPercorso(id) {
     via.forEach((qui) => {
         mondo.querySelector(`[data-nodo="${qui}"]`)?.classList.add("et-acceso");
         if (qui !== via[0]) mondo.querySelector(`[data-f="${qui}"]`)?.classList.add("et-acceso");
-    });
-    mondo.querySelectorAll(".et-briciola").forEach((el) => {
-        const sopra = el.dataset.sopra.split(",").map(Number);
-        if (sopra.every((x) => via.includes(x))) el.classList.add("et-accesa");
     });
 }
 
@@ -513,13 +476,6 @@ function mostraCursore() {
     if (sy < 30 || sy > tela.height - 30) st.vista.y = tela.height / 2 - p.y * k;
     if (sx < 0 || sx + p.w * k > tela.width) st.vista.x = Math.min(20, tela.width / 2 - p.x * k);
     mettiVista();
-}
-
-function apriFinoA(id) {
-    const n = nodo(id);
-    if (!n) return;
-    percorso(n).forEach((x) => { if (!foglia(x)) st.aperti.add(x.id); });
-    ricorda(DOVE_SI_RICORDA[st.parte], [...st.aperti]);
 }
 
 function testoPillola(id, riserva) {
@@ -561,6 +517,26 @@ function partiTrovate(tutte = false) {
     }).join("");
 }
 
+function copriIlMedia(elemento, media) {
+    Object.assign(elemento.style, {
+        left: `${media.offsetLeft}px`, top: `${media.offsetTop}px`,
+        width: `${media.offsetWidth}px`, height: `${media.offsetHeight}px`,
+    });
+}
+
+function stratoSulMedia(media, classe) {
+    const strato = document.createElement("div");
+    strato.className = classe;
+    copriIlMedia(strato, media);
+    return strato;
+}
+
+function mettiInPercento(elemento, [x, y, w, h]) {
+    Object.assign(elemento.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+}
+
+const nonSonoNumeri = (valori) => valori.some((valore) => typeof valore !== "number");
+
 function mostraZone(indice) {
     const quadro = $("quadro");
     const media = $("media");
@@ -568,18 +544,13 @@ function mostraZone(indice) {
     quadro.querySelector(".et-zone")?.remove();
     const parte = indice === null ? null : ((st.pezzo && st.pezzo.parti) || [])[indice];
     if (!parte) return;
-    const strato = document.createElement("div");
-    strato.className = "et-volti et-zone";
-    Object.assign(strato.style, {
-        left: `${media.offsetLeft}px`, top: `${media.offsetTop}px`,
-        width: `${media.offsetWidth}px`, height: `${media.offsetHeight}px`,
-    });
+    const strato = stratoSulMedia(media, "et-volti et-zone");
     parte.zone.filter((zona) => media.tagName === "IMG" ? true : zona.fotogramma === st.fotogramma).forEach((zona) => {
         const [x, y, w, h] = zona.riquadro || [];
-        if ([x, y, w, h].some((v) => typeof v !== "number")) return;
+        if (nonSonoNumeri([x, y, w, h])) return;
         const riquadro = document.createElement("div");
         riquadro.className = "et-volto et-zona-segno";
-        Object.assign(riquadro.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+        mettiInPercento(riquadro, [x, y, w, h]);
         riquadro.innerHTML = `<span>${scampa(parte.nome.toLowerCase())}</span>`;
         strato.appendChild(riquadro);
     });
@@ -595,16 +566,11 @@ function mostraOggetto(trovatoId) {
     if (!voce || !media || !Array.isArray(voce.riquadro)) return;
     if (media.tagName !== "IMG" && voce.fotogramma !== st.fotogramma) return;
     const [x, y, w, h] = voce.riquadro;
-    if ([x, y, w, h].some((v) => typeof v !== "number") || (w >= 0.999 && h >= 0.999)) return;
-    const strato = document.createElement("div");
-    strato.className = "et-volti et-zone et-oggetto-zona";
-    Object.assign(strato.style, {
-        left: `${media.offsetLeft}px`, top: `${media.offsetTop}px`,
-        width: `${media.offsetWidth}px`, height: `${media.offsetHeight}px`,
-    });
+    if (nonSonoNumeri([x, y, w, h]) || (w >= 0.999 && h >= 0.999)) return;
+    const strato = stratoSulMedia(media, "et-volti et-zone et-oggetto-zona");
     const riquadro = document.createElement("div");
     riquadro.className = "et-volto et-zona-segno";
-    Object.assign(riquadro.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+    mettiInPercento(riquadro, [x, y, w, h]);
     riquadro.innerHTML = `<span>${scampa((voce.figlio_nome || voce.nome).toLowerCase())}</span>`;
     strato.appendChild(riquadro);
     quadro.appendChild(strato);
@@ -756,12 +722,7 @@ function mostraSagoma(id) {
     quadro.querySelector(".et-sg-strato")?.remove();
     const fatta = id === null ? null : sagomaDi(id);
     if (!fatta || !media || media.tagName !== "IMG") return;
-    const strato = document.createElement("div");
-    strato.className = "et-sg-strato";
-    Object.assign(strato.style, {
-        left: `${media.offsetLeft}px`, top: `${media.offsetTop}px`,
-        width: `${media.offsetWidth}px`, height: `${media.offsetHeight}px`,
-    });
+    const strato = stratoSulMedia(media, "et-sg-strato");
     const pezzo = document.createElement("div");
     pezzo.className = "et-sg-pezzo";
     const via = `url("/api/sagome/${fatta.id}/maschera?v=${encodeURIComponent(fatta.id + "-" + fatta.area)}")`;
@@ -916,9 +877,6 @@ function disegnaGente() {
 
 function cambiaParte(parte) {
     if (parte === st.parte) return;
-    if (st.parte !== 1) {
-        st.apertiDi[st.parte] = st.aperti;
-    }
     st.parte = parte;
     $("cerca").value = "";
     $("risultati").hidden = true;
@@ -927,7 +885,6 @@ function cambiaParte(parte) {
     $("tela").hidden = parte === 1;
     if (parte !== 1) {
         indice = indici[parte];
-        st.aperti = st.apertiDi[parte];
         st.cursore = 0;
     }
     $("luoghi-vuoti").hidden = !(parte === 2 && !indici[2].size);
@@ -1158,10 +1115,7 @@ function accendiLive(soloPassaggio = false) {
     filmato.muted = filmato.autoplay = filmato.loop = filmato.playsInline = true;
     filmato.className = "et-live";
     const quadro = $("quadro");
-    Object.assign(filmato.style, {
-        left: `${media.offsetLeft}px`, top: `${media.offsetTop}px`,
-        width: `${media.offsetWidth}px`, height: `${media.offsetHeight}px`,
-    });
+    copriIlMedia(filmato, media);
     quadro.appendChild(filmato);
     liveInCorso = filmato;
     if (!soloPassaggio) st.live = true;
@@ -1181,18 +1135,13 @@ function disegnaVolti() {
     quadro.querySelector(".et-volti")?.remove();
     const volti = (st.pezzo.dettagli || {}).volti || [];
     if (!st.info || !volti.length || media.tagName !== "IMG") return;
-    const strato = document.createElement("div");
-    strato.className = "et-volti";
-    Object.assign(strato.style, {
-        left: `${media.offsetLeft}px`, top: `${media.offsetTop}px`,
-        width: `${media.offsetWidth}px`, height: `${media.offsetHeight}px`,
-    });
+    const strato = stratoSulMedia(media, "et-volti");
     volti.forEach((volto) => {
         const [x, y, w, h] = volto.riquadro || [];
-        if ([x, y, w, h].some((v) => typeof v !== "number")) return;
+        if (nonSonoNumeri([x, y, w, h])) return;
         const riquadro = document.createElement("div");
         riquadro.className = "et-volto";
-        Object.assign(riquadro.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+        mettiInPercento(riquadro, [x, y, w, h]);
         riquadro.innerHTML = `<span>${scampa(volto.nome || "Chi è?")}</span>`;
         strato.appendChild(riquadro);
     });
@@ -1222,19 +1171,14 @@ function disegnaSagome() {
     quadro.querySelector(".et-sagome")?.remove();
     const qui = dalCorpo().filter((chi) => !chi.corpo.fotogramma && Array.isArray(chi.corpo.riquadro));
     if (!qui.length || !media || media.tagName !== "IMG") return;
-    const strato = document.createElement("div");
-    strato.className = "et-sagome";
-    Object.assign(strato.style, {
-        left: `${media.offsetLeft}px`, top: `${media.offsetTop}px`,
-        width: `${media.offsetWidth}px`, height: `${media.offsetHeight}px`,
-    });
+    const strato = stratoSulMedia(media, "et-sagome");
     qui.forEach((chi) => {
         const [x, y, w, h] = chi.corpo.riquadro;
-        if ([x, y, w, h].some((v) => typeof v !== "number")) return;
+        if (nonSonoNumeri([x, y, w, h])) return;
         const sagoma = document.createElement("div");
         sagoma.className = "et-sagoma";
         sagoma.dataset.sagoma = chi.corpo.id;
-        Object.assign(sagoma.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+        mettiInPercento(sagoma, [x, y, w, h]);
         const nome = scampa(chi.nome);
         sagoma.innerHTML = `<span class="et-cartellino${y < 0.08 ? " sotto" : ""}" data-sopra-corpo="${chi.corpo.id}">${nome}? ` +
             `<button type="button" data-corpo="${chi.corpo.id}" data-chi="${chi.persona_id}" data-risposta="si" aria-label="È ${nome}" title="È ${nome} (Invio)">✓</button>` +
@@ -1515,8 +1459,7 @@ function nuovoNodo(padreId) {
             const fatto = await mandaModulo(luogo ? "/api/luoghi" : "/api/nodi", { nome, genitore_id: padreId ?? "" });
             const nuovo = luogo ? fatto.posto_id : fatto.nodo_id;
             indice.set(nuovo, { id: nuovo, nome: fatto.nome || nome, genitore: padreId, figli: [], prof: padre ? padre.prof + 1 : 0 });
-            if (padre) { padre.figli.push(nuovo); st.aperti.add(padreId); }
-            ricorda(luogo ? "eti-aperti-luoghi" : "eti-aperti", [...st.aperti]);
+            if (padre) padre.figli.push(nuovo);
             $("luoghi-vuoti").hidden = !(st.parte === 2 && !indice.size);
             velo.remove();
             metti(nuovo);
@@ -1541,7 +1484,6 @@ function risultati() {
 }
 
 function scegliRisultato(id) {
-    apriFinoA(id);
     st.trovato = id;
     $("cerca").value = "";
     $("risultati").hidden = true;
@@ -1944,7 +1886,7 @@ document.addEventListener("keydown", (evento) => {
         if (fermo) requestAnimationFrame(passo);
     };
     tela.addEventListener("pointerdown", (evento) => {
-        if (evento.button !== 0 || evento.target.closest(".et-zoom, .et-angolo")) return;
+        if (evento.button !== 0 || evento.target.closest(".et-zoom")) return;
         meta = null;
         da = { x: evento.clientX, y: evento.clientY, vx: st.vista.x, vy: st.vista.y };
         trascinato = false;
@@ -2056,14 +1998,6 @@ function controllaLAlbero() {
 caricaNodi(dati.nodi, indici[0]);
 caricaNodi(dati.luoghi, indici[2]);
 caricaNodi(dati.oggetti, indici[3]);
-[2, 3].forEach((quale) => {
-    indice = indici[quale];
-    if (!st.apertiDi[quale].size) radici().forEach((id) => st.apertiDi[quale].add(id));
-    [...st.apertiDi[quale]].forEach((id) => { if (!nodo(id)) st.apertiDi[quale].delete(id); });
-});
-indice = indici[0];
-if (!st.aperti.size) radici().forEach((id) => st.aperti.add(id));
-[...st.aperti].forEach((id) => { if (!nodo(id)) st.aperti.delete(id); });
 disegnaTutto();
 if (dati.partenza) {
     try {

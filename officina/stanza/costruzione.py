@@ -369,8 +369,14 @@ class Passata:
 
         self.avanzamento.non_riuscite += 1
         with self.archivio.scrittura() as connessione:
-            stanze.non_riuscita(connessione, posto_id, VERSIONE, len(foto_del_posto(connessione, posto_id)),
-                                perche, aiuti.quanti_di_posto(connessione, posto_id))
+            scatti = len(foto_del_posto(connessione, posto_id))
+            di_aiuto = aiuti.quanti_di_posto(connessione, posto_id)
+            stanza = stanze.di_posto(connessione, posto_id)
+            if (stanza is not None and stanza["stato"] == stanze.FATTA
+                    and stanza["versione"] == VERSIONE and stanza["aiuti_visti"] == di_aiuto):
+                stanze.viste(connessione, posto_id, scatti)
+                return
+            stanze.non_riuscita(connessione, posto_id, VERSIONE, scatti, perche, di_aiuto)
 
     def _persone(self, connessione, scatto_id: int, larga: int, alta: int):
         import json
@@ -542,6 +548,8 @@ class Passata:
             if self.fermata:
                 return
             fine = self._fine(letta, grezza)
+            if self.fermata:
+                return
             if fine is None:
                 fine = (grezza["profondita"], grezza["buoni"], grezza["intrinseci"], grezza["colori"])
             nuovi, colori, passo = dalla_profondita(*fine[:3], grezza["estrinseci"], fine[3])
@@ -560,7 +568,8 @@ class Passata:
         elenco = _elenco_delle_versioni(cambi, foto, gruppi)
         livello = DETTAGLIO_PIENO if self._dettaglio_pieno else DETTAGLIO_RIDOTTO
         with self.archivio.scrittura() as connessione:
-            stanze.salva(connessione, posto_id, nome, VERSIONE, len(foto), len(tutte), len(punti), misure, metri,
+            stanze.salva(connessione, posto_id, nome, VERSIONE, len(foto),
+                         sum(1 for f in foto if f.scatto_id is not None), len(punti), misure, metri,
                          aiuti_visti=len(di_aiuto), versioni=elenco, dettaglio=livello)
             insieme = zip(foto, centri, rotazioni, sulla_foto, strict=True)
             ordine = 0

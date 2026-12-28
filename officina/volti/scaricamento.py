@@ -374,7 +374,7 @@ def _gli_onnx_di(repo: str, chiave: str | None) -> list[str] | None:
 def _annota(dove: Path, fonti: dict[str, Fonte],
             corrisponde: dict[str, bool | None] | None = None) -> None:
     (dove / SCHEDA_SUL_DISCO).write_text(json.dumps({
-        "che_cosa": "i due modelli dei volti (regole 33, 339)",
+        "che_cosa": "i due modelli dei volti",
         "versione": rilevatore_mod.VERSIONE,
         "da_dove": {nome: {"repo": fonte.repo,
                            "file": fonte.nome_sul_sito,

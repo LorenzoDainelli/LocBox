@@ -71,7 +71,6 @@
     align-items: center;
     height: var(--altezza-bollo);
     padding: 0 var(--s2);
-    line-height: 1;
     border: 0;
     border-radius: var(--raggio-pillola);
     background: var(--fill);
@@ -199,5 +198,5 @@
 .periodo-giorni legend { float: left; grid-column: 1 / -1; padding: 0; margin-bottom: 2px; }
 .periodo-giorno { display: grid; gap: 4px; min-width: 0; }
 .periodo-giorno .campo { width: 100%; min-width: 0; box-sizing: border-box; text-align: center; letter-spacing: .02em; }
-.periodo-giorno .campo[aria-invalid] { border-color: var(--male); }
+.periodo-giorno .campo[aria-invalid="true"] { border-color: var(--male); }
 .periodo-sbaglio { grid-column: 1 / -1; color: var(--male); }

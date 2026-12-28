@@ -125,6 +125,12 @@ function chiaveAParole(s) {
     return "Non c'è. Serve solo per scaricare DINOv3.";
 }
 
+function mostraLaChiave(stato) {
+    scrivi("chiave", chiaveAParole(stato));
+    tasto("togli-chiave").hidden = !stato.chiave || stato.chiave_dall_ambiente;
+    dentro("campo-chiave").hidden = stato.chiave;
+}
+
 function nonRisponde(si) {
     const avviso = dentro("non-risponde");
     if (avviso) avviso.hidden = !si;
@@ -154,9 +160,7 @@ async function riempi() {
         || ["scarico", "installo"].includes(a.fase);
     scrivi("motori", motoriAParole(stato.motori));
     tasto("motori").hidden = !stato.motori.mancano.length || stato.motori.lavora || stato.motori.riavvio;
-    scrivi("chiave", chiaveAParole(stato));
-    tasto("togli-chiave").hidden = !stato.chiave || stato.chiave_dall_ambiente;
-    dentro("campo-chiave").hidden = stato.chiave;
+    mostraLaChiave(stato);
     return stato;
 }
 
@@ -517,42 +521,33 @@ function collega() {
         tasto("motori").hidden = true;
         seguiIMotori();
     });
-    tasto("salva-chiave").addEventListener("click", async () => {
-        const campo = dentro("nuova-chiave");
-        const valore = campo.value;
-        campo.value = "";
-        const esito = await api().salva_la_chiave(valore);
-        if (esito && esito.errore) { scrivi("chiave", esito.errore); return; }
-        riempi();
-    });
-    tasto("togli-chiave").addEventListener("click", async () => {
-        await api().togli_la_chiave();
-        riempi();
-    });
+    tastiDellaChiave(riempi);
 }
 
 async function soloLaChiave() {
     const stato = await api().stato_del_programma();
     if (!stato || stato.errore) return;
-    scrivi("chiave", chiaveAParole(stato));
-    tasto("togli-chiave").hidden = !stato.chiave || stato.chiave_dall_ambiente;
-    dentro("campo-chiave").hidden = stato.chiave;
+    mostraLaChiave(stato);
 }
 
-function collegaLaChiave() {
-    soloLaChiave();
+function tastiDellaChiave(poi) {
     tasto("salva-chiave").addEventListener("click", async () => {
         const campo = dentro("nuova-chiave");
         const valore = campo.value;
         campo.value = "";
         const esito = await api().salva_la_chiave(valore);
         if (esito && esito.errore) { scrivi("chiave", esito.errore); return; }
-        soloLaChiave();
+        poi();
     });
     tasto("togli-chiave").addEventListener("click", async () => {
         await api().togli_la_chiave();
-        soloLaChiave();
+        poi();
     });
+}
+
+function collegaLaChiave() {
+    soloLaChiave();
+    tastiDellaChiave(soloLaChiave);
 }
 
 async function parti() {

@@ -66,7 +66,6 @@
 
     --fotina-inchiostro: #17191A;
     --fotina-carta:      #FAF9F5;
-    --fotina-monte:      #BEB9AC;
     --palco:      #121314;
     --su-foto:    #FFFFFF;
     --velo-foto:  rgba(18, 19, 20, .62);
@@ -113,7 +112,6 @@
     --molla: cubic-bezier(.34, 1.56, .64, 1);
     --andirivieni: cubic-bezier(0.42, 0, 0.58, 1);
     --sale: 6px;
-    --scalino: 20ms;
 
     --altezza-comando: 36px;
     --altezza-pillola: 30px;
@@ -131,12 +129,8 @@
     --testo-minimo:  11px;
 
     --vicino:  4px;
-    --sotto:   12px;
-    --lontano: 24px;
 
-    --colonna-filtri: 264px;
     --barra-alta: 56px;
-
     --barra-vera: 56px;
     --lato-largo: 244px;
 }

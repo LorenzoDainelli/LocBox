@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 
 from officina.archivio import memoria
 from officina.archivio.database import tutti
@@ -92,21 +93,26 @@ def scorda_tutto() -> None:
     _peso_degli_oggetti.scorda()
 
 
-def voci_dei_nodi(connessione: sqlite3.Connection, filtro: Filtro,
-                  indirizzo) -> list[dict]:
-    peso = peso_dei_nodi(connessione)
-    righe = nodi.elenco(connessione)
+def _percorsi(righe) -> Callable[[int], str]:
     nome_di = {riga["id"]: riga["nome"] for riga in righe}
     genitore_di = {riga["id"]: riga["genitore_id"] for riga in righe}
 
-    def percorso(nodo_id: int) -> str:
+    def percorso(quale: int | None) -> str:
         nomi, visti = [], set()
-        quale: int | None = nodo_id
         while quale is not None and quale not in visti and quale in nome_di:
             visti.add(quale)
             nomi.append(nome_di[quale])
             quale = genitore_di[quale]
         return nodi.SEPARATORE.join(reversed(nomi))
+
+    return percorso
+
+
+def voci_dei_nodi(connessione: sqlite3.Connection, filtro: Filtro,
+                  indirizzo) -> list[dict]:
+    peso = peso_dei_nodi(connessione)
+    righe = nodi.elenco(connessione)
+    percorso = _percorsi(righe)
 
     fuori = []
     for riga in righe:
@@ -148,17 +154,7 @@ def voci_degli_oggetti(connessione: sqlite3.Connection, filtro: Filtro,
     peso = _peso_degli_oggetti.prendi(
         connessione, lambda: scatti.conteggi_degli_oggetti(connessione, Filtro()))
     righe = oggetti.solo_nomi(connessione)
-    nome_di = {riga["id"]: riga["nome"] for riga in righe}
-    genitore_di = {riga["id"]: riga["genitore_id"] for riga in righe}
-
-    def percorso(oggetto_id: int) -> str:
-        nomi, visti = [], set()
-        quale: int | None = oggetto_id
-        while quale is not None and quale not in visti and quale in nome_di:
-            visti.add(quale)
-            nomi.append(nome_di[quale])
-            quale = genitore_di[quale]
-        return nodi.SEPARATORE.join(reversed(nomi))
+    percorso = _percorsi(righe)
 
     fuori = []
     for riga in righe:

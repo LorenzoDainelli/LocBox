@@ -94,3 +94,48 @@ def test_non_si_unisce_dentro_un_nodo_archiviato_o_nel_cestino(archivio, cliente
     with archivio.lettura() as c:
         assert nodi.per_id(c, via)["stato"] == "attivo"
         assert _etichetta(c, scatto, via) == ("si", "utente")
+
+
+def _sagoma(c, scatto_id: int, file_id: int, nodo_id: int, fotogramma: int = -1) -> int:
+    return c.execute(
+        "INSERT INTO sagome (scatto_id, file_id, fotogramma, nodo_id, maschera, x, y, w, h, area, "
+        "come, creata_il, cambiata_il) VALUES (?,?,?,?,x'00',0,0,1,1,1,'mano','2026-01-01','2026-01-01')",
+        (scatto_id, file_id, fotogramma, nodo_id)).lastrowid
+
+
+def test_unendo_due_nodi_passano_anche_le_sagome_e_nessuna_si_cancella(archivio_pieno):
+    with archivio_pieno.scrittura() as c:
+        via, resta = nodi.crea(c, "nodo_a", None), nodi.crea(c, "nodo_b", None)
+        uno_, due = [(r["scatto_id"], r["id"]) for r in tutti(
+            c, "SELECT id, scatto_id FROM file_media WHERE scatto_id IS NOT NULL ORDER BY id LIMIT 2")]
+        sola = _sagoma(c, *uno_, via)
+        doppia, gia = _sagoma(c, *due, via), _sagoma(c, *due, resta)
+        parte = c.execute("INSERT INTO parti_del_corpo (nome, parola, creata_il, cambiata_il, nodo_id) "
+                          "VALUES ('parte_a','hand','2026-01-01','2026-01-01',?)", (via,)).lastrowid
+
+        fatto = nodi.unisci(c, via, resta)
+
+        di_chi = {r["id"]: r["nodo_id"] for r in tutti(c, "SELECT id, nodo_id FROM sagome")}
+        assert di_chi == {sola: resta, doppia: via, gia: resta}
+        assert fatto["sagome"] == {"passate": 1, "rimaste": 1}
+        assert uno(c, "SELECT nodo_id FROM parti_del_corpo WHERE id = ?", parte)["nodo_id"] == resta
+
+
+def test_spostando_un_nodo_non_nascono_due_fratelli_con_lo_stesso_nome(archivio):
+    with archivio.scrittura() as c:
+        padre = nodi.crea(c, "nodo_p")
+        nodi.crea(c, "nodo_x", padre)
+        fuori = nodi.crea(c, "nodo_x")
+        with pytest.raises(OperazioneNonPermessa, match="Unisci i due nodi"):
+            nodi.sposta(c, fuori, padre)
+        assert nodi.per_id(c, fuori)["genitore_id"] is None
+
+
+def test_un_nodo_si_incastra_sopra_uno_con_lo_stesso_nome(archivio):
+    with archivio.scrittura() as c:
+        padre = nodi.crea(c, "nodo_p")
+        sotto = nodi.crea(c, "nodo_x", padre)
+        sopra = nodi.crea(c, "nodo_x")
+        nodi.incastra(c, sopra, sotto)
+        assert nodi.per_id(c, sopra)["genitore_id"] == padre
+        assert nodi.per_id(c, sotto)["genitore_id"] == sopra

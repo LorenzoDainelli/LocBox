@@ -281,6 +281,30 @@ def togli_tutte(connessione, scatto_id: int) -> int:
     return quante
 
 
+def passa_al_nodo(connessione, da_id: int, a_id: int) -> dict[str, int]:
+    occupati = {riga["file_id"] for riga in tutti(
+        connessione, "SELECT file_id FROM sagome WHERE nodo_id = ? "
+        "UNION SELECT file_id FROM sagome_assenti WHERE nodo_id = ?", a_id, a_id)}
+    passate = rimaste = 0
+    for riga in tutti(
+            connessione, "SELECT file_id, sum(quante) AS quante FROM ("
+            "SELECT file_id, count(*) AS quante FROM sagome WHERE nodo_id = ? GROUP BY file_id "
+            "UNION ALL SELECT file_id, 0 FROM sagome_assenti WHERE nodo_id = ?) "
+            "GROUP BY file_id", da_id, da_id):
+        file_id = riga["file_id"]
+        if file_id in occupati:
+            rimaste += riga["quante"]
+            continue
+        connessione.execute("DELETE FROM sagome_vuote WHERE file_id = ? AND nodo_id = ?",
+                            (file_id, a_id))
+        for domanda in ("UPDATE sagome SET nodo_id = ? WHERE file_id = ? AND nodo_id = ?",
+                        "UPDATE sagome_assenti SET nodo_id = ? WHERE file_id = ? AND nodo_id = ?",
+                        "UPDATE sagome_vuote SET nodo_id = ? WHERE file_id = ? AND nodo_id = ?"):
+            connessione.execute(domanda, (a_id, file_id, da_id))
+        passate += riga["quante"]
+    return {"passate": passate, "rimaste": rimaste}
+
+
 def segna_buona(connessione, sagoma_id: int, buona: bool) -> bool:
     return connessione.execute(
         "UPDATE sagome SET buona = ?, da_controllare = 0, controllata = 1, cambiata_il = ? "

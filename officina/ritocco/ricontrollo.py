@@ -9,7 +9,6 @@ from PIL import Image, ImageFilter
 from officina.descrittori import vettori
 from officina.ritocco import maschere, scelta, togliere
 
-VOLTE = len(togliere.MARGINI)
 COPRE = 0.25
 DENTRO = 0.6
 SICURO = 0.8

@@ -140,7 +140,7 @@ def riga_che_si_riscrive():
 def comando_importa(argomenti) -> int:
     from officina.importazione.motore import Motore
 
-    archivio = accesso.apri(_archivio(argomenti))
+    archivio = _apri(argomenti)
     motore = Motore(archivio)
 
     try:
@@ -210,7 +210,7 @@ def comando_impronte(argomenti) -> int:
     from officina.descrittori import SCHEDE, in_casa
     from officina.impronte.motore import Passata
 
-    archivio = accesso.apri(_archivio(argomenti))
+    archivio = _apri(argomenti)
     try:
         quali = _quali_descrittori(argomenti, archivio)
         if not quali:
@@ -301,7 +301,7 @@ def _quali_descrittori(argomenti, archivio) -> list[str]:
 def comando_misura(argomenti) -> int:
     from officina.misura import banco, rapporto as resoconto
 
-    archivio = accesso.apri(_archivio(argomenti))
+    archivio = _apri(argomenti)
     try:
         if argomenti.scene:
             if archivio.dove.nome != FINTO:
@@ -626,7 +626,7 @@ def comando_copie(argomenti) -> int:
         return 0
 
     if argomenti.adesso:
-        archivio = accesso.apri(_archivio(argomenti))
+        archivio = _apri(argomenti)
         try:
             copia = archivio.copia_adesso("manuale")
             print(f"\n  Copia fatta e verificata: {copia.nome}\n")
@@ -726,7 +726,7 @@ def _rimetti_la_copia_esterna(dove, copia: Path) -> int:
 
     from officina.archivio import riserva
 
-    parola = os.environ.get("OFFICINA_PASSWORD") or getpass.getpass(
+    parola = _password_della_variabile() or getpass.getpass(
         "  Password di quando hai fatto la copia: ")
     accesso.chiudi(con_copia=False)
     da_parte = riserva.rimetti(dove, copia, parola)

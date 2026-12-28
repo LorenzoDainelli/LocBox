@@ -17,6 +17,7 @@ from officina.schermo import (AGGIORNA, CHIUSO, DOMANDA, INTESTAZIONE, PORTA_TCP
 
 DURATA_DEL_CODICE = 300.0
 TIENI_APERTA = 120
+PAUSA_DOPO_UN_NO = 0.05
 STATICI = "/statici/"
 TENTATIVI_PER_CODICE = 5
 TENTATIVI_IN_TUTTO = 20
@@ -37,7 +38,6 @@ NESSUN_CODICE = ("Sul fisso adesso non c'è nessun codice valido. Apri sul fisso
                  "pagina «Il portatile» e scrivi il codice che vedi.")
 TROPPI_SBAGLI = ("Troppi tentativi sbagliati con il codice: il fisso non ne accetta "
                  "altri finché sul fisso non premi «Nuovo codice».")
-TROPPI_SBAGLI_SUL_FISSO = "Troppi tentativi sbagliati: premi «Nuovo codice»."
 
 
 class NoDallaPorta(ErroreOfficina):
@@ -172,12 +172,18 @@ class Porta:
                         arrivato, da_chi = orecchio.recvfrom(256)
                     except socket.timeout:
                         continue
+                    except OSError:
+                        basta.wait(PAUSA_DOPO_UN_NO)
+                        continue
                     if not self._si_risponde_a(arrivato.strip()):
                         continue
                     risposta = json.dumps({"nome": self.nome_da_dire(),
                                            "porta": self.porta_tcp,
                                            "impronta": self.certificato.impronta})
-                    orecchio.sendto(risposta.encode(), da_chi)
+                    try:
+                        orecchio.sendto(risposta.encode(), da_chi)
+                    except OSError:
+                        continue
         except Exception as guasto:
             registro.errore("schermo.ascolto_rotto", **registro.dove_si_e_rotto(guasto))
 

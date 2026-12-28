@@ -25,7 +25,6 @@ MARGINE = 50 * 1024 * 1024
 GIUSTO = "giusto"
 NON_TORNA = "non_torna"
 GIA_IN_GALLERIA = "gia_in_galleria"
-DATE_DEBOLI = ("assente", "dedotta")
 ROVINATI = "Rovinati"
 APRI_L_ARCHIVIO = ("Il file rotto è solo nell'Archivio sicuro, che adesso è chiuso: "
                    "aprilo e riprova.")

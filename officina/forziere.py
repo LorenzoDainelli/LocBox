@@ -54,7 +54,7 @@ PAROLA_SBAGLIATA = (
     "La password non è quella. Non c'è nessun altro modo di aprire "
     "questo archivio: non esiste un «password dimenticata», e non è "
     "una dimenticanza — se ci fosse una via di recupero, quella via "
-    "sarebbe anche la via di chi non deve entrare (regola 106). Le "
+    "sarebbe anche la via di chi non deve entrare. Le "
     "foto originali non sono qui dentro: quelle sono ancora nella tua "
     "cartella, intatte.")
 
@@ -474,7 +474,7 @@ def _aead():
             "Per il forziere serve la libreria «cryptography», che non è "
             "installata. Si mette con:\n\n    pip install cryptography\n\n"
             "Senza, tutto il resto del programma funziona: l'archivio resta "
-            "in chiaro sul disco, che Windows cifra comunque (regola 9).",
+            "in chiaro sul disco, che Windows cifra comunque.",
             codice="manca_cryptography",
         ) from errore
     return AESGCM
@@ -662,14 +662,14 @@ def _leggi_un_blocco(dentro) -> bytes:
         raise ErroreOfficina(
             "Il forziere finisce a metà: l'ultimo blocco è tagliato. Il file "
             "è stato copiato mentre il programma stava ancora scrivendo, "
-            "oppure è rovinato. Se hai una copia (regola 42), è il momento.")
+            "oppure è rovinato. Se hai una copia, è il momento.")
     atteso = int.from_bytes(lunghezza, "big")
     chiuso = dentro.read(atteso)
     if len(chiuso) != atteso:
         raise ErroreOfficina(
             f"Il forziere finisce a metà: un blocco dichiara {atteso} byte e "
             f"ce ne sono {len(chiuso)}. Il file è tagliato, non cifrato male. "
-            "Se hai una copia (regola 42), è il momento di usarla.")
+            "Se hai una copia, è il momento di usarla.")
     return chiuso
 
 
@@ -722,7 +722,7 @@ def _apri_un_blocco(cifratore, prefisso: bytes, numero: int,
     raise ErroreOfficina(
         f"Il blocco numero {numero} del forziere non torna: la password è "
         "giusta, ma quel pezzo di file è rovinato o è stato spostato. Se hai "
-        "una copia (regola 42), è il momento di usarla.")
+        "una copia, è il momento di usarla.")
 
 
 def _estrai_senza_uscire(pacco: tarfile.TarFile, dove: Path) -> None:

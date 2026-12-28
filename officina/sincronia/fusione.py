@@ -502,7 +502,7 @@ def _porta_dentro_le_persone(connessione: sqlite3.Connection,
                         esito.persone_da_guardare += 1
                 esito.note.append(
                     f"sull'altro computer «{nome}» è una persona sola, qui è "
-                    f"divisa in {len(mucchi)}. Non le unisco io (regola 408): "
+                    f"divisa in {len(mucchi)}. Non le unisco io: "
                     "te le ho messe affiancate nel cassetto dei «forse».")
                 continue
             qui_e = mucchi[0]
@@ -609,7 +609,7 @@ def _porta_dentro_le_impostazioni(connessione: sqlite3.Connection,
                 esito.note.append(
                     f"l'impostazione «{chiave}» è stata cambiata su tutti e "
                     "due i computer e nessuna delle due porta una data: ho "
-                    "tenuto quella di qui, la decidi tu (regola 69)")
+                    "tenuto quella di qui, la decidi tu")
                 continue
             vince_chi_arriva = hanno_deciso_loro and not ho_deciso_io
 

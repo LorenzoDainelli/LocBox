@@ -90,7 +90,7 @@ def matrice(impronte: Sequence[bytes]):
             raise ErroreOfficina(
                 "Qui dentro ci sono impronte di lunghezza diversa: vuol dire "
                 "che sono state calcolate con due modelli diversi e qualcuno le "
-                "sta mescolando (regola 43).",
+                "sta mescolando.",
                 codice="impronte_mescolate",
             )
     return numpy.frombuffer(b"".join(impronte), dtype="<f4").reshape(

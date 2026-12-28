@@ -126,6 +126,8 @@ class Passata:
             return nuove(connessione) if self._solo_nuove else da_fare(connessione, quale)
 
     def esegui(self, al_passo: Callable[[Avanzamento], None] | None = None) -> Avanzamento:
+        from officina.corpi import NonSiAccende
+
         with self.archivio.lettura() as connessione:
             if not tutti(connessione, "SELECT 1 FROM aiuti WHERE persona_id IS NOT NULL LIMIT 1"):
                 return self.avanzamento
@@ -145,10 +147,16 @@ class Passata:
                     break
                 try:
                     self._guarda(voce, quale)
+                except NonSiAccende:
+                    raise
                 except ErroreOfficina:
+                    if self.fermata or self._archivio_chiuso():
+                        break
                     self.avanzamento.saltati += 1
                     self._segna(voce["id"], quale)
                 except Exception as guasto:          # noqa: BLE001
+                    if self.fermata or self._archivio_chiuso():
+                        break
                     registro.avviso("aiuti_persona.non_guardata", **registro.dove_si_e_rotto(guasto))
                     self.avanzamento.saltati += 1
                     self._segna(voce["id"], quale)

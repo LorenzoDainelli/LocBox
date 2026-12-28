@@ -46,30 +46,9 @@ def annota(connessione: sqlite3.Connection, cosa: str, azione: str, *,
            scatto_id: int | None = None, nodo_id: int | None = None,
            stato: str | None = None, origine: str | None = None,
            valore: str | None = None, valore_prima: str | None = None) -> int:
-    if cosa not in COSE:
-        raise OperazioneNonPermessa(f"Non so annotare un cambiamento di «{cosa}».")
-    if azione not in AZIONI:
-        raise OperazioneNonPermessa(f"Azione sconosciuta: {azione}")
-
-    macchina = questa_macchina(connessione)
-    riga = uno(
-        connessione,
-        "SELECT max(seriale) AS ultimo FROM cambiamenti WHERE macchina_id = ?",
-        macchina["id"],
-    )
-    seriale = (riga["ultimo"] or 0) + 1
-    inserisci(
-        connessione,
-        """
-        INSERT INTO cambiamenti (macchina_id, seriale, avvenuto_il, cosa, azione,
-                                 scatto_id, nodo_id, stato, origine, valore,
-                                 valore_prima)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        macchina["id"], seriale, adesso(), cosa, azione,
-        scatto_id, nodo_id, stato, origine, valore, valore_prima,
-    )
-    return seriale
+    return annota_tanti(connessione, cosa, [(azione, {
+        "scatto_id": scatto_id, "nodo_id": nodo_id, "stato": stato, "origine": origine,
+        "valore": valore, "valore_prima": valore_prima})])
 
 
 def annota_tanti(connessione: sqlite3.Connection, cosa: str,
@@ -113,13 +92,11 @@ def recupera_larretrato(connessione: sqlite3.Connection) -> int:
     if altre_macchine(connessione):
         return 0
 
-    scritti = 0
     seriale = 0
 
     def scrivi(cosa: str, azione: str, quando: str, **dati) -> None:
-        nonlocal scritti, seriale
+        nonlocal seriale
         seriale += 1
-        scritti += 1
         inserisci(
             connessione,
             """
@@ -145,7 +122,7 @@ def recupera_larretrato(connessione: sqlite3.Connection) -> int:
                scatto_id=etichetta["scatto_id"], nodo_id=etichetta["nodo_id"],
                stato=etichetta["stato"], origine=etichetta["origine"])
 
-    return scritti
+    return seriale
 
 
 def da_mandare(connessione: sqlite3.Connection,

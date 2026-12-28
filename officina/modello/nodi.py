@@ -25,10 +25,6 @@ class Nodo:
     figli: list["Nodo"]
     esempi: int = 0
 
-    @property
-    def e_radice(self) -> bool:
-        return self.genitore_id is None
-
 
 def per_id(connessione: sqlite3.Connection, nodo_id: int) -> sqlite3.Row | None:
     return uno(connessione, "SELECT * FROM nodi WHERE id = ?", nodo_id)
@@ -229,6 +225,20 @@ def rinomina(connessione: sqlite3.Connection, nodo_id: int, nome: str) -> None:
                        valore=nome, valore_prima=prima)
 
 
+def _niente_omonimi(connessione: sqlite3.Connection, nodo_id: int, genitore_id: int | None) -> None:
+    gemello = uno(
+        connessione,
+        "SELECT altro.nome FROM nodi lui JOIN nodi altro ON altro.nome = lui.nome "
+        "AND altro.stato = 'attivo' AND ifnull(altro.genitore_id, -1) = ifnull(?, -1) "
+        "AND altro.id != lui.id "
+        "WHERE lui.id = ? AND lui.stato = 'attivo'",
+        genitore_id, nodo_id)
+    if gemello:
+        raise OperazioneNonPermessa(
+            f"Lì c'è già un nodo che si chiama «{gemello['nome']}». "
+            "Unisci i due nodi, oppure cambia nome a uno dei due.")
+
+
 def sposta(connessione: sqlite3.Connection, nodo_id: int,
            nuovo_genitore_id: int | None) -> None:
     if nodo_id == nuovo_genitore_id:
@@ -240,6 +250,7 @@ def sposta(connessione: sqlite3.Connection, nodo_id: int,
             raise OperazioneNonPermessa(
                 "Non posso mettere un ramo dentro se stesso."
             )
+    _niente_omonimi(connessione, nodo_id, nuovo_genitore_id)
     prima = percorso(connessione, nodo_id)
     connessione.execute(
         "UPDATE nodi SET genitore_id = ? WHERE id = ?", (nuovo_genitore_id, nodo_id)
@@ -361,15 +372,9 @@ def incastra(connessione: sqlite3.Connection, nodo_id: int, figlio_id: int) -> N
             "Non posso incastrare un nodo sopra uno dei suoi antenati: "
             "l'albero si chiuderebbe ad anello."
         )
-    if nodo_id in discendenti(connessione, figlio_id):
-        raise OperazioneNonPermessa("Non posso mettere un ramo dentro se stesso.")
 
+    sposta(connessione, figlio_id, nodo_id)
     sposta(connessione, nodo_id, figlio["genitore_id"])
-    prima = percorso(connessione, figlio_id)
-    connessione.execute("UPDATE nodi SET genitore_id = ? WHERE id = ?",
-                        (nodo_id, figlio_id))
-    cambiamenti.annota(connessione, "nodo", "spostato", nodo_id=figlio_id,
-                       valore_prima=prima)
 
 
 def unisci(connessione: sqlite3.Connection, da_id: int, a_id: int) -> dict:
@@ -416,6 +421,7 @@ def _unisci(connessione: sqlite3.Connection, da_id: int, a_id: int) -> dict:
                            origine="utente")
     connessione.execute("DELETE FROM etichette WHERE nodo_id = ?", (da_id,))
     frasi.unisci(connessione, da_id, a_id)
+    sagome_passate = _passa_i_legami(connessione, da_id, a_id)
     cambia_stato(connessione, da_id, "congelato")
 
     figli_spostati = 0
@@ -431,9 +437,23 @@ def _unisci(connessione: sqlite3.Connection, da_id: int, a_id: int) -> dict:
             dentro = _unisci(connessione, figlio["id"], gemello["id"])
             spostate += dentro["etichette_spostate"]
             figli_spostati += dentro["figli_spostati"]
+            for chiave, quante in dentro["sagome"].items():
+                sagome_passate[chiave] += quante
             continue
         connessione.execute("UPDATE nodi SET genitore_id = ? WHERE id = ?",
                             (a_id, figlio["id"]))
         cambiamenti.annota(connessione, "nodo", "spostato", nodo_id=figlio["id"])
         figli_spostati += 1
-    return {"etichette_spostate": spostate, "figli_spostati": figli_spostati}
+    return {"etichette_spostate": spostate, "figli_spostati": figli_spostati,
+            "sagome": sagome_passate}
+
+
+def _passa_i_legami(connessione: sqlite3.Connection, da_id: int, a_id: int) -> dict[str, int]:
+    from officina.modello import sagome
+
+    connessione.execute("UPDATE parti_del_corpo SET nodo_id = ? WHERE nodo_id = ?",
+                        (a_id, da_id))
+    connessione.execute("UPDATE OR IGNORE oggetti_nodi SET nodo_id = ? WHERE nodo_id = ?",
+                        (a_id, da_id))
+    connessione.execute("DELETE FROM oggetti_nodi WHERE nodo_id = ?", (da_id,))
+    return sagome.passa_al_nodo(connessione, da_id, a_id)

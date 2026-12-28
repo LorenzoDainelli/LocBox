@@ -397,7 +397,7 @@ def prepara(dove_torno: str = Form(""), parti_da_sola: str = Form("")):
         raise ErroreOfficina(
             "C'è già un'importazione in corso. Aspetta che finisca, oppure "
             "premi «Ferma» e poi conta di nuovo: quello che ha già fatto "
-            "resta, non si ricomincia da capo (regola 48).")
+            "resta, non si ricomincia da capo.")
     with accesso.aperto().lettura() as connessione:
         elenco = [Path(r["percorso"]) for r in scansione.cartelle(connessione)]
     if not elenco:

@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from prove import divisione
+
 CHIAVI_DELLE_PROVE = {"attive": True}
 
 
@@ -22,6 +24,9 @@ def pytest_configure(config):
     urllib.request.install_opener(
         urllib.request.build_opener(urllib.request.HTTPCookieProcessor()))
     _i_clienti_di_prova_entrano_come_la_finestra()
+    if os.environ.get("OFFICINA_PEZZO"):
+        config.pluginmanager.register(
+            divisione.Cronometro(os.environ["OFFICINA_PEZZO"]), "cronometro-delle-prove")
 
 
 def _il_browser_serve() -> bool:
@@ -54,8 +59,11 @@ def pytest_collection_modifyitems(config, items):
     if not pezzo:
         return
     numero, quanti = (int(parte) for parte in pezzo.split("/"))
-    tenuti = [prova for indice, prova in enumerate(items) if indice % quanti == numero - 1]
-    lasciati = [prova for indice, prova in enumerate(items) if indice % quanti != numero - 1]
+    scelte = divisione.dividi(
+        [(prova.nodeid, tuple(getattr(prova, "fixturenames", ()))) for prova in items],
+        quanti, divisione.leggi())
+    tenuti = [prova for prova, scelta in zip(items, scelte) if scelta == numero]
+    lasciati = [prova for prova, scelta in zip(items, scelte) if scelta != numero]
     if lasciati:
         config.hook.pytest_deselected(items=lasciati)
     items[:] = tenuti

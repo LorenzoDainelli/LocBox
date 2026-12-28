@@ -1,7 +1,50 @@
 [
   {
-    "numero": 47,
+    "numero": 48,
     "versione": null,
+    "data": "28 dicembre",
+    "titolo": "Circa 50 difetti corretti",
+    "semplice": [
+      [
+        "riprova",
+        "Se cade la rete mentre si scarica un modello, lo scaricamento riprende da dove era arrivato."
+      ],
+      [
+        "fulmine",
+        "Se fermi il passaggio a 120 FPS, i fotogrammi provvisori non restano più a occupare il disco. Spariscono anche quelli rimasti da uno spegnimento improvviso."
+      ],
+      [
+        "cartella",
+        "Unendo due nodi passano anche le sagome, i fotogrammi segnati e le parti del corpo."
+      ],
+      [
+        "occhio",
+        "Con l'Archivio sicuro chiuso, LocBox non dimentica più le parti del corpo e gli oggetti che ha imparato."
+      ],
+      [
+        "video",
+        "Un'unione di video interrotta non lascia più una copia in chiaro fuori dall'Archivio sicuro."
+      ],
+      [
+        "persone",
+        "Dicendo che due gruppi sono la stessa persona il nome non si perde. Se dimentichi una persona, spariscono dal disco anche le sue foto di aiuto."
+      ],
+      [
+        "spunta",
+        "L'aggiornamento chiesto a mano non resta più fermo su «scarico»."
+      ]
+    ],
+    "tecnico": [
+      "Riletto tutto il codice di <code>officina</code>, riga per riga: doppioni e parti morte tolti, prove nuove per ogni difetto corretto.",
+      "Miglioria: il pezzo <code>.parte</code> dei pesi si tiene fra un tentativo e l'altro; le cartelle <code>fusione120-*</code> si tolgono alla fermata e alla ripartenza.",
+      "Archivio sicuro chiuso: <code>DaRifare</code> distingue il guasto passeggero, così il lavoro resta da fare e i risultati imparati non si buttano.",
+      "«Non so dov'è» rifà anche la posizione del luogo; la foto arrivata dopo il suo video tiene il lavoro fatto a mano.",
+      "Pagine nuove: c'è l'interruttore <code>OFFICINA_ASPETTO_NUOVO</code>, spento."
+    ]
+  },
+  {
+    "numero": 47,
+    "versione": "2.0.0-beta.346",
     "data": "28 dicembre",
     "titolo": "La prova sul video è più veloce e prova con più sagome",
     "semplice": [

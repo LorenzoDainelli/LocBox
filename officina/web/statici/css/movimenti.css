@@ -41,12 +41,11 @@ html.mv-tema-B::view-transition-old(root), html.mv-tema-B::view-transition-new(r
 .mv-cornice { position: relative; }
 .mv-prima { pointer-events: none; }
 .mv-linea { position: absolute; width: 2px; margin-left: -1px; background: var(--su-foto); box-shadow: 0 0 10px rgba(0,0,0,.35); pointer-events: none; }
-.mv-mirino { position: absolute; width: 90px; height: 90px; pointer-events: none; }
-.mv-mirino i, .mv-mirino-volto i { position: absolute; width: 22%; height: 22%; border: 2.5px solid var(--su-foto); filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
-.mv-mirino i:nth-child(1), .mv-mirino-volto i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
-.mv-mirino i:nth-child(2), .mv-mirino-volto i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
-.mv-mirino i:nth-child(3), .mv-mirino-volto i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
-.mv-mirino i:nth-child(4), .mv-mirino-volto i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
+.mv-mirino-volto i { position: absolute; width: 22%; height: 22%; border: 2.5px solid var(--su-foto); filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+.mv-mirino-volto i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
+.mv-mirino-volto i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
+.mv-mirino-volto i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
+.mv-mirino-volto i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
 
 .mv-volti { position: absolute; pointer-events: none; transition: opacity 600ms var(--uscita); }
 .mv-volti.riposa { opacity: 0; }

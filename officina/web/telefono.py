@@ -258,7 +258,7 @@ def _verdetto_sulla_cartella(cartella, password: str | None,
         detti.append({
             "testo": "In questa cartella c'è già il pacchetto di un altro "
                      "archivio. Non lo tocco: scegli un'altra cartella, "
-                     "oppure svuota questa a mano (regola 372).",
+                     "oppure svuota questa a mano.",
             "forte": True})
     elif password:
         try:
@@ -278,13 +278,13 @@ def _verdetto_sulla_cartella(cartella, password: str | None,
         detti.append({
             "testo": "Il pacchetto là dentro è dichiarato incompleto: "
                      "l'ultimo travaso non è arrivato in fondo. Ripartendo "
-                     "si riprende da dov'era (regola 370).",
+                     "si riprende da dov'era.",
             "forte": False})
     if carta.piu_vecchio_del_programma():
         detti.append({
             "testo": "Quel pacchetto è in un formato più vecchio di questo "
                      "programma. Si rifà da zero, e ci vorrà quanto la "
-                     "prima volta (regola 372).",
+                     "prima volta.",
             "forte": True})
 
     _verdetti[str(cartella)] = detti
@@ -334,7 +334,7 @@ def avvisi(connessione, telefono, stima: selezione.Stima, se_ne_vanno: int,
         detti.append({
             "testo": f"{selezione.a_numero(stima.file_mancanti)} file non si "
                      f"trovano più sul disco: non entrano, e il travaso non "
-                     f"si ferma per loro (regole 96, 156).",
+                     f"si ferma per loro.",
             "forte": False})
 
     if stima.versioni_diverse:

@@ -364,19 +364,6 @@ def filmato(lavoro: dict, al_passo=None, freno=None, racconta=None) -> dict:
             **({"dove_stanno": dict(stanno)} if stanno else {})}
 
 
-def solo_la_scheda(lavoro: dict, al_passo=None, freno=None, racconta=None) -> Path:
-    originale = _originale(lavoro)
-    piano = video.guarda(originale)
-    quale = tetto(lavoro)
-    if misura.e_gia_grande(piano.larghezza, piano.altezza, quale):
-        raise TroppoGrande(f"Il video è già {misura.nome(quale)} o più.")
-    larghezza, altezza = misura.di_arrivo(piano.larghezza, piano.altezza, pari=True,
-                                          tetto=quale)
-    fatti, _usati, _stanno = _ingrandisci(originale, piano, lavoro, larghezza, altezza,
-                                          freno, al_passo, racconta)
-    return fatti.dove
-
-
 def _lavora(originale, uscita: Path, larghezza: int, altezza: int,
             migliorati: Iterator, profondo: bool = False) -> None:
     def rifatti(quadri: Iterable) -> Iterator:

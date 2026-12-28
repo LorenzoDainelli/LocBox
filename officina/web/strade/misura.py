@@ -78,7 +78,7 @@ def _quali_in_coda(descrittore: str, archivio) -> list[str]:
         if dopo:
             raise ErroreOfficina(
                 f"{_titolo_corto(SCHEDE[voluto].titolo)} non fa più le impronte: le fa "
-                f"{_titolo_corto(SCHEDE[dopo].titolo)} (regola 580).")
+                f"{_titolo_corto(SCHEDE[dopo].titolo)}.")
         if voluto not in disponibili:
             raise ErroreOfficina(
                 f"{_titolo_corto(SCHEDE[voluto].titolo)} non è ancora scaricato. "

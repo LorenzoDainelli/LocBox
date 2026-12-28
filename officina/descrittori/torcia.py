@@ -205,10 +205,6 @@ def temperatura() -> int | None:
         return None
 
 
-FRENO_PER_POTENZA = 0x4 | 0x80
-FRENO_PER_CALORE = 0x8 | 0x20 | 0x40
-
-
 def stato_della_scheda() -> dict:
     aperto = _maniglia_del_termometro()
     if aperto is None:

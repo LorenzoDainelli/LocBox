@@ -183,9 +183,9 @@ def _dati_della_salute() -> dict:
         "scritte": _quante_scritte(),
         "capacita": [
             ("Legge gli HEIC", capacita["heic"],
-             "senza, le foto dell'iPhone non si aprono (regola 51)"),
+             "senza, le foto dell'iPhone non si aprono"),
             ("Scrive gli AVIF", capacita["avif"],
-             "senza, le foto arrivano al browser in JPEG (regola 327)"),
+             "senza, le foto arrivano al browser in JPEG"),
             ("Scrive i WebP", capacita["webp"], "alternativa di riserva"),
         ],
         "copie": [

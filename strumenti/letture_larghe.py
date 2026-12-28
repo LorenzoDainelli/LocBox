@@ -55,7 +55,7 @@ COMANDI = (
     ("/api/impostazione", {"chiave": "luogo_aiuta", "valore": "1"}),
     ("/scatto/3/nota", {"nota": "una nota"}),
     ("/scatto/3/fuori-archivio", {}),
-    ("/luoghi/1/nome", {"nome": "casa"}),
+    ("/luoghi/nuovo", {"nome": "casa"}),
     ("/senza-data/6/imposta", {"giorno": "2024-05-05"}),
     ("/senza-data/8/marca", {}),
     ("/elenchi/riprova-tutti", {}),

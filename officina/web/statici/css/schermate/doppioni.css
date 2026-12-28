@@ -23,8 +23,6 @@
 .dp-mazzetto { position: relative; height: 66px; }
 .dp-mazzetto img { position: absolute; top: calc(var(--posto) * 5px); left: calc(var(--posto) * 20px); width: 84px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 7px; border: 0.5px solid var(--linea); background: var(--pozzo); box-shadow: var(--ombra); }
 .dp-az { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.dp-aperto { display: grid; gap: 14px; padding: 12px 10px 20px; margin-bottom: 8px; border-bottom: 0.5px solid var(--linea); animation: scende var(--scena) var(--uscita); }
-.dp-copie { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .dp-copia { display: grid; gap: 8px; align-content: start; padding: 8px; border-radius: 12px; border: 0.5px solid var(--linea); background: var(--carta); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--gesto) var(--uscita), box-shadow var(--gesto) var(--uscita); }
 .dp-copia:hover { border-color: var(--linea-forte); }
 .dp-copia.tieni { border-color: var(--accento); box-shadow: 0 0 0 3px var(--alone); }

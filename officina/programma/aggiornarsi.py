@@ -118,9 +118,17 @@ class Aggiornarsi:
 
         def in_sottofondo() -> None:
             try:
-                file = aggiornamenti.scarica(trovato, al_passo=al_passo)
+                with self._cercando:
+                    gia = aggiornamenti.pronto_da_installare()
+                    file = gia[1] if gia is not None and gia[0].versione == trovato.versione \
+                        else aggiornamenti.scarica(trovato, al_passo=al_passo)
             except ErroreOfficina as errore:
                 self.aggiornamento_stato.update(fase="guasto", guasto=errore.messaggio)
+                return
+            except OSError as guasto:
+                registro.errore("programma.aggiornamenti_rotti", **registro.dove_si_e_rotto(guasto))
+                self.aggiornamento_stato.update(
+                    fase="guasto", guasto="Non sono riuscito a salvare l'aggiornamento sul disco: riprova.")
                 return
             self.aggiornamento_stato["fase"] = "installo"
             self.da_installare_dopo = file

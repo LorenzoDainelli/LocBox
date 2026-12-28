@@ -4,9 +4,9 @@ import { quale, usatoQui } from "/statici/js/tasti.js";
 const $ = (nome) => document.getElementById(nome);
 
 const stato = {
-    dentro: null,      // il contenitore, quando e' stato riempito
-    caricando: null,   // la promessa in corso, per non chiedere due volte
-    cambiato: false,   // regola 202: l'albero e' stato toccato mentre era su
+    dentro: null,
+    caricando: null,
+    cambiato: false,
 };
 
 document.addEventListener("albero-cambiato", () => { stato.cambiato = true; });

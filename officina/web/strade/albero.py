@@ -285,13 +285,6 @@ def crea_nodo(nome: str = Form(...), genitore_id: str = Form("")):
     return RedirectResponse("/albero", status_code=303)
 
 
-@strada.post("/albero/{nodo_id}/cestina")
-def cestina_nodo(nodo_id: int):
-    with accesso.aperto().scrittura() as connessione:
-        nodi.cestina_ramo(connessione, nodo_id)
-    return RedirectResponse("/albero", status_code=303)
-
-
 @strada.get("/api/albero/nodo/{nodo_id}/frasi")
 def api_frasi(nodo_id: int):
     with accesso.aperto().lettura() as connessione:

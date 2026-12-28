@@ -98,7 +98,6 @@ class Archivio:
         self._tutti_i_lettori: list[sqlite3.Connection] = []
         self._chi_legge: dict[int, threading.Thread] = {}
         self._lettori_liberi: list = []
-        self._lettori_in_comune = False
 
     def apri(self, password: str | None = None) -> "Archivio":
         with self._lucchetto_delle_copie, self._lucchetto:
@@ -172,8 +171,7 @@ class Archivio:
         self._di_servizio = 0
 
         registro.evento("archivio.aperto", nuovo=nuovo)
-        self._lettori_in_comune = motore.e_cifrata(self._connessione)
-        if self._lettori_in_comune:
+        if motore.e_cifrata(self._connessione):
             from officina.archivio import in_memoria
 
             in_memoria.parti(self)
@@ -204,7 +202,6 @@ class Archivio:
             self._connessione = database.connetti(self.dove.database, principale=True)
             motore.si_legge(self._connessione)
         self._modifiche_all_apertura = self._connessione.total_changes
-        self._lettori_in_comune = motore.e_cifrata(self._connessione)
         return self
 
     def _sgancia(self) -> None:
@@ -375,7 +372,7 @@ class Archivio:
         if self._connessione is None:
             raise ArchivioChiuso(
                 "L'archivio non è aperto. Nessuna parte del programma legge i "
-                "dati da sola (regola 8)."
+                "dati da sola."
             )
         return self._connessione
 
@@ -428,7 +425,7 @@ class Archivio:
             yield self.connessione
 
     def _rimetti_il_lettore(self, lettori, lettore) -> None:
-        if not self._lettori_in_comune or getattr(lettori, "coppia", None) is not lettore:
+        if getattr(lettori, "coppia", None) is not lettore:
             return
         lettori.coppia = None
         with self._lucchetto_dei_lettori:
@@ -442,13 +439,12 @@ class Archivio:
         lettore = getattr(lettori, "coppia", None)
         if lettore is not None:
             return lettore
-        if self._lettori_in_comune:
-            with self._lucchetto_dei_lettori:
-                if lettori is self._lettori and self._lettori_liberi:
-                    lettore = self._lettori_liberi.pop()
-            if lettore is not None:
-                lettori.coppia = lettore
-                return lettore
+        with self._lucchetto_dei_lettori:
+            if lettori is self._lettori and self._lettori_liberi:
+                lettore = self._lettori_liberi.pop()
+        if lettore is not None:
+            lettori.coppia = lettore
+            return lettore
         try:
             connessione = database.connetti(self.dove.database)
         except motore.Error:

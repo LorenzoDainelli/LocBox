@@ -10,18 +10,34 @@ function barra() {
     return document.getElementById("barra-selezione");
 }
 
-function mostraSelezione(griglia, selezione, totaleRisultati) {
+const sonoTutti = (zona) => zona.dataset.tuttiIRisultati === "1";
+
+function scelti(griglia, zona) {
+    return {
+        scatti: [...griglia.selezione],
+        tutti_i_risultati: sonoTutti(zona),
+        filtro: Object.fromEntries(new URLSearchParams(window.location.search)),
+    };
+}
+
+function prendiTutti(griglia, zona, totaleRisultati) {
+    zona.dataset.tuttiIRisultati = "1";
+    mostraSelezione(griglia.selezione, totaleRisultati);
+}
+
+function mostraSelezione(selezione, totaleRisultati) {
     const zona = barra();
     if (!zona) return;
-    const quanti = selezione.size;
-    zona.hidden = quanti === 0;
-    if (quanti === 0) return;
+    const tuttiPresi = sonoTutti(zona);
+    const quanti = tuttiPresi ? totaleRisultati : selezione.size;
+    zona.hidden = selezione.size === 0;
+    if (zona.hidden) return;
 
     zona.querySelector("[data-conto]").textContent =
         `${scattiAParole(quanti)} ${quanti === 1 ? "selezionato" : "selezionati"}`;
     const copia = zona.querySelector("[data-copia-nodi]");
     if (copia) {
-        const unoSolo = quanti === 1 && zona.dataset.tuttiIRisultati !== "1";
+        const unoSolo = selezione.size === 1 && !tuttiPresi;
         copia.disabled = !unoSolo;
         copia.title = unoSolo ? "Prende i nodi di questo scatto"
             : "Per copiare i nodi seleziona un solo scatto";
@@ -34,26 +50,15 @@ function mostraSelezione(griglia, selezione, totaleRisultati) {
         `Seleziona tutti gli ${numeroAParole(totaleRisultati)} risultati`;
 }
 
-async function agisci(azione, griglia, tuttiIRisultati, extra = {}, prima = null) {
-    const filtro = Object.fromEntries(new URLSearchParams(window.location.search));
+async function agisci(azione, griglia, extra = {}, prima = null) {
     try {
-        const esito = await mandaInBlocco({
-            azione,
-            scatti: [...griglia.selezione],
-            tutti_i_risultati: tuttiIRisultati,
-            filtro,
-            ...extra,
-        });
+        const esito = await mandaInBlocco({ azione, ...scelti(griglia, barra()), ...extra });
 
         if (prima) await prima();
         window.location.reload();
         return esito;
     } catch (errore) {
-        const avviso = document.getElementById("avviso-blocco");
-        if (avviso) {
-            avviso.textContent = errore.message;
-            avviso.hidden = false;
-        }
+        scriviAvviso(errore.message);
         return null;
     }
 }
@@ -72,7 +77,7 @@ function ricaricaDicendo(griglia, zona, testo, mossa = null) {
     try {
         sessionStorage.setItem(DOPO_IL_LUOGO, JSON.stringify({
             testo, mossa, scelti: [...griglia.selezione],
-            tutti: zona.dataset.tuttiIRisultati === "1",
+            tutti: sonoTutti(zona),
         }));
     } catch (errore) {
         avvisaConAnnulla(griglia, zona, testo, mossa);
@@ -90,14 +95,11 @@ function avvisoDopoIlLuogo(griglia, zona, totaleRisultati) {
         salvato = null;
     }
     if (!salvato || !salvato.testo) return;
-    const scelti = (salvato.scelti || []).map(Number).filter(Number.isFinite);
-    if (scelti.length) {
-        griglia.selezione = new Set(scelti);
+    const eranoScelti = (salvato.scelti || []).map(Number).filter(Number.isFinite);
+    if (eranoScelti.length) {
+        griglia.selezione = new Set(eranoScelti);
         griglia._aggiornaSegni();
-        if (salvato.tutti) {
-            zona.dataset.tuttiIRisultati = "1";
-            mostraSelezione(griglia, griglia.selezione, totaleRisultati);
-        }
+        if (salvato.tutti) prendiTutti(griglia, zona, totaleRisultati);
         zona.querySelector('[data-scheda="scatto"]')?.click();
     }
     avvisaConAnnulla(griglia, zona, salvato.testo, salvato.mossa);
@@ -119,7 +121,7 @@ function avvisaConAnnulla(griglia, zona, testo, mossa) {
         try {
             const esito = await mandaModulo("/api/luoghi/annulla", { mossa });
             const rimasti = esito.rimasti
-                ? ` ${scattiAParole(esito.rimasti)} nel frattempo ${esito.rimasti === 1 ? "è stato cambiato e resta" : "sono stati cambiati e restano"} com'è ora.`
+                ? ` ${scattiAParole(esito.rimasti)} nel frattempo ${esito.rimasti === 1 ? "è stato cambiato: resta com'è" : "sono stati cambiati: restano come sono"}.`
                 : "";
             ricaricaDicendo(griglia, zona, `Annullato: ${scattiAParole(esito.rimessi)} ${esito.rimessi === 1 ? "è tornato" : "sono tornati"} com'erano.${rimasti}`);
         } catch (errore) {
@@ -244,7 +246,9 @@ export function avviaGalleria(totaleRisultati) {
 
         schermata: "galleria",
         alCambioSelezione(selezione) {
-            mostraSelezione(griglia, selezione, totaleRisultati);
+            const zona = barra();
+            if (zona) zona.dataset.tuttiIRisultati = "";
+            mostraSelezione(selezione, totaleRisultati);
         },
     });
     if (!griglia) return null;
@@ -275,11 +279,7 @@ export function avviaGalleria(totaleRisultati) {
         });
         tastoIncolla.addEventListener("click", async () => {
             try {
-                const fatto = await incolla({
-                    scatti: [...griglia.selezione],
-                    tutti_i_risultati: zona.dataset.tuttiIRisultati === "1",
-                    filtro: Object.fromEntries(new URLSearchParams(window.location.search)),
-                });
+                const fatto = await incolla(scelti(griglia, zona));
                 if (fatto) window.location.reload();
             } catch (errore) {
                 scriviAvviso(errore.message);
@@ -287,44 +287,36 @@ export function avviaGalleria(totaleRisultati) {
         });
         zona.querySelector("[data-tutti]").addEventListener("click", () => {
             griglia.selezionaTutti();
-            zona.dataset.tuttiIRisultati = "1";
-            mostraSelezione(griglia, griglia.selezione, totaleRisultati);
+            prendiTutti(griglia, zona, totaleRisultati);
         });
         zona.querySelector("[data-fuori]").addEventListener("click", () => {
-            agisci("fuori_archivio", griglia, zona.dataset.tuttiIRisultati === "1");
+            agisci("fuori_archivio", griglia);
         });
         zona.querySelector("[data-rimetti]").addEventListener("click", () => {
-            agisci("rimetti_in_archivio", griglia, zona.dataset.tuttiIRisultati === "1");
+            agisci("rimetti_in_archivio", griglia);
         });
         for (const [segno, azione] of [["cuore", "cuore"], ["scuore", "togli_cuore"],
                                       ["stella", "stella"], ["sstella", "togli_stella"]]) {
             zona.querySelector(`[data-${segno}]`).addEventListener("click", () => {
-                agisci(azione, griglia, zona.dataset.tuttiIRisultati === "1");
+                agisci(azione, griglia);
             });
         }
         zona.querySelector("[data-migliora]").addEventListener("click", async () => {
             const avviso = document.getElementById("avviso-blocco");
             try {
-                const esito = await mettiInCoda({
-                    scatti: [...griglia.selezione],
-                    tutti_i_risultati: zona.dataset.tuttiIRisultati === "1",
-                    filtro: Object.fromEntries(new URLSearchParams(window.location.search)),
-                });
+                const esito = await mettiInCoda(scelti(griglia, zona));
                 scriviEsito(avviso, esito);
                 if (esito && esito.messi) {
                     window.movimenti?.inCoda?.([...griglia.elemento.querySelectorAll(".scheda.scelta-attiva .immagine img")]);
                 }
             } catch (errore) {
-                if (avviso) {
-                    avviso.textContent = errore.message;
-                    avviso.hidden = false;
-                }
+                scriviAvviso(errore.message);
             }
         });
         zona.querySelector("[data-data]").addEventListener("click", () => {
             const giorno = zona.querySelector("[data-giorno]").value;
             if (!giorno) return;
-            agisci("data", griglia, zona.dataset.tuttiIRisultati === "1", { giorno });
+            agisci("data", griglia, { giorno });
         });
         const metti = zona.querySelector("[data-metti-nodo]");
         const togli = zona.querySelector("[data-togli-nodo]");
@@ -336,7 +328,7 @@ export function avviaGalleria(totaleRisultati) {
             const voce = quale();
             if (voce) {
                 const schede = [...griglia.elemento.querySelectorAll(".scheda.scelta-attiva")];
-                agisci("nodo", griglia, zona.dataset.tuttiIRisultati === "1",
+                agisci("nodo", griglia,
                        { nodo_id: voce.nodo_id },
                        () => window.movimenti?.molteEtichettate?.(schede, voce.nome));
             }
@@ -344,7 +336,7 @@ export function avviaGalleria(totaleRisultati) {
         togli.addEventListener("click", () => {
             const voce = quale();
             if (voce) {
-                agisci("togli_nodo", griglia, zona.dataset.tuttiIRisultati === "1",
+                agisci("togli_nodo", griglia,
                        { nodo_id: voce.nodo_id });
             }
         });
@@ -361,9 +353,7 @@ export function avviaGalleria(totaleRisultati) {
             mettiLuogo.disabled = true;
             try {
                 const esito = await manda("/api/luoghi/scatti", {
-                    scatti: [...griglia.selezione],
-                    tutti_i_risultati: zona.dataset.tuttiIRisultati === "1",
-                    filtro: Object.fromEntries(new URLSearchParams(window.location.search)),
+                    ...scelti(griglia, zona),
                     posto_id: voce.posto_id,
                 });
                 ricaricaDicendo(griglia, zona, `${scattiAParole(esito.messi)} ${esito.messi === 1 ? "messo" : "messi"} in «${esito.percorso}».`, esito.mossa);
@@ -376,10 +366,7 @@ export function avviaGalleria(totaleRisultati) {
 
         avvisoDopoIlLuogo(griglia, zona, totaleRisultati);
 
-        zona.querySelector("[data-lascia]").addEventListener("click", () => {
-            griglia.deseleziona();
-            zona.dataset.tuttiIRisultati = "";
-        });
+        zona.querySelector("[data-lascia]").addEventListener("click", () => griglia.deseleziona());
     }
 
     return griglia;

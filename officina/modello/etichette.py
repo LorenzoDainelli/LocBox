@@ -25,7 +25,7 @@ def metti(connessione: sqlite3.Connection, scatto_id: int, nodo_id: int,
     if stato not in ("si", "no"):
         raise OperazioneNonPermessa(
             "Un'etichetta può essere solo «si» o «no». «Non ancora deciso» si "
-            "ottiene togliendola (regola 55)."
+            "ottiene togliendola."
         )
     if origine not in ("utente", "sistema"):
         raise OperazioneNonPermessa(f"Origine sconosciuta: {origine}")
@@ -87,7 +87,7 @@ def metti_a_tanti(connessione: sqlite3.Connection, scatti_ids, nodo_id: int,
     if stato not in ("si", "no"):
         raise OperazioneNonPermessa(
             "Un'etichetta può essere solo «si» o «no». «Non ancora deciso» si "
-            "ottiene togliendola (regola 55)."
+            "ottiene togliendola."
         )
     numeri = list(dict.fromkeys(int(n) for n in scatti_ids))
     if not numeri:

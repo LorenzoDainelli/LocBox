@@ -3,6 +3,7 @@ import os
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -294,6 +295,16 @@ def test_foto_che_non_viene_non_gira_per_sempre(tmp_path, monkeypatch):
     assert fatta.come_va()["foto"][0]["fatte"] == []
 
 
+def _dai_statici(cliente, rotta) -> bool:
+    percorso = urlsplit(rotta.request.url)
+    if not percorso.path.startswith("/statici/"):
+        return False
+    risposta = cliente.get(percorso.path)
+    rotta.fulfill(status=risposta.status_code, body=risposta.content,
+                  content_type=risposta.headers["content-type"])
+    return True
+
+
 def test_lo_zip_dice_dove_va(archivio, monkeypatch):
     sync_api = pytest.importorskip("playwright.sync_api")
     from fastapi.testclient import TestClient
@@ -312,9 +323,10 @@ def test_lo_zip_dice_dove_va(archivio, monkeypatch):
         except sync_api.Error as guasto:
             pytest.skip(f"niente browser: {guasto}")
         pagina = browser.new_page()
-        pagina.route("**/*", lambda rotta: rotta.fulfill(
+        pagina.route("**/*", lambda rotta: _dai_statici(cliente, rotta) or rotta.fulfill(
             status=200, content_type="application/json", body="{}"))
-        pagina.set_content(html)
+        pagina.goto("http://127.0.0.1:9/stampa")
+        pagina.set_content(html, wait_until="load")
         assert pagina.locator("#st-zip").is_hidden()
         nel_programma = pagina.evaluate("dove_va_lo_zip(3, true)")
         nel_browser = pagina.evaluate("dove_va_lo_zip(1, false)")
@@ -365,6 +377,8 @@ def test_lo_zip_si_salva_dal_programma_a_pezzi(archivio, monkeypatch, tmp_path):
 
     def rispondi(rotta):
         indirizzo = rotta.request.url
+        if _dai_statici(cliente, rotta):
+            return
         if indirizzo.endswith("/api/stampa/scarica"):
             rotta.fulfill(status=200, content_type="application/zip", body=zip_vero)
         elif indirizzo.endswith("/api/stampa"):
@@ -562,7 +576,8 @@ def test_la_pagina_dice_se_un_volto_e_cambiato(archivio, monkeypatch):
     from officina.web.strade import stampa as strada
 
     monkeypatch.setattr(strada, "_stampa", None)
-    html = TestClient(app, client=("127.0.0.1", 51000)).get("/stampa").text
+    cliente = TestClient(app, client=("127.0.0.1", 51000))
+    html = cliente.get("/stampa").text
     controllo = {"seedvr2": {"controllati": 2, "cambiati": 0, "piccoli": 1,
                              "persona": 0.9, "spostati": 0.02},
                  "grana": {"controllati": 2, "cambiati": 1, "piccoli": 1,
@@ -575,6 +590,8 @@ def test_la_pagina_dice_se_un_volto_e_cambiato(archivio, monkeypatch):
     immagine = _jpeg(300, 200).getvalue()
 
     def rispondi(rotta):
+        if _dai_statici(cliente, rotta):
+            return
         if rotta.request.url.endswith(".jpg"):
             rotta.fulfill(status=200, content_type="image/jpeg", body=immagine)
         else:

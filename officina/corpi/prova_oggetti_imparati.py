@@ -7,7 +7,7 @@ from officina import registro
 from officina.corpi import imparate
 from officina.corpi import oggetti_imparati as imp
 from officina.descrittori import torcia
-from officina.errori import ErroreOfficina
+from officina.errori import DaRifare, ErroreOfficina
 from officina.modello import oggetti as elenco
 
 COSA = "la prova degli oggetti imparati"
@@ -57,6 +57,8 @@ class Misuratore:
     def _immagine(self, riga: dict):
         try:
             return self._leggi(riga)
+        except DaRifare:
+            raise
         except (ErroreOfficina, OSError, ValueError) as errore:
             registro.avviso("oggetti_imparati.fotogramma_saltato",
                             motivo=registro.Parola(type(errore).__name__))

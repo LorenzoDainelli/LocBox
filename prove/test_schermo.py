@@ -493,3 +493,43 @@ def test_dopo_aggiorna_il_portatile_si_accorge_da_solo_che_il_fisso_si_chiude(po
         assert ponte.aggiornamento is not None
     finally:
         ponte.ferma()
+
+
+def test_una_risposta_tagliata_a_meta_non_passa_per_intera():
+    class Risposta:
+        length = 7
+
+    with pytest.raises(http.client.IncompleteRead):
+        collega._tutta_arrivata(Risposta())
+    Risposta.length = 0
+    collega._tutta_arrivata(Risposta())
+    Risposta.length = None
+    collega._tutta_arrivata(Risposta())
+
+
+def test_un_no_della_rete_non_spegne_la_ricerca_del_fisso(casa, monkeypatch):
+    import socket
+
+    vero = socket.socket
+
+    class Orecchio(vero):
+        no = 2
+
+        def recvfrom(self, *resto):
+            if self.type == socket.SOCK_DGRAM and Orecchio.no:
+                Orecchio.no -= 1
+                raise ConnectionResetError(10054, "finto")
+            return super().recvfrom(*resto)
+
+    monkeypatch.setattr(porta_mod.socket, "socket", Orecchio)
+    nuova = porta_mod.Porta()
+    vecchia, porta_mod.porta = porta_mod.porta, nuova
+    try:
+        nuova.apri(_Password("cavallo-batteria"))
+        nuova.mostra_il_codice()
+        trovati = collega.cerca(secondi=1.5)
+    finally:
+        nuova.chiudi()
+        porta_mod.porta = vecchia
+    assert Orecchio.no == 0
+    assert any(voce["impronta"] == nuova.certificato.impronta for voce in trovati)

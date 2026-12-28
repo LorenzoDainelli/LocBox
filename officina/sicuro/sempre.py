@@ -46,7 +46,7 @@ LAVORI = (ACCENDI, PASSA, SPEGNI, RIMETTI)
 
 ROVINATO = (
     "L'inizio del forziere è rovinato e non c'è una copia buona accanto. Non "
-    "tocco niente. Se hai una copia esterna (regola 42), è il momento di usarla.")
+    "tocco niente. Se hai una copia esterna, è il momento di usarla.")
 NON_SI_LEGGE = (
     "La password è giusta, ma il database dell'archivio non si legge con la sua "
     "chiave: il file è rovinato. Non ho toccato niente. Puoi rimettere una copia "

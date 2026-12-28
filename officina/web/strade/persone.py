@@ -52,11 +52,6 @@ def pagina_persone(richiesta: Request):
         "ignorate": ignorate,
         "non_volti": tolti,
         "resta": resta,
-        "manca_onnxruntime": not volti_rilevatore.c_e_onnxruntime(),
-        "mancano_i_modelli": (volti_rilevatore.c_e_onnxruntime()
-                              and not volti_rilevatore.ci_sono_i_modelli(
-                                  archivio.dove.modelli)),
-        "manca_il_modello": volti_rilevatore.cosa_manca(archivio.dove.modelli),
         "passata": comune.lavoro_volti.come_va(),
     })
 
@@ -93,12 +88,10 @@ def pagina_cassetto(richiesta: Request):
             prima = dict(coppie[0])
             prima["volti_una"] = persone.volti_di(connessione, prima["una_id"], 6)
             prima["volti_altra"] = persone.volti_di(connessione, prima["altra_id"], 6)
-        resta = persone.quanti_da_guardare(connessione)
     return base.pagine.TemplateResponse(richiesta, "cassetto.html", {
         **base.comune(richiesta, "persone"),
         "coppia": prima,
         "quante": len(coppie),
-        "resta": resta,
     })
 
 
@@ -243,17 +236,15 @@ async def la_foto_del_volto(richiesta: Request, volto_id: int):
     return Response(content=dati, media_type=tipo, headers={"Cache-Control": "no-store"})
 
 
-async def _una_faccia(richiesta: Request, volto_id: int, lato: int, tabella: str) -> Response:
-    trovato = await consegna.subito(_dove_sta_il_volto, volto_id, tabella)
-    if trovato is None:
-        return Response(status_code=404)
-    riga, percorso, istante = trovato
+async def _una_faccia(richiesta: Request, volto_id: int, lato: int, tabella: str,
+                      aria: float = ARIA_DEL_VOLTO) -> Response:
+    riga, percorso, istante = await consegna.subito(_dove_sta_il_volto, volto_id, tabella)
     misura = min(max(lato, 16), 1600)
-    atteso = _segno_del_ritaglio(riga, misura, ARIA_DEL_VOLTO)
+    atteso = _segno_del_ritaglio(riga, misura, aria)
     if strade_scatto.gia_ce_l_ha(richiesta, atteso):
         return Response(status_code=304, headers={"ETag": atteso, "Cache-Control": "no-store"})
     fatto = await consegna.a_parte(richiesta, _ritaglia_il_volto, riga, percorso,
-                                   istante, misura, filmato=riga["genere"] == "video",
+                                   istante, misura, aria, filmato=riga["genere"] == "video",
                                    piccola=True)
     if fatto is None:
         return Response(status_code=404)
@@ -264,22 +255,7 @@ async def _una_faccia(richiesta: Request, volto_id: int, lato: int, tabella: str
 
 @strada.get("/corpo/{corpo_id}")
 async def un_corpo(richiesta: Request, corpo_id: int, lato: int = 240):
-    trovato = await consegna.subito(_dove_sta_il_volto, corpo_id, "corpi")
-    if trovato is None:
-        return Response(status_code=404)
-    riga, percorso, istante = trovato
-    misura = min(max(lato, 16), 1600)
-    atteso = _segno_del_ritaglio(riga, misura, ARIA_DEL_CORPO)
-    if strade_scatto.gia_ce_l_ha(richiesta, atteso):
-        return Response(status_code=304, headers={"ETag": atteso, "Cache-Control": "no-store"})
-    fatto = await consegna.a_parte(richiesta, _ritaglia_il_volto, riga, percorso,
-                                   istante, misura, ARIA_DEL_CORPO,
-                                   filmato=riga["genere"] == "video", piccola=True)
-    if fatto is None:
-        return Response(status_code=404)
-    dati, tipo = fatto
-    return Response(content=dati, media_type=tipo,
-                    headers={"Cache-Control": "no-store", "ETag": atteso})
+    return await _una_faccia(richiesta, corpo_id, lato, "corpi", ARIA_DEL_CORPO)
 
 
 @strada.post("/persone/unisci")
@@ -379,17 +355,14 @@ def api_forse(coppia_id: int, risposta: str = Form(...)):
 
 @strada.post("/api/persone/{persona_id}/dimentica")
 def api_dimentica(persona_id: int):
-    with accesso.aperto().scrittura() as connessione:
+    archivio = accesso.aperto()
+    with archivio.scrittura() as connessione:
+        foto = [voce["file"] for voce in aiuti.di_persona(connessione, persona_id)]
         fatto = persone.dimentica(connessione, persona_id)
-    foto_profilo.ripulisci(accesso.aperto())
+    aiuti.butta_se_non_servono(archivio, foto)
+    foto_profilo.ripulisci(archivio)
     registro.evento("persone.dimenticata")
     return fatto
-
-
-@strada.post("/api/persone/raggruppa")
-def api_raggruppa():
-    fatto = volti_gruppi.raggruppa_nell_archivio(accesso.aperto())
-    return {"detto": fatto.a_parole()}
 
 
 @strada.post("/persone/trova")

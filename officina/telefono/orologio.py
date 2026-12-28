@@ -28,8 +28,6 @@ def durata_a_parole(secondi: float | None) -> str:
     if minuti < 60:
         return "circa 1 minuto" if minuti == 1 else f"circa {minuti} minuti"
     ore, minuti = divmod(int(round(minuti / 5)) * 5, 60)
-    if minuti == 60:
-        ore, minuti = ore + 1, 0
     if ore >= 10 or not minuti:
         return "circa 1 ora" if ore == 1 else f"circa {ore} ore"
     return ("circa 1 ora" if ore == 1 else f"circa {ore} ore") + f" e {minuti} minuti"

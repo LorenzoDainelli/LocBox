@@ -247,10 +247,6 @@ class ArchivioTrovato:
     peso: int
     toccato_il: float
 
-    @property
-    def c_e_qualcosa(self) -> bool:
-        return self.nel_forziere or self.peso > 0
-
 
 def _peso_della_cartella(cartella: Path, fino_a: int = 200_000) -> int:
     totale = 0

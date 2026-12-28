@@ -184,11 +184,11 @@ def aggiungi(archivio, percorso: Path, nome_originale: str, *, posto_id: int | N
                 "scattata_il, messa_il, lotto, nome) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (chi, salvato, impronta, origine, int(larga), int(alta), quando, adesso(), lotto, nome))
             messe += fatto.rowcount
-    _butta_se_non_servono(archivio, {f[0] for f in file})
+    butta_se_non_servono(archivio, {f[0] for f in file})
     return {"messe": messe, "scartate": len(file) - messe, "perche": "c'era già" if messe < len(file) else ""}
 
 
-def _butta_se_non_servono(archivio, nomi) -> None:
+def butta_se_non_servono(archivio, nomi) -> None:
     from officina.sicuro import cache_cifrata
 
     nomi = {nome for nome in nomi if nome}
@@ -204,7 +204,7 @@ def _togli_quelle(archivio, quali) -> int:
         for riga in righe:
             connessione.execute("DELETE FROM volti_riferimento WHERE da_file = ?", (f"aiuto-{riga['id']}",))
             connessione.execute("DELETE FROM aiuti WHERE id = ?", (riga["id"],))
-    _butta_se_non_servono(archivio, [riga["file"] for riga in righe])
+    butta_se_non_servono(archivio, [riga["file"] for riga in righe])
     return len(righe)
 
 

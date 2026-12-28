@@ -209,12 +209,6 @@ def opzioni(archivio, file_id: int, nodi: dict) -> dict:
     return fuori
 
 
-def con_tutte_le_tue(opzioni_: dict) -> bool:
-    from officina.ritocco import memoria_lunga
-
-    return bool(opzioni_.get(memoria_lunga.LONTANE))
-
-
 def nascondi(risposte: list[int], ogni: int | None = None) -> tuple[list[int], list[int]]:
     passo = ogni_quanti() if ogni is None else int(ogni)
     tenute: list[int] = []

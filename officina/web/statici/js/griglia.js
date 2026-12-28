@@ -1,6 +1,5 @@
 import { chiedi, leggiDatiIncorporati, movimentoAcceso, qualcosaSopraLaPagina, quandoSiFerma,
-         siStaScrivendo,
-         scattiAParole } from "./comune.js";
+         siStaScrivendo } from "./comune.js";
 import { e as tastoDi, usaZona } from "./tasti.js";
 import { postoDellaGriglia, rimettiLaGriglia } from "./torna.js";
 
@@ -416,7 +415,7 @@ export class Griglia {
 
     _comeSiChiama(scatto) {
 
-        const genere = scatto.genere === "foto" ? "la fotografia" : "il video";
+        const genere = scatto.genere === "video" ? "il video" : "la fotografia";
         const etichette = (scatto.etichette || [])
             .slice(0, 3).map((e) => e.nome).join(", ");
         return etichette
@@ -623,10 +622,6 @@ export class Griglia {
             this.staCaricando = false;
         }
     }
-}
-
-export function contoSelezione(selezione) {
-    return scattiAParole(selezione.size);
 }
 
 export function avvia(opzioni) {

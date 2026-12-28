@@ -170,3 +170,26 @@ def test_un_figlio_che_hai_rifiutato_non_torna(archivio):
     figli.Riconoscimento(archivio, descrittore=Finto(), leggi=leggi).esegui()
     with archivio.lettura() as connessione:
         assert oggetti.trovato(connessione, giudicati["rosso"])["figlio_id"] is None
+
+
+@pytest.mark.parametrize("guasto", ["chiuso", "memoria"])
+def test_se_una_foto_adesso_non_si_puo_leggere_l_oggetto_resta_da_fare(archivio, guasto):
+    from officina.errori import DaRifare
+
+    _telefono, tredici, giudicati, leggi, _ = _prepara(archivio)
+
+    def chiuso(*_):
+        raise DaRifare("chiuso", codice="archivio_chiuso")
+
+    class SenzaMemoria(Finto):
+        def descrivi(self, immagini):
+            raise RuntimeError("CUDA out of memory")
+
+    figli.Riconoscimento(archivio, descrittore=SenzaMemoria() if guasto == "memoria" else Finto(),
+                         leggi=chiuso if guasto == "chiuso" else leggi).esegui()
+    with archivio.lettura() as connessione:
+        assert figli.quanti_mancano(connessione) == 1
+    figli.Riconoscimento(archivio, descrittore=Finto(), leggi=leggi).esegui()
+    with archivio.lettura() as connessione:
+        assert figli.quanti_mancano(connessione) == 0
+        assert oggetti.trovato(connessione, giudicati["rosso"])["figlio_id"] == tredici

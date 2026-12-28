@@ -663,3 +663,28 @@ def test_un_peso_gia_arrivato_non_chiede_la_storia_a_hugging_face(finto, monkeyp
     scaricamento.scarica(finto["modelli"], prendi_testo=finto["prendi_testo"])
     assert presi == [(seedvr2.VAE, "nuova")]
     assert scaricamento.e_in_casa(finto["modelli"])
+
+
+def test_se_la_rete_cade_lo_scaricamento_riprende_dal_pezzo_arrivato(finto):
+    from officina.miglioria import da_hf
+
+    visti = []
+
+    def cade(repo, nome, cartella, chiave):
+        if nome != seedvr2.VAE:
+            return finto["prendi_peso"](repo, nome, cartella, chiave)
+        da_hf.parte_di(cartella / nome).write_bytes(b"va")
+        raise OSError("la rete è caduta")
+
+    with pytest.raises(ScaricamentoFallito):
+        scaricamento.scarica(finto["modelli"], prendi_testo=finto["prendi_testo"], prendi_peso=cade)
+
+    def riprende(repo, nome, cartella, chiave):
+        parte = da_hf.parte_di(cartella / nome)
+        visti.append((nome, parte.read_bytes()))
+        parte.unlink()
+        return finto["prendi_peso"](repo, nome, cartella, chiave)
+
+    scaricamento.scarica(finto["modelli"], prendi_testo=finto["prendi_testo"], prendi_peso=riprende)
+    assert visti == [(seedvr2.VAE, b"va")]
+    assert scaricamento.e_in_casa(finto["modelli"])

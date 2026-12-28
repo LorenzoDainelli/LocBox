@@ -1,6 +1,8 @@
 import { mandaModulo, quandoSiFerma } from "./comune.js";
 
 const modulo = document.getElementById("selezione");
+const giornoDi = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+
 if (modulo) {
     const quale = modulo.dataset.telefono;
     const gruppi = ["nodi", "nodi_esclusi", "persone", "persone_escluse"];
@@ -116,8 +118,8 @@ if (modulo) {
                 const oggi = new Date();
                 const prima = new Date(oggi);
                 prima.setFullYear(oggi.getFullYear() - anni);
-                dal.value = prima.toISOString().slice(0, 10);
-                al.value = oggi.toISOString().slice(0, 10);
+                dal.value = giornoDi(prima);
+                al.value = giornoDi(oggi);
             }
             salva();
         });

@@ -212,7 +212,7 @@ class Lettore:
             raise MancanoLeLibrerie(
                 f"Per leggere le scritte manca {', '.join(mancanti)}. Le "
                 "librerie dei modelli si installano a parte perché pesano "
-                "qualche GB (regola 74):\n"
+                "qualche GB:\n"
                 f"{istruzioni.motori()}\n"
                 "Senza, tutto il resto del programma funziona lo stesso: "
                 "semplicemente le scritte non si cercano."
@@ -220,7 +220,7 @@ class Lettore:
         if not (self.cartella / SCHEDA.prova_che_c_e).exists():
             raise ModelloNonInCasa(
                 "Il lettore delle scritte non è ancora in casa. Si scarica "
-                "una volta sola (regola 74):\n"
+                "una volta sola:\n"
                 f"{istruzioni.modello(SCHEDA.nome)}"
             )
 

@@ -25,6 +25,8 @@ from officina.archivio import motore
 
 strada = APIRouter()
 solo_qui = [Depends(base.solo_da_questo_computer)]
+SENZA_LETTORE = ("Il lettore delle scritte non è ancora in casa. Si scarica da "
+                 "Impostazioni, sotto «Dettagli tecnici».")
 _una_prova_alla_volta = threading.Lock()
 
 @strada.post("/parole/leggi")
@@ -37,9 +39,7 @@ def leggi_le_scritte_in(archivio) -> bool:
     from officina import parole as parole_mod
 
     if not parole_mod.in_casa(archivio.dove.modelli):
-        raise ErroreOfficina(
-            "Il lettore delle scritte non è ancora in casa. Si scarica da "
-            "Impostazioni, sotto «Dettagli tecnici».")
+        raise ErroreOfficina(SENZA_LETTORE)
     if comune.lavoro_parole.sta_lavorando:
         return False
     if sosta.per_la_copia.aspetta(sosta.SCRITTE):
@@ -72,9 +72,7 @@ def _parti_le_scritte(archivio) -> None:
     from officina.parole import motore as parole_motore
 
     if not parole_mod.in_casa(archivio.dove.modelli):
-        raise ErroreOfficina(
-            "Il lettore delle scritte non è ancora in casa. Si scarica da "
-            "Impostazioni, sotto «Dettagli tecnici».")
+        raise ErroreOfficina(SENZA_LETTORE)
     if comune.lavoro_parole.sta_lavorando:
         return
     comune.passata_parole = parole_motore.Passata(archivio)
@@ -140,22 +138,27 @@ def parti_i_corpi(archivio) -> None:
     comune.lavoro_corpi.numeri.setdefault("quanto_manca", "sto ancora misurando")
 
 
+def _quanto_manca(partito: float, fatti: int, totale: int, almeno: int = 3) -> str:
+    from officina.parole.motore import Avanzamento
+
+    avanzamento = Avanzamento(totale=totale, letti=fatti)
+    if fatti >= almeno:
+        avanzamento.ms_per_scatto = (time.monotonic() - partito) * 1000 / fatti
+    return avanzamento.quanto_manca()
+
+
 def _guarda_i_corpi(passata) -> None:
-    from officina.parole.motore import Avanzamento as Misuratore
 
     partito = time.monotonic()
 
     def al_passo(avanzamento) -> None:
         fatti = avanzamento.fatti + avanzamento.saltati
-        misura = Misuratore(totale=avanzamento.totale)
-        misura.letti = fatti
-        if fatti >= 3:
-            misura.ms_per_scatto = (time.monotonic() - partito) * 1000 / fatti
+        manca = _quanto_manca(partito, fatti, avanzamento.totale)
         _metti_corpi("corpi", {
             "fatti": fatti + avanzamento.gia_fatti,
             "totale": avanzamento.totale + avanzamento.gia_fatti,
             "corpi": avanzamento.corpi,
-            "quanto_manca": misura.quanto_manca(),
+            "quanto_manca": manca,
         })
 
     passi = passi_mod.Passi(comune.lavoro_corpi, PASSI_DEI_CORPI,
@@ -273,7 +276,6 @@ def _guarda_gli_aiuti_delle_persone(passata_corpi) -> None:
 
 def _fai_le_superfici(passata_corpi) -> None:
     from officina.corpi import superfici
-    from officina.parole.motore import Avanzamento as Misuratore
 
     if superfici.cosa_manca(passata_corpi.archivio.dove.modelli):
         return
@@ -281,15 +283,12 @@ def _fai_le_superfici(passata_corpi) -> None:
     partito = time.monotonic()
 
     def al_passo(avanzamento) -> None:
-        misura = Misuratore(totale=avanzamento.totale)
-        misura.letti = avanzamento.fatti
-        if avanzamento.fatti >= 3:
-            misura.ms_per_scatto = (time.monotonic() - partito) * 1000 / avanzamento.fatti
+        manca = _quanto_manca(partito, avanzamento.fatti, avanzamento.totale)
         _metti_corpi("superfici", {
             "fatti": avanzamento.fatti,
             "totale": avanzamento.totale,
             "corpi": avanzamento.superfici,
-            "quanto_manca": misura.quanto_manca(),
+            "quanto_manca": manca,
         })
 
     if passata.esegui(al_passo=al_passo).totale:
@@ -297,7 +296,6 @@ def _fai_le_superfici(passata_corpi) -> None:
 
 
 def _fai_le_stanze(passata_corpi) -> None:
-    from officina.parole.motore import Avanzamento as Misuratore
     from officina.stanza import costruzione
 
     manca = costruzione.cosa_manca(passata_corpi.archivio.dove.modelli)
@@ -308,15 +306,12 @@ def _fai_le_stanze(passata_corpi) -> None:
     partito = time.monotonic()
 
     def al_passo(avanzamento) -> None:
-        misura = Misuratore(totale=avanzamento.totale)
-        misura.letti = avanzamento.fatti
-        if avanzamento.fatti:
-            misura.ms_per_scatto = (time.monotonic() - partito) * 1000 / avanzamento.fatti
+        manca = _quanto_manca(partito, avanzamento.fatti, avanzamento.totale, almeno=1)
         _metti_corpi("stanze", {
             "fatti": avanzamento.fatti,
             "totale": avanzamento.totale,
             "corpi": avanzamento.foto_messe,
-            "quanto_manca": misura.quanto_manca(),
+            "quanto_manca": manca,
         })
 
     if passata.esegui(al_passo=al_passo).totale:
@@ -324,17 +319,13 @@ def _fai_le_stanze(passata_corpi) -> None:
 
 
 def _rifai_i_punti(passata) -> None:
-    from officina.parole.motore import Avanzamento as Misuratore
 
     partito = time.monotonic()
 
     def al_passo(fatti: int, totale: int) -> None:
-        misura = Misuratore(totale=totale)
-        misura.letti = fatti
-        if fatti >= 3:
-            misura.ms_per_scatto = (time.monotonic() - partito) * 1000 / fatti
+        manca = _quanto_manca(partito, fatti, totale)
         _metti_corpi("punti", {"fatti": fatti, "totale": totale, "corpi": 0,
-                                      "quanto_manca": misura.quanto_manca()})
+                                      "quanto_manca": manca})
 
     rifatti = passata.rifai_i_punti(al_passo=al_passo)
     if rifatti:
@@ -343,7 +334,6 @@ def _rifai_i_punti(passata) -> None:
 
 def _cerca_le_parti(passata_corpi) -> None:
     from officina.corpi import parti
-    from officina.parole.motore import Avanzamento as Misuratore
 
     if parti.cosa_manca(passata_corpi.archivio.dove.modelli):
         return
@@ -354,15 +344,12 @@ def _cerca_le_parti(passata_corpi) -> None:
 
     def al_passo(avanzamento) -> None:
         fatti = avanzamento.fatti + avanzamento.saltati
-        misura = Misuratore(totale=avanzamento.totale)
-        misura.letti = fatti
-        if fatti >= 3:
-            misura.ms_per_scatto = (time.monotonic() - partito) * 1000 / fatti
+        manca = _quanto_manca(partito, fatti, avanzamento.totale)
         _metti_corpi("parti", {
             "fatti": fatti,
             "totale": avanzamento.totale,
             "corpi": avanzamento.parti,
-            "quanto_manca": misura.quanto_manca(),
+            "quanto_manca": manca,
         })
 
     try:
@@ -399,21 +386,17 @@ def _riconosci_i_figli(passata_corpi) -> None:
 
 
 def _passa_gli_oggetti(passata) -> None:
-    from officina.parole.motore import Avanzamento as Misuratore
 
     partito = time.monotonic()
 
     def al_passo(avanzamento) -> None:
         fatti = avanzamento.fatti + avanzamento.saltati
-        misura = Misuratore(totale=avanzamento.totale)
-        misura.letti = fatti
-        if fatti >= 3:
-            misura.ms_per_scatto = (time.monotonic() - partito) * 1000 / fatti
+        manca = _quanto_manca(partito, fatti, avanzamento.totale)
         _metti_corpi("oggetti", {
             "fatti": fatti,
             "totale": avanzamento.totale,
             "corpi": avanzamento.trovati,
-            "quanto_manca": misura.quanto_manca(),
+            "quanto_manca": manca,
         })
 
     try:
@@ -426,7 +409,6 @@ def _passa_gli_oggetti(passata) -> None:
 
 def _cerca_le_parti_imparate(passata_corpi) -> None:
     from officina.corpi import imparate
-    from officina.parole.motore import Avanzamento as Misuratore
 
     passata = imparate.Passata(passata_corpi.archivio, fermato=lambda: passata_corpi.fermata)
     try:
@@ -439,15 +421,12 @@ def _cerca_le_parti_imparate(passata_corpi) -> None:
 
     def al_passo(avanzamento) -> None:
         fatti = avanzamento.fatti + avanzamento.saltati
-        misura = Misuratore(totale=avanzamento.totale)
-        misura.letti = fatti
-        if fatti >= 3:
-            misura.ms_per_scatto = (time.monotonic() - partito) * 1000 / fatti
+        manca = _quanto_manca(partito, fatti, avanzamento.totale)
         _metti_corpi("imparate", {
             "fatti": fatti,
             "totale": avanzamento.totale,
             "corpi": avanzamento.parti,
-            "quanto_manca": misura.quanto_manca(),
+            "quanto_manca": manca,
         })
 
     try:
@@ -460,7 +439,6 @@ def _cerca_le_parti_imparate(passata_corpi) -> None:
 
 def _fai_le_figure(passata_corpi) -> None:
     from officina.corpi import figure
-    from officina.parole.motore import Avanzamento as Misuratore
 
     manca = figure.cosa_manca(passata_corpi.archivio.dove.modelli)
     if manca:
@@ -471,15 +449,12 @@ def _fai_le_figure(passata_corpi) -> None:
 
     def al_passo(avanzamento) -> None:
         fatti = avanzamento.fatti + avanzamento.saltati
-        misura = Misuratore(totale=avanzamento.totale)
-        misura.letti = fatti
-        if fatti >= 3:
-            misura.ms_per_scatto = (time.monotonic() - partito) * 1000 / fatti
+        manca = _quanto_manca(partito, fatti, avanzamento.totale)
         _metti_corpi("figure", {
             "fatti": fatti,
             "totale": avanzamento.totale,
             "corpi": avanzamento.figure,
-            "quanto_manca": misura.quanto_manca(),
+            "quanto_manca": manca,
         })
 
     passata.esegui(al_passo=al_passo)
@@ -488,7 +463,6 @@ def _fai_le_figure(passata_corpi) -> None:
 
 def cerca_chi_e(archivio, lavoro, fermato=None, segna=None) -> None:
     from officina.corpi import chi_e, vestiti_a_parole
-    from officina.parole.motore import Avanzamento as Misuratore
 
     try:
         vestiti_a_parole.prepara(archivio)
@@ -500,15 +474,12 @@ def cerca_chi_e(archivio, lavoro, fermato=None, segna=None) -> None:
     partito = time.monotonic()
 
     def al_passo(avanzamento) -> None:
-        misura = Misuratore(totale=avanzamento.totale)
-        misura.letti = avanzamento.fatti
-        if avanzamento.fatti:
-            misura.ms_per_scatto = (time.monotonic() - partito) * 1000 / avanzamento.fatti
+        manca = _quanto_manca(partito, avanzamento.fatti, avanzamento.totale, almeno=1)
         numeri = {
             "fatti": avanzamento.fatti,
             "totale": avanzamento.totale,
             "corpi": avanzamento.proposte,
-            "quanto_manca": misura.quanto_manca(),
+            "quanto_manca": manca,
         }
         if segna is not None:
             segna(numeri)
@@ -933,10 +904,7 @@ def aggiungi_una_parte(nome: str = Form(""), parola: str = Form(""),
     return RedirectResponse("/intelligenza/parti", status_code=303)
 
 
-@strada.post("/intelligenza/parti/prova")
-def prova_una_parola(parola: str = Form(""), nodo: str = Form("")):
-    from officina.corpi import parti as lavoro
-
+def _una_prova(lavoro, parola: str, **dove) -> JSONResponse:
     archivio = accesso.aperto()
     manca = lavoro.cosa_manca(archivio.dove.modelli)
     if manca:
@@ -947,13 +915,16 @@ def prova_una_parola(parola: str = Form(""), nodo: str = Form("")):
     if not _una_prova_alla_volta.acquire(blocking=False):
         raise ErroreOfficina("Sto già facendo una prova: aspetta che finisca.")
     try:
-        if nodo.isdecimal():
-            foto = lavoro.prova(archivio, parola, nodo_id=int(nodo))
-        else:
-            foto = lavoro.prova(archivio, parola)
+        return JSONResponse({"foto": lavoro.prova(archivio, parola, **dove)})
     finally:
         _una_prova_alla_volta.release()
-    return JSONResponse({"foto": foto})
+
+
+@strada.post("/intelligenza/parti/prova")
+def prova_una_parola(parola: str = Form(""), nodo: str = Form("")):
+    from officina.corpi import parti as lavoro
+
+    return _una_prova(lavoro, parola, **({"nodo_id": int(nodo)} if nodo.isdecimal() else {}))
 
 
 def _oggetti_o_errore(fai) -> RedirectResponse:
@@ -977,20 +948,7 @@ def aggiungi_un_oggetto(nome: str = Form(""), parola: str = Form(""),
 def prova_un_oggetto(parola: str = Form("")):
     from officina.corpi import oggetti as lavoro
 
-    archivio = accesso.aperto()
-    manca = lavoro.cosa_manca(archivio.dove.modelli)
-    if manca:
-        raise ErroreOfficina(manca)
-    if comune.lavoro_ia.sta_lavorando or comune.lavoro_corpi.sta_lavorando:
-        raise ErroreOfficina("L'intelligenza artificiale sta lavorando: la prova si può "
-                             "fare quando ha finito o quando la fermi.")
-    if not _una_prova_alla_volta.acquire(blocking=False):
-        raise ErroreOfficina("Sto già facendo una prova: aspetta che finisca.")
-    try:
-        foto = lavoro.prova(archivio, parola)
-    finally:
-        _una_prova_alla_volta.release()
-    return JSONResponse({"foto": foto})
+    return _una_prova(lavoro, parola)
 
 
 @strada.post("/intelligenza/oggetti/{oggetto_id}")

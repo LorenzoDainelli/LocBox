@@ -148,14 +148,6 @@ def _conti_da_capo(connessione: sqlite3.Connection) -> dict[int, Conto]:
     return _con_i_tagli(connessione, fuori)
 
 
-def tolte_con_scatti(connessione: sqlite3.Connection) -> list[Conto]:
-    righe = tutti(
-        connessione,
-        "SELECT c.id FROM cartelle_sorgente c WHERE c.attiva = 0 "
-        "AND EXISTS (SELECT 1 FROM percorsi p WHERE p.cartella_id = c.id) ORDER BY c.id")
-    return [conto for riga in righe if (conto := conta(connessione, riga["id"]))]
-
-
 def annulla(connessione: sqlite3.Connection, cartella_id: int,
             anche_i_tagli: bool = False) -> int:
     from officina.modello import tolti

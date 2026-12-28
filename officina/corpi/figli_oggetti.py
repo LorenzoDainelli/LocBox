@@ -14,7 +14,7 @@ from officina.archivio.database import (
     uno,
 )
 from officina.descrittori import torcia, vettori
-from officina.errori import ErroreOfficina
+from officina.errori import DaRifare, ErroreOfficina
 from officina.immagini import lettura
 from officina.modello import file_media
 from officina.modello import oggetti as elenco
@@ -255,6 +255,7 @@ class Riconoscimento:
         self._leggi = leggi or (lambda scatto_id, file_id, fotogrammi: leggi_i_quadri(
             archivio, scatto_id, file_id, fotogrammi))
         self._fuori = fermato
+        self._rimandati = 0
         self.avanzamento = Avanzamento()
 
     @property
@@ -288,9 +289,12 @@ class Riconoscimento:
             for oggetto_id in cercati:
                 if self.fermata:
                     break
+                self._rimandati = 0
                 self._uno(oggetto_id)
                 if self.fermata:
                     break
+                if self._rimandati:
+                    continue
                 with self.archivio.scrittura() as connessione:
                     fatte = leggi_impostazione(connessione, CHIAVE_DELLE_FIRME, {}) or {}
                     fatte[str(oggetto_id)] = prima[str(oggetto_id)]
@@ -316,6 +320,8 @@ class Riconoscimento:
         taratura = tara([Esempio(e["scatto_id"], e["figlio_id"], fatti[e["id"]])
                          for e in esempi if e["id"] in fatti])
         if isinstance(taratura, str):
+            if self._rimandati:
+                return
             self.avanzamento.senza_esempi += 1
             with self.archivio.scrittura() as connessione:
                 _togli_le_proposte(connessione, oggetto_id)
@@ -350,6 +356,10 @@ class Riconoscimento:
                 break
             try:
                 quadri = self._leggi(scatto_id, file_id, [v["fotogramma"] for v in voci])
+            except DaRifare as errore:
+                self._rimandati += 1
+                self._salta(errore.codice or "da_rifare")
+                continue
             except ErroreOfficina as errore:
                 self._salta(errore.codice or "non_letto")
                 continue
@@ -373,6 +383,7 @@ class Riconoscimento:
             if not torcia.memoria_finita(guasto):
                 raise
             torcia.libera()
+            self._rimandati += 1
             self._salta("memoria_finita")
             return
         with self.archivio.scrittura() as connessione:

@@ -40,8 +40,6 @@ label.pillola.piena:hover, summary.pillola.piena:hover { background: color-mix(i
     color: var(--attenuato);
 }
 
-.pillola.sotto-il-filo { opacity: 0.62; }
-
 .pillola .tasto {
 
     font-size: var(--testo-minimo);
@@ -234,8 +232,6 @@ select.campo option { background: var(--superficie); color: var(--ink); }
 :is(.riga-fra, .in-fila):has(> h1) { --pareggio-ottico: 4px; }
 .in-colonna { display: flex; flex-direction: column; gap: var(--s3); }
 
-.divisorio { height: 0.5px; background: var(--linea); border: 0; margin: var(--s4) 0; }
-
 .avviso {
     display: flex;
     gap: var(--s3);
@@ -269,6 +265,7 @@ select.campo option { background: var(--superficie); color: var(--ink); }
         transparent calc(100% / var(--quanti-mattoni) - var(--fuga))
                     calc(100% / var(--quanti-mattoni)));
 }
+
 .avanzamento .fatto {
     height: 100%;
     border-radius: inherit;
@@ -298,7 +295,6 @@ select.campo option { background: var(--superficie); color: var(--ink); }
 .cn-elenco li > .icona { flex: none; color: var(--tenue); }
 .cn-elenco li > span { flex: 1 1 calc(100% - 30px); min-width: 0; overflow-wrap: anywhere; }
 .cn-elenco li > :is(form, button) { font-family: var(--sans); }
-.cn-elenco li > .cn-gruppo-riga { margin-left: 24px; }
 .cn-elenco form { margin: 0; flex: none; }
 .cn-elenco .cn-vuoto { min-height: 0; padding: 0; border: 0; font: var(--testo-minore)/1.45 var(--sans); color: var(--tenue); }
 .cn .tasto-comando.cn-togli { width: 28px; height: 28px; padding: 0; }
@@ -315,9 +311,6 @@ select.campo option { background: var(--superficie); color: var(--ink); }
 .cn-campo.sbagliato, .cn-campo.sbagliato:focus-within { border-color: var(--male); box-shadow: 0 0 0 3px color-mix(in srgb, var(--male) 18%, transparent); }
 .cn .tasto-comando.cn-dentro { width: 30px; height: 30px; padding: 0; flex: none; }
 .cn .tasto-comando.cn-entra { width: var(--altezza-comando); padding: 0; flex: none; }
-.cn-gruppo { display: grid; gap: 6px; }
-.cn-gruppo-scelta { display: grid; gap: 4px; }
-.cn-gruppo-riga select { max-width: 160px; font-size: 12px; }
 .cn-nota { margin: 0; font-size: var(--testo-minore); line-height: 1.45; color: var(--tenue); }
 .cn-errore { display: flex; gap: var(--s2); align-items: baseline; margin: 0; font-size: var(--testo-minore); line-height: 1.45; color: var(--ink-2); }
 .cn-errore::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--male); transform: translateY(-1px); }
@@ -394,7 +387,6 @@ select.campo option { background: var(--superficie); color: var(--ink); }
     .pannello { animation: none; }
 }
 
-
 .carta { background: var(--carta); border: 0.5px solid var(--linea); border-radius: var(--raggio-scheda); }
 .etichetta { font-size: var(--testo-minore); font-weight: 500; color: var(--tenue); }
 .prosa { font: 16px/1.6 var(--serif); color: var(--attenuato); max-width: 62ch; }
@@ -412,7 +404,7 @@ select.campo option { background: var(--superficie); color: var(--ink); }
 .barretta > span { display: block; height: 100%; border-radius: inherit; background: var(--accento); transition: width var(--scena) var(--uscita); }
 .barretta.ink > span { background: var(--attenuato); }
 
-.conto.chiama, .punto-numero { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: var(--raggio-pillola); background: var(--accento); color: var(--su-accento); }
+.conto.chiama { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: var(--raggio-pillola); background: var(--accento); color: var(--su-accento); }
 .punto-accento { width: 7px; height: 7px; border-radius: 50%; background: var(--accento); flex: none; }
 
 .fotina { flex: none; display: inline-block; width: 64px; height: 64px; position: relative; }
@@ -436,15 +428,6 @@ select.campo option { background: var(--superficie); color: var(--ink); }
 .fotina.grande .sole { width: 22px; height: 22px; right: 18px; top: 16px; }
 .fotina.grande .occhi { left: 26px; top: 26px; gap: 18px; }
 .fotina.grande .occhi span { width: 9px; height: 16px; border-radius: 5px; }
-.fotina-sbuca { flex: none; display: inline-block; position: relative; width: 30px; height: 30px; border-radius: 7px; background: var(--arancio); overflow: hidden; }
-.fotina-sbuca .foto { position: absolute; left: 19%; right: 19%; top: 28%; bottom: -12%; border: 1.5px solid var(--fotina-inchiostro); border-radius: 4px; background: var(--fotina-carta); overflow: hidden; animation: fotina-sale 700ms var(--elastica) both, fotina-dondola 6s 1.2s ease-in-out infinite; }
-.fotina-sbuca .monte { position: absolute; left: -10%; right: -10%; bottom: 0; height: 45%; background: var(--fotina-monte); clip-path: polygon(0 100%, 35% 20%, 62% 70%, 78% 45%, 100% 100%); }
-.fotina-sbuca .sole { position: absolute; right: 12%; top: 10%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: var(--arancio); animation: fotina-pulsa 2.4s ease-in-out infinite; }
-.fotina-sbuca .occhi { position: absolute; left: 18%; top: 22%; display: flex; gap: 3px; }
-.fotina-sbuca .occhi span { width: 3px; height: 5px; border-radius: 2px; background: var(--fotina-inchiostro); animation: fotina-batte 4s infinite; }
-.marchio:hover .fotina-sbuca .foto { animation: fotina-sale 500ms var(--elastica) both; }
-@keyframes fotina-sale { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes fotina-dondola { 0%, 80%, 100% { transform: none; } 88% { transform: translateY(12%); } 94% { transform: translateY(-4%); } }
 @keyframes fotina-pulsa { 50% { opacity: .35; } }
 @keyframes fotina-batte { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(.1); } }
 

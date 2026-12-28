@@ -293,10 +293,6 @@ def nome_della_toppa(ritocco_id: int) -> str:
     return f"togli-{int(ritocco_id)}.png"
 
 
-def nome_della_toppa_video(ritocco_id: int) -> str:
-    return f"togli-{int(ritocco_id)}.mkv"
-
-
 def nome_della_toppa_nell_archivio(ritocco_id: int, sua_impronta: str) -> str:
     return f"togli-{int(ritocco_id)}-{sua_impronta[:12]}.png"
 

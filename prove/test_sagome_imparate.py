@@ -382,3 +382,37 @@ def test_la_passata_impara_anche_solo_dalle_foto_col_nodo(archivio_misurabile, m
         carta = scheda("disegnato")
         assert all(p != parte_id for p, *_ in imparate.da_allenare(connessione, carta.nome,
                                                                     carta.versione))
+
+
+def test_con_l_archivio_chiuso_la_parte_imparata_resta_e_si_riprova_dopo(archivio_misurabile, monkeypatch):
+    from officina.errori import DaRifare
+
+    _segna_disegnato(monkeypatch)
+    monkeypatch.setattr(imparate, "SOGLIA_MASSIMA", 0.5)
+    monkeypatch.setattr(imparate, "SOGLIA_MINIMA", 0.0)
+    archivio = archivio_misurabile
+    parte_id, _nodo, _scatti, fatte = _parte_con_sagome(archivio, imparate.MINIMO_SAGOME + 2)
+    imparate.Passata(archivio, sceglitore=SamFinto("sul_punto")).esegui()
+
+    def conti():
+        with archivio.lettura() as connessione:
+            return (uno(connessione, "SELECT firma FROM parti_imparate WHERE parte_id = ?", parte_id)["firma"],
+                    len(tutti(connessione, "SELECT 1 FROM parti_trovate WHERE come = 'imparata'")))
+
+    prima = conti()
+    assert prima[1]
+    with archivio.scrittura() as connessione:
+        sagome.segna_buona(connessione, fatte[0], False)
+
+    def chiuso(*_):
+        raise DaRifare("chiuso", codice="archivio_chiuso")
+
+    vera = imparate.pezzi_mod._immagine_di
+    monkeypatch.setattr(imparate.pezzi_mod, "_immagine_di", chiuso)
+    assert imparate.Passata(archivio, sceglitore=SamFinto("sul_punto")).esegui().allenate == 0
+    assert conti() == prima
+    with archivio.lettura() as connessione:
+        assert imparate.quanti_mancano(connessione) == 1
+    monkeypatch.setattr(imparate.pezzi_mod, "_immagine_di", vera)
+    assert imparate.Passata(archivio, sceglitore=SamFinto("sul_punto")).esegui().allenate == 1
+    assert conti()[0] != prima[0]

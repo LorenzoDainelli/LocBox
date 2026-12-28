@@ -213,3 +213,17 @@ def test_la_pagina_non_fa_una_lettura_per_ogni_luogo(archivio_pieno, cliente, mo
             posti.crea(c, f"Paese {numero}")
     assert [letture(x) for x in pagine] == prima
     assert max(prima) > 0
+
+
+def test_dicendo_non_so_dove_il_luogo_rifa_i_conti_delle_sue_coordinate(archivio):
+    with archivio.scrittura() as c:
+        luogo = posti.crea(c, "luogo_a")
+        scatti = [c.execute(
+            "INSERT INTO scatti (genere, origine_data, creato_il, latitudine, longitudine) "
+            "VALUES ('foto','assente','2026-01-01T00:00:00',?,11.0)", (lat,)).lastrowid
+            for lat in (43.0, 43.0, 43.0, 47.0)]
+        for scatto in scatti:
+            posti.metti(c, scatto, luogo)
+        assert posti.per_id(c, luogo)["latitudine"] == pytest.approx(44.0)
+        posti.non_so(c, scatti[-1])
+        assert posti.per_id(c, luogo)["latitudine"] == pytest.approx(43.0)
