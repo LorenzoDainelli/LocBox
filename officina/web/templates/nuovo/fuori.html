@@ -62,7 +62,7 @@
 {% set ios = telefono.sistema == "ios" %}
 {% set mio = in_corso.sta_lavorando and in_corso.telefono_id == telefono.id %}
 {% set pieno = (conto.peso_byte * 100 / conto.spazio_byte)|round(1) if conto.spazio_byte else 0 %}
-{% set storia = telefono.ultimo_travaso_il or travasi or tornato.cuori or diario.righe %}
+{% set storia = telefono.ultimo_travaso_il or travasi or tornato.cuori or diario.righe or (misure and misure.quante) %}
 <div class="nd-via">
     {{ schermo("fisso", "Fisso", ultime_foto[0] if ultime_foto else None, False) }}
     <div class="nd-mezzo">
