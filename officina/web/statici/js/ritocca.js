@@ -1,4 +1,5 @@
 import { chiedi, manda, tono } from "/statici/js/comune.js";
+import { preparaLaForma, vaiAlRitaglio } from "/statici/js/ritocca_forma.js";
 import { e as tastoDi, quale } from "/statici/js/tasti.js";
 
 const NOMI = { volto: "Volto", persona: "Persona", oggetto: "Parte" };
@@ -12,6 +13,7 @@ const MESSAGGIO_PER = 4200;
 
 let st = null;
 let chiave = 0;
+let forma = null;
 
 const finestra = () => document.getElementById("ritocca");
 const qui = (selettore) => finestra().querySelector(selettore);
@@ -418,6 +420,7 @@ function conMaschera() {
 
 function aggiornaTasti() {
     const pronto = Boolean(st.pixel) && !st.salvando;
+    forma.ferma(!pronto);
     tutti("[data-rt-attrezzo]").forEach((tasto) => {
         tasto.setAttribute("aria-pressed", tasto.dataset.rtAttrezzo === st.attrezzo ? "true" : "false");
         tasto.disabled = !pronto || (tasto.dataset.rtAttrezzo === "clic" && st.sam !== "pronto");
@@ -442,7 +445,7 @@ function aggiornaTasti() {
         : "Togli: la cosa sparisce e l'IA rifà quello che c'era dietro. Va in coda, poi la rivedi";
     qui("[data-rt-annulla]").disabled = !pronto || !st.storia.length;
     qui("[data-rt-nuova]").disabled = !pronto || st.corrente < 0;
-    qui("[data-rt-salva]").disabled = !pronto || !conMaschera().length;
+    qui("[data-rt-salva]").disabled = !pronto || !(conMaschera().length || forma.toccata());
     qui("[data-rt-salva]").textContent = st.salvando ? (st.live ? "Apro il video…" : "Salvo…") : st.live ? "Avanti nel video" : "Salva";
     qui("[data-rt-salva]").title = st.live ? "Foto live: la foto e il suo video si ritoccano insieme. Ora scegli nel video, poi metti in coda." : "";
     const foglio = qui("[data-rt-foglio]");
@@ -504,7 +507,7 @@ function scriviScelte() {
 }
 
 function ricorda() {
-    st.storia.push({ cose: st.cose.map((cosa) => ({ ...cosa })), corrente: st.corrente });
+    st.storia.push({ cose: st.cose.map((cosa) => ({ ...cosa })), corrente: st.corrente, forma: forma.stato() });
     if (st.storia.length > STORIA) st.storia.shift();
 }
 
@@ -513,6 +516,7 @@ function annulla() {
     if (!prima) return;
     st.cose = prima.cose;
     st.corrente = prima.corrente;
+    forma.rimetti(prima.forma);
     st.sceltaPersona = false;
     scriviScelte();
     ridisegna();
@@ -878,13 +882,18 @@ async function salva() {
         if (st !== mio) return;
     }
     const pronte = conMaschera();
-    if (!pronte.length) {
+    if (!pronte.length && !forma.toccata()) {
         avvisa("Non hai scelto niente da ritoccare.");
+        return;
+    }
+    const { luce, taglio } = mio.live ? { luce: null, taglio: null } : forma.daSalvare();
+    if (taglio && pronte.some((cosa) => cosa.genere === "togli")) {
+        avvisa("«Togli» ci mette un po' e va approvato: salvalo prima da solo, poi riapri la foto e ritagliala.", true);
         return;
     }
     mio.salvando = true;
     aggiornaTasti();
-    avvisa("Salvo il ritocco: la foto vera la tocco solo alla fine, quando la copia è pronta…", true);
+    avvisa(taglio ? "Salvo il ritaglio accanto alla foto…" : "Salvo il ritocco: la foto vera la tocco solo alla fine, quando la copia è pronta…", true);
     try {
         const pezzi = [];
         for (const cosa of pronte) {
@@ -901,7 +910,7 @@ async function salva() {
             await nelVideo(mio, pronte, pezzi);
             return;
         }
-        const fatto = await manda(`/api/ritocco/${mio.fileId}/salva`, { larghezza: mio.larga, altezza: mio.alta, pezzi });
+        const fatto = await manda(`/api/ritocco/${mio.fileId}/salva`, { larghezza: mio.larga, altezza: mio.alta, pezzi, luce, taglio });
         if (st !== mio) return;
         if (fatto && fatto.detto) {
             avvisa(fatto.detto, true);
@@ -910,8 +919,10 @@ async function salva() {
         }
         mio.salvato = true;
         const dopo = mio.opzioni.quandoSalvato;
+        const ritagliata = mio.opzioni.quandoRitagliata || vaiAlRitaglio;
         chiudi();
-        if (dopo) dopo();
+        if (fatto?.ritaglio) ritagliata(fatto.ritaglio);
+        else if (dopo) dopo();
     } catch (errore) {
         if (st !== mio) return;
         mio.salvando = false;
@@ -945,7 +956,7 @@ function esci() {
         return;
     }
     if (st.salvando) return;
-    if (conMaschera().length && !st.salvato) {
+    if ((conMaschera().length || forma.toccata()) && !st.salvato) {
         conferma.hidden = false;
         qui("[data-rt-resta]").focus();
         return;
@@ -971,6 +982,7 @@ function vediSotto(si) {
     if (!st) return;
     st.sotto = si;
     qui("[data-rt-foglio]").classList.toggle("sotto", si);
+    forma.sotto(si);
 }
 
 function tasti(evento) {
@@ -994,6 +1006,7 @@ function tasti(evento) {
         if (!evento.repeat) { st.tenuto = evento.key; vediSotto(true); }
         return;
     }
+    if (!forma.copre()) return;
     if (tastoDi(evento, "ritocco.finisci")) {
         evento.preventDefault();
         if (st.corrente >= 0) finisciLaCosa();
@@ -1028,7 +1041,8 @@ function caricaLaFoto(mio) {
     return new Promise((fatto, guasto) => {
         foto.onload = () => fatto(foto);
         foto.onerror = () => guasto(new Error("La foto non si riesce a caricare: chiudi e riprova."));
-        foto.src = `/immagine/${mio.fileId}?lato=${mio.latoDiLavoro}&ritocco=${Date.now()}`;
+        foto.src = mio.illuminata ? `/api/ritocco/${mio.fileId}/senza-luce?${Date.now()}`
+            : `/immagine/${mio.fileId}?lato=${mio.latoDiLavoro}&ritocco=${Date.now()}`;
     });
 }
 
@@ -1038,10 +1052,12 @@ async function prepara(mio) {
     mio.latoDiLavoro = pronto.lato;
     mio.massimo = pronto.massimo;
     mio.live = pronto.live || null;
+    mio.illuminata = Object.values(pronto.luce || {}).some(Boolean);
     const foto = await caricaLaFoto(mio);
     if (st !== mio) return;
     mio.larga = foto.naturalWidth;
     mio.alta = foto.naturalHeight;
+    forma.parti(mio.larga, mio.alta, pronto.luce, mio.live);
     mio.lavoro = new Uint8Array(mio.larga * mio.alta);
     for (const nome of ["[data-rt-anteprima]", "[data-rt-segni]", "[data-rt-mano]"]) {
         const tela = qui(nome);
@@ -1085,7 +1101,7 @@ async function guarda(mio) {
         if (st !== mio) return;
         mio.sam = "pronto";
         if (mio.pixel && !mio.cose.length && mio.attrezzo === "pennello") mio.attrezzo = "clic";
-        if (mio.pixel) avvisa("Pronto: clicca su quello che vuoi pixelare.");
+        if (mio.pixel && forma.copre()) avvisa("Pronto: clicca su quello che vuoi pixelare.");
     } catch (errore) {
         if (st !== mio) return;
         mio.sam = "no";
@@ -1100,6 +1116,7 @@ export function apriRitocca(fileId, opzioni = {}) {
     const dialogo = finestra();
     if (!dialogo || st) return;
     leghi();
+    forma.nuova();
     st = {
         fileId: Number(fileId), opzioni, larga: 0, alta: 0, pixel: null, lavoro: null,
         latoDiLavoro: 2048, massimo: 60, volti: [], corpi: [], cose: [], corrente: -1,
@@ -1135,6 +1152,17 @@ function leghi() {
     const dialogo = finestra();
     if (!dialogo || dialogo.dataset.pronto) return;
     dialogo.dataset.pronto = "1";
+    forma = preparaLaForma(dialogo, {
+        avvisa, ricorda,
+        cambiata() {
+            if (!st) return;
+            if (st.sceltaPersona) {
+                st.sceltaPersona = false;
+                ridisegna();
+            }
+            aggiornaTasti();
+        },
+    });
     dialogo.addEventListener("cancel", (evento) => {
         evento.preventDefault();
         esci();

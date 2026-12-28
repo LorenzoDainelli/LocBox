@@ -1107,11 +1107,11 @@ def _copri(connessione, ordinate: list[Uscita], fatti: list[int], gia_da_coprire
         coperte.scrivi(connessione, vecchio["file_id"], percorso, portate, da_coprire.messe)
 
 
-def _registra_uno(connessione, fonte: Sorgente, scatto, riga, uscita: Uscita,
-                  salvataggio: int | None, quando: str, fonti: list | None = None) -> int:
+def nasce_lo_scatto(connessione, fonte: Sorgente, scatto, riga, uscita: Uscita,
+                    genere: str, quando: str) -> tuple[int, int]:
     letto = uscita.in_chiaro or uscita.finale
     dati = metadati.leggi(letto)
-    segno = uscita.impronta or impronta_file.del_file(letto)
+    segno = uscita.impronta = uscita.impronta or impronta_file.del_file(letto)
     dimensione = letto.stat().st_size
     for campo in ("data_locale", "fuso_minuti", "istante_utc", "origine_data",
                   "latitudine", "longitudine"):
@@ -1122,18 +1122,16 @@ def _registra_uno(connessione, fonte: Sorgente, scatto, riga, uscita: Uscita,
     dati.identificatore_ios = None
     dati.sembra_schermata = False
     connessione.execute("DELETE FROM tolti_dal_programma WHERE impronta = ?", (segno,))
-    file_id = file_media.crea(connessione, segno, dimensione, "video", dati)
+    file_id = file_media.crea(connessione, segno, dimensione, genere, dati)
     percorso_id, _ = file_media.aggiungi_percorso(
         connessione, file_id, uscita.finale, scansione.cartella_di(connessione, uscita.finale))
     if uscita.in_chiaro is not None:
         connessione.execute("UPDATE percorsi SET presente = 0 WHERE id = ?", (percorso_id,))
-    nuovo = scatti.crea(connessione, "video", dati)
+    nuovo = scatti.crea(connessione, "foto" if genere == "immagine" else genere, dati)
     connessione.execute(
         "UPDATE scatti SET giorno = ?, luogo_id = ?, nota = ?, posto_non_so = ? WHERE id = ?",
         (scatto["giorno"], scatto["luogo_id"], scatto["nota"], scatto["posto_non_so"], nuovo))
     file_media.collega_a_scatto(connessione, file_id, nuovo, "principale")
-    if uscita.migliorata is not None:
-        _registra_la_migliorata(connessione, fonte, uscita, file_id, nuovo, segno, quando)
     if uscita.etichette is not None:
         for nodo_id, stato in uscita.etichette:
             connessione.execute(
@@ -1145,6 +1143,14 @@ def _registra_uno(connessione, fonte: Sorgente, scatto, riga, uscita: Uscita,
             "INSERT OR IGNORE INTO etichette (scatto_id, nodo_id, stato, origine, sicurezza, "
             "creata_il) SELECT ?, nodo_id, stato, origine, sicurezza, ? FROM etichette "
             "WHERE scatto_id = ? AND origine = 'utente'", (nuovo, quando, fonte.scatto_id))
+    return file_id, nuovo
+
+
+def _registra_uno(connessione, fonte: Sorgente, scatto, riga, uscita: Uscita,
+                  salvataggio: int | None, quando: str, fonti: list | None = None) -> int:
+    file_id, nuovo = nasce_lo_scatto(connessione, fonte, scatto, riga, uscita, "video", quando)
+    if uscita.migliorata is not None:
+        _registra_la_migliorata(connessione, fonte, uscita, file_id, nuovo, uscita.impronta, quando)
     inserisci(
         connessione,
         "INSERT INTO tagli (scatto_id, file_id, da_scatto_id, da_file_id, da_impronta, "
@@ -1748,14 +1754,22 @@ def coperti(connessione, al_massimo: int = 300) -> list[dict]:
     righe = tutti(
         connessione,
         "SELECT r.quando, f.id AS file_id, f.scatto_id, f.larghezza, f.altezza, s.genere, "
-        "s.durata_ms FROM (SELECT scatto_id, max(fatto_il) AS quando, min(file_id) AS file_id "
-        "FROM ritocchi WHERE stato = 'fatto' AND scatto_id IS NOT NULL GROUP BY scatto_id "
+        "s.durata_ms, EXISTS (SELECT 1 FROM ritagli g WHERE g.scatto_id = s.id) AS ritagliata, "
+        "EXISTS (SELECT 1 FROM ritocchi x WHERE x.scatto_id = s.id AND x.stato = 'fatto') "
+        "AS coperta FROM (SELECT scatto_id, max(fatto_il) AS quando, min(file_id) AS file_id "
+        "FROM (SELECT scatto_id, file_id, fatto_il FROM ritocchi WHERE stato = 'fatto' "
+        "AND scatto_id IS NOT NULL UNION ALL SELECT f.scatto_id, l.file_id, l.messa_il "
+        "FROM luci l JOIN file_media f ON f.id = l.file_id JOIN ritoccate c "
+        "ON c.file_id = l.file_id UNION ALL SELECT g.scatto_id, f.id, g.fatto_il FROM ritagli g "
+        "JOIN file_media f ON f.scatto_id = g.scatto_id) GROUP BY scatto_id "
         "ORDER BY quando DESC LIMIT ?) r "
         "JOIN scatti s ON s.id = r.scatto_id "
         "JOIN file_media f ON f.id = coalesce((SELECT p.id FROM file_media p "
         "WHERE p.scatto_id = r.scatto_id AND p.ruolo = 'principale' LIMIT 1), r.file_id) "
         "ORDER BY r.quando DESC", al_massimo)
     return [{"scatto": riga["scatto_id"], "file_id": riga["file_id"], "genere": riga["genere"],
+             "come": ("coperta" if riga["coperta"] else "ritagliata" if riga["ritagliata"]
+                      else "luce"),
              "giorno": _giorno(riga["quando"]),
              "durata": scatti.durata_a_parole(riga["durata_ms"]) if riga["genere"] == "video"
              else "",

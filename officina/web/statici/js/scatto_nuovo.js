@@ -1,4 +1,6 @@
+import { manda } from "./comune.js";
 import { ESCE, muovi, sale } from "./moti.js";
+import { ilRitaglioAppenaFatto } from "./ritocca_forma.js";
 
 const radice = document.documentElement;
 const pieno = (acceso) => {
@@ -87,3 +89,28 @@ if (fila) {
 
 const titoloDellaModifica = document.getElementById("ritocca-titolo");
 if (titoloDellaModifica) titoloDellaModifica.textContent = "Modifica";
+
+const appena = ilRitaglioAppenaFatto();
+const riga = document.getElementById("esito-migliora");
+if (riga && appena?.detto) {
+    riga.textContent = appena.detto;
+    riga.hidden = false;
+} else if (riga && appena && appena.scatto === Number(fila?.dataset.scatto)) {
+    const annulla = document.createElement("button");
+    annulla.type = "button";
+    annulla.className = "tasto-comando nudo piccolo";
+    annulla.dataset.annullaRitaglio = "";
+    annulla.textContent = "Annulla";
+    annulla.addEventListener("click", async () => {
+        annulla.disabled = true;
+        try {
+            const { da, avviso } = await manda(`/api/ritaglio/${appena.scatto}/annulla`, {});
+            sessionStorage.setItem("ritaglio.appena", JSON.stringify({ detto: avviso || "Ritaglio annullato." }));
+            location.replace(da ? `/scatto/${da}` : "/");
+        } catch (errore) {
+            riga.textContent = errore.message;
+        }
+    });
+    riga.replaceChildren("Ritaglio salvato. L'originale è rimasto com'era. ", annulla);
+    riga.hidden = false;
+}

@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 
 from fastapi import APIRouter, Request
+from fastapi.responses import Response
+from PIL import Image
 
 from officina.archivio import accesso
 from officina.archivio.database import tutti
@@ -14,8 +16,8 @@ from officina.corpi import rilevatore
 from officina.errori import ErroreOfficina
 from officina.immagini import consegna
 from officina.modello import file_media
-from officina.ritocco import (coda, copia, elenco, maschere, pixela, racconto, scelta,
-                              sfida_togli, strumento)
+from officina.ritocco import (coda, copia, elenco, luce, maschere, pixela, racconto,
+                              ritagli, scelta, sfida_togli, strumento)
 from officina.sicuro.dall_archivio import DallArchivio
 from officina.web import coda_ritocco, rivedi_ritocco, sosta
 from officina.web import ritocco as ritocco_web
@@ -37,6 +39,8 @@ LIVE_INSIEME = ("Una foto live si ritocca insieme al suo video: vai avanti nello
 NIENTE_DA_SALVARE = "Non hai scelto niente da ritoccare."
 NON_TORNA = ("Lo scatto è cambiato mentre lo ritoccavi: chiudi lo strumento e riaprilo, "
              "niente è stato toccato.")
+PRIMA_IL_TOGLI = ("«Togli» ci mette un po' e va approvato: salvalo prima da solo, poi riapri "
+                  "la foto e ritagliala.")
 GIA_TOLTO = "Questo ritocco non c'è più: forse l'hai già tolto."
 TENUTO = ("Tenut{fine}: ora si vede col ritocco. Lo scatto vero resta in «Originali», e il "
           "ritocco si toglie quando vuoi dal pannello «i».")
@@ -144,6 +148,7 @@ def _pronto(file_id: int) -> dict:
         volti = _volti_del_file(connessione, riga)
         corpi = _corpi_del_file(connessione, riga)
         video = video_della_live(connessione, riga)
+        valori = luce.di_file(connessione, file_id)
     fuori = []
     for corpo in corpi:
         png, riquadro = strumento.corpo_per_lo_strumento(
@@ -154,7 +159,8 @@ def _pronto(file_id: int) -> dict:
             "volti": [{"id": volto_id, "riquadro": strumento.volto_allargato(riquadro),
                        "volto": [round(float(v), 5) for v in riquadro]}
                       for volto_id, riquadro in volti.items()],
-            "live": {"video": video} if video is not None else None}
+            "live": {"video": video} if video is not None else None,
+            "luce": valori or dict.fromkeys(luce.VOCI, 0)}
 
 
 def _numero(valore, piu_grande: int) -> int:
@@ -244,18 +250,70 @@ def pezzi_della_foto(archivio, file_id: int, larga: int, alta: int,
     return nuovi
 
 
-def _salva(file_id: int, larga: int, alta: int, letti: list[dict]) -> dict:
+def _senza_luce(file_id: int) -> tuple[bytes, str]:
+    archivio = accesso.aperto()
+    percorso, _ = _da_guardare(file_id)
+    with archivio.lettura() as connessione:
+        attivi = elenco.di_file(connessione, file_id)
+    foto, disegnata, _ = copia.disegna_tutto(percorso, attivi, None)
+    lato = strumento.LATO_DI_LAVORO
+    disegnata.thumbnail((lato, lato), Image.Resampling.LANCZOS)
+    disegnata.info["icc_profile"] = foto.metadati.icc
+    return consegna.per_lo_schermo(disegnata)
+
+
+def leggi_luce_e_taglio(dati: dict) -> tuple[dict | None, dict | None]:
+    sua = None if dati.get("luce") is None else luce.leggi(dati["luce"])
+    taglio = None if dati.get("taglio") is None else ritagli.leggi(dati["taglio"])
+    return sua, taglio if ritagli.cambia(taglio) else None
+
+
+def _ritaglia(archivio, file_id: int, nuovi: list[dict], sua: dict | None,
+              taglio: dict) -> dict:
+    if any(pezzo.get("genere") == elenco.TOGLI for pezzo in nuovi):
+        raise ErroreOfficina(PRIMA_IL_TOGLI, codice="ritocco_prima_il_togli")
+    if sua is None:
+        with archivio.lettura() as connessione:
+            sua = luce.di_file(connessione, file_id)
+    fatto = ritagli.fai(archivio, file_id, taglio, nuovi, sua)
+    return {"fatto": True, "quanti": len(nuovi), "ritaglio": fatto}
+
+
+def _togli_la_luce(file_id: int) -> dict:
+    archivio = accesso.aperto()
+    with archivio.lettura() as connessione:
+        if luce.di_file(connessione, file_id) is None:
+            raise ErroreOfficina(GIA_TOLTO, codice="ritocco_gia_tolto")
+    copia.metti(archivio, file_id, [], dict.fromkeys(luce.VOCI, 0))
+    with archivio.lettura() as connessione:
+        restano = racconto.di_file(connessione, file_id)
+    return {"fatto": True, "ritocchi": restano, "in_coda": False}
+
+
+def _annulla_il_ritaglio(scatto_id: int) -> dict:
+    return {"fatto": True, **ritagli.annulla(accesso.aperto(), scatto_id)}
+
+
+def _salva(file_id: int, larga: int, alta: int, letti: list[dict], sua: dict | None = None,
+           taglio: dict | None = None) -> dict:
     archivio = accesso.aperto()
     if copia.e_una_live(archivio, file_id):
         raise ErroreOfficina(LIVE_INSIEME, codice="ritocco_live_insieme")
     nuovi = [pezzo for pezzo in pezzi_della_foto(archivio, file_id, larga, alta, letti)
              if pezzo is not None]
-    if not nuovi:
+    if taglio is not None:
+        return _ritaglia(archivio, file_id, nuovi, sua, taglio)
+    if sua is not None:
+        with archivio.lettura() as connessione:
+            prima = luce.di_file(connessione, file_id)
+        if sua == (prima or dict.fromkeys(luce.VOCI, 0)):
+            sua = None
+    if not nuovi and sua is None:
         raise ErroreOfficina(NIENTE_DA_SALVARE, codice="ritocco_niente")
     da_togliere = [pezzo for pezzo in nuovi if pezzo.get("genere") == elenco.TOGLI]
     da_pixelare = [pezzo for pezzo in nuovi if pezzo.get("genere") != elenco.TOGLI]
-    if da_pixelare:
-        copia.metti(archivio, file_id, da_pixelare)
+    if da_pixelare or sua is not None:
+        copia.metti(archivio, file_id, da_pixelare, sua)
     if not da_togliere:
         return {"fatto": True, "quanti": len(nuovi)}
     lavoro_id = coda.metti(archivio, [{"file_id": file_id, **pezzo} for pezzo in da_togliere])
@@ -394,6 +452,22 @@ async def api_ritocchi(file_id: int):
     return await consegna.subito(_ritocchi, file_id)
 
 
+@strada.get("/api/ritocco/{file_id}/senza-luce")
+async def api_senza_luce(file_id: int):
+    dati, tipo = await consegna.subito(_senza_luce, file_id)
+    return Response(dati, media_type=tipo, headers={"Cache-Control": "no-store"})
+
+
+@strada.post("/api/ritocco/{file_id}/senza-la-luce")
+async def api_togli_la_luce(file_id: int):
+    return await consegna.subito(_togli_la_luce, file_id)
+
+
+@strada.post("/api/ritaglio/{scatto_id}/annulla")
+async def api_annulla_il_ritaglio(scatto_id: int):
+    return await consegna.subito(_annulla_il_ritaglio, scatto_id)
+
+
 @strada.post("/api/ritocco/togli/{ritocco_id}")
 async def api_togli(ritocco_id: int):
     return await consegna.subito(_togli, ritocco_id)
@@ -483,12 +557,14 @@ async def api_principale(richiesta: Request):
 @strada.post("/api/ritocco/{file_id}/salva")
 async def api_salva(file_id: int, richiesta: Request):
     try:
-        larga, alta, letti = leggi_i_pezzi(await richiesta.json())
+        dati = await richiesta.json()
+        larga, alta, letti = leggi_i_pezzi(dati)
+        sua, taglio = leggi_luce_e_taglio(dati)
     except (ValueError, TypeError, KeyError, binascii.Error):
         raise ErroreOfficina(SCELTA_SBAGLIATA, codice="ritocco_scelta_sbagliata") from None
-    if not letti:
+    if not letti and sua is None and taglio is None:
         raise ErroreOfficina(NIENTE_DA_SALVARE, codice="ritocco_niente")
-    return await consegna.subito(_salva, file_id, larga, alta, letti)
+    return await consegna.subito(_salva, file_id, larga, alta, letti, sua, taglio)
 
 
 @strada.post("/api/ritocco/{file_id}/guarda")

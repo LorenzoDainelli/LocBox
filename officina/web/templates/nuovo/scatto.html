@@ -12,6 +12,7 @@
     {% if vicini.posizione %}<span class="sc-conto numeri">{{ vicini.posizione|numero }} di {{ vicini.totale|numero }}</span>{% endif %}
     {% if nell_archivio and nell_archivio.perche == 'trovata' and not nell_archivio.persa %}<span class="sc-nota ft-dall-archivio">Dall'Archivio sicuro</span>{% endif %}
     {% if tagliato_da and tagliato_da.scatto_id %}<a class="sc-nota" href="/scatto/{{ tagliato_da.scatto_id }}">{{ 'Unione di tagli' if tagliato_da.genere == 'unione' else 'Tagliato da un video' }}</a>{% endif %}
+    {% if ritagliata_da %}<a class="sc-nota" href="/scatto/{{ ritagliata_da }}">Ritagliata da una foto</a>{% endif %}
     {% if tagliati %}<button class="sc-nota" type="button" data-vedi-tagli>{{ tagliati|length }} {{ 'taglio' if tagliati|length == 1 else 'tagli' }}</button>{% endif %}
     <div class="sc-azioni ba" data-barra-animata>
         {% if movimento %}<button class="ba-t ft-live" type="button" id="accendi-la-live" aria-pressed="false">◎ LIVE</button>{% endif %}

@@ -16,13 +16,14 @@ from officina.web import (
     due_sensi,
     esiti_tenuti,
     giudice_sagome,
+    la_tua_mano,
     limite_delle_risposte,
     taglio_del_resto,
     tempi_della_prova,
 )
 
 COSA = "la prova sul video"
-VERSIONE = "17"
+VERSIONE = "18"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -46,7 +47,7 @@ CON_IL_MANCA = (PRUDENTE, DENTRO)
 PRUDENZE = (0.0, 2.0, 4.0)
 PRUDENZA_DENTRO = 2.0
 GUIDA_CONTRO_OGGI = ("5", "6", "7", "8", "9", "10", "11",
-                     "12", "13", "14", "15", VERSIONE)
+                     "12", "13", "14", "15", "16", "17", VERSIONE)
 MISURE = {DUE_LATI: (VECCHIA, AVANTI), FUTURO: (FUTURO, VECCHIA),
           LONTANE_FUTURO: (LONTANE_FUTURO, VECCHIA),
           "insieme_e_lontane": (LONTANE_FUTURO, LONTANE),
@@ -1513,7 +1514,7 @@ class ProvaSulVideo:
         tratti = tratti_per(sue, restano, int(video[3]["quanti"]))
         segno = esiti_tenuti.firma(risposte, sorted(sue), restano, tratti, {
             **opz, nome_: [limite_delle_risposte.VERSIONE, due_pezzi.VERSIONE,
-                           taglio_del_resto.VERSIONE]})
+                           taglio_del_resto.VERSIONE, la_tua_mano.VERSIONE]})
         pronto = esiti_tenuti.prendi_i_dati(self.archivio, file_id, chiave, nome_, segno)
         if pronto is None:
             larghe = {cerca.DUE_USCITA: self._passaggio(
@@ -1535,6 +1536,12 @@ class ProvaSulVideo:
                           f: esito(risposte[f], trovate.get(f)) for f in restano})
                           for come, trovate in ((due_sensi.SENZA, intere),
                                                 (due_sensi.CON, unite))}}
+            note = [f for f, dati in sue.items() if dati]
+            mano = la_tua_mano.misura(risposte, unite, tue,
+                                      lambda f: cerca.piu_vicina(f, sue), note, esito,
+                                      self._controlla)
+            pronto["mano"] = {"misure": mano["misure"], "modi": {
+                modo: self._conti_dei(gruppi_, esiti) for modo, esiti in mano["esiti"].items()}}
             esiti_tenuti.tieni_i_dati(self.archivio, file_id, chiave, nome_, segno, pronto)
         causa[nome_] = pronto
 

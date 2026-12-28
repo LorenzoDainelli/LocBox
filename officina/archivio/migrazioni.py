@@ -2451,6 +2451,21 @@ def _versione_119(connessione: sqlite3.Connection) -> None:
         "WHERE genere = 'video' HAVING max(id) IS NOT NULL")
 
 
+def _versione_122(connessione: sqlite3.Connection) -> None:
+    connessione.execute(
+        "CREATE TABLE luci ("
+        "file_id INTEGER PRIMARY KEY REFERENCES file_media(id) ON DELETE CASCADE, "
+        "valori TEXT NOT NULL, "
+        "messa_il TEXT NOT NULL)")
+    connessione.execute(
+        "CREATE TABLE ritagli ("
+        "scatto_id INTEGER PRIMARY KEY REFERENCES scatti(id) ON DELETE CASCADE, "
+        "da_scatto_id INTEGER REFERENCES scatti(id) ON DELETE SET NULL, "
+        "come TEXT NOT NULL, "
+        "fatto_il TEXT NOT NULL)")
+    indici_dei_legami(connessione)
+
+
 def _versione_121(connessione: sqlite3.Connection) -> None:
     connessione.execute("ALTER TABLE aiuti ADD COLUMN lotto TEXT")
     connessione.execute("ALTER TABLE aiuti ADD COLUMN nome TEXT")
@@ -2702,6 +2717,7 @@ MIGRAZIONI: list[Migrazione] = [
                _versione_119),
     Migrazione(120, "le facce che non sono facce, segnate a mano", _versione_120),
     Migrazione(121, "le foto che insegnano una persona si guardano e non si conservano", _versione_121),
+    Migrazione(122, "la luce delle foto e i ritagli accanto all'originale", _versione_122),
 ]
 
 

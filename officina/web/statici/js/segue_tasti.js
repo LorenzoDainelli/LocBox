@@ -3,7 +3,8 @@ import { movimentoAcceso } from "./comune.js";
 const RIGHE = [
     [".tg-trasporto", ":scope > button", false], [".tg-barra", ":scope > .tg-b", false],
     [".tg-coperte-tasti", ":scope > button", false], [".tg-mini", ":scope > button", true],
-    [".rtv-genere", ":scope > button", true], [".rt-barra", ":scope > button:not(.principale)", false],
+    [".rtv-genere", ":scope > button", true], [".rt-modi", ":scope > button", true], [".rt-rapporti", ":scope > button", true],
+    [".rt-barra", ":scope > button:not(.principale)", false],
     [".rt-scelte", ":scope > *", false], [".rtv-comandi", ":scope > button", false], [".bn-seg", ":scope > button", true],
 ];
 const QUALI = RIGHE.map(([riga]) => riga).join(", ");

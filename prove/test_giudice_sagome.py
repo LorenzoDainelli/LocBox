@@ -123,4 +123,4 @@ def test_con_le_tue_strette_la_prova_guarda_l_immagine_e_riparte_da_sam(
     assert "giudice sull'immagine" in testo and "partendo da sagome di sam" in testo
     al_clic.chiamate.clear()
     assert _corri(prova, pronto)["causa"] == trovata and not al_clic.chiamate
-    assert prova_sul_video.VERSIONE == "17"
+    assert prova_sul_video.VERSIONE == "18"

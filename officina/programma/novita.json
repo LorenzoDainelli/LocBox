@@ -1,7 +1,32 @@
 [
   {
-    "numero": 49,
+    "numero": 50,
     "versione": null,
+    "data": "28 dicembre",
+    "titolo": "Ritaglia, Raddrizza e Luce per le foto",
+    "semplice": [
+      [
+        "foto",
+        "Apri una foto e premi Modifica: in basso trovi Copri, Ritaglia e Luce. Nelle foto live non ci sono ancora."
+      ],
+      [
+        "forbici",
+        "Ritaglia ha le forme pronte, per esempio 1:1 o 16:9, e Raddrizza gira la foto fino a 15 gradi. Il ritaglio è una foto nuova accanto all'originale, con la stessa data, il luogo e i nodi. Puoi annullarlo subito."
+      ],
+      [
+        "tavolozza",
+        "Luce cambia luminosità, ombre, contrasto, colore e calore. L'originale resta conservato: riaprendo Modifica ritrovi i cursori dove li avevi lasciati, e da Info la togli."
+      ]
+    ],
+    "tecnico": [
+      "<code>officina/ritocco/luce.py</code>: stessa formula dell'anteprima, 16 bit quando la foto li ha. I valori stanno nella tabella <code>luci</code>, migrazione 122.",
+      "<code>officina/ritocco/ritagli.py</code>: il ritaglio parte dall'originale con i ritocchi, senza passare da un secondo salvataggio. Senza rotazione i pixel sono quelli esatti; con la rotazione l'interpolazione è bicubica.",
+      "Prova sul video, versione 18: impara dalle risposte dell'altra metà del video quanto stringere il bordo, separando quelle dell'utente e quelle di SAM. È solo una misura."
+    ]
+  },
+  {
+    "numero": 49,
+    "versione": "2.0.0-beta.348",
     "data": "28 dicembre",
     "titolo": "Tutte le pagine hanno il nuovo aspetto",
     "semplice": [

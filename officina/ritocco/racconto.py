@@ -6,7 +6,7 @@ from datetime import datetime
 
 from officina.archivio.database import tutti
 from officina.modello import scatti
-from officina.ritocco import elenco, maschere
+from officina.ritocco import elenco, luce, maschere
 
 TITOLI = {
     (elenco.PIXELA, elenco.VOLTO): "Volto pixelato",
@@ -17,6 +17,8 @@ TITOLI = {
     (elenco.TOGLI, elenco.OGGETTO): "Oggetto tolto",
 }
 CHI = {elenco.VOLTO: "Il volto", elenco.PERSONA: "La persona", elenco.OGGETTO: "La parte"}
+NOMI_DELLA_LUCE = {"luce": "luminosità", "ombre": "ombre", "contrasto": "contrasto",
+                   "colore": "colore", "calore": "calore"}
 SINISTRA = 0.36
 DESTRA = 0.64
 
@@ -148,7 +150,24 @@ def di_file(connessione: sqlite3.Connection, file_id: int) -> list[dict]:
         SCELTA + "WHERE r.file_id = ? AND r.stato IN (?, ?) AND l.stato IN (?, ?, ?, ?) "
         "ORDER BY r.id",
         file_id, elenco.IN_CODA, elenco.TOLTO, *ATTESE)
-    return [_voce(riga) for riga in fatti] + [_in_attesa(riga) for riga in aspettano]
+    return ([_voce(riga) for riga in fatti] + _la_luce(connessione, file_id)
+            + [_in_attesa(riga) for riga in aspettano])
+
+
+def _la_luce(connessione: sqlite3.Connection, file_id: int) -> list[dict]:
+    valori = luce.di_file(connessione, file_id)
+    if valori is None:
+        return []
+    return [{"id": "luce", "titolo": "Luce cambiata", "avviso": "",
+             "quando": giorno(luce.fatta_il(connessione, file_id)),
+             "dettaglio": " · ".join(f"{NOMI_DELLA_LUCE[voce]} {valori[voce]:+d}"
+                                     for voce in luce.VOCI if valori[voce]),
+             "togli": f"/api/ritocco/{int(file_id)}/senza-la-luce"}]
+
+
+def quanti(connessione: sqlite3.Connection, file_id: int | None) -> int:
+    return elenco.quanti_fatti(connessione, file_id) + int(
+        luce.di_file(connessione, file_id) is not None)
 
 
 def del_lavoro(connessione: sqlite3.Connection, lavoro_id: int, file_id: int) -> list[dict]:

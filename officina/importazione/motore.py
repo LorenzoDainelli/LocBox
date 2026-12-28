@@ -736,6 +736,8 @@ LAVORO_FATTO_A_MANO = (
     ("ritocchi_lavori", "UPDATE OR IGNORE ritocchi_lavori SET scatto_id = ? WHERE scatto_id = ?"),
     ("persone_tolte", "UPDATE OR IGNORE persone_tolte SET scatto_id = ? WHERE scatto_id = ?"),
     ("tagli", "UPDATE OR IGNORE tagli SET scatto_id = ? WHERE scatto_id = ?"),
+    ("ritagli", "UPDATE OR IGNORE ritagli SET scatto_id = ? WHERE scatto_id = ?"),
+    ("ritagli", "UPDATE ritagli SET da_scatto_id = ? WHERE da_scatto_id = ?"),
     ("tagli", "UPDATE tagli SET da_scatto_id = ? WHERE da_scatto_id = ?"),
     ("tagli_salvataggi", "UPDATE tagli_salvataggi SET da_scatto_id = ? WHERE da_scatto_id = ?"),
 )

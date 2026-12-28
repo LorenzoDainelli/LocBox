@@ -1671,3 +1671,48 @@ def test_un_ritocco_nuovo_nell_archivio_non_e_piu_da_rifare(scena, come):
     assert riga["impronta_copia"] != prima and riga["da_rifare"] == 0
     assert riga["stato"] == copia.FATTA and riga["guasto"] is None
     assert len(_attivi(scena)) == (2 if come == "metti" else 1)
+
+
+META = {"x": 0.25, "y": 0.0, "w": 0.5, "h": 1.0, "a": 0.0}
+SCURA = {"luce": -60, "ombre": 0, "contrasto": 0, "colore": 0, "calore": 0}
+
+
+def test_la_luce_nell_archivio_sicuro_si_mette_e_si_toglie(scena, tmp_path):
+    copia.metti(scena.archivio, scena.file_id, [], SCURA)
+    dentro = _estratta(scena, tmp_path)
+    prima = scena.dati[FOTO]
+    assert _grigio(dentro[f"foto/{FOTO}"]).mean() < _grigio(prima).mean() * 0.85
+    assert prima in dentro.values()
+    assert _rimaste(scena) == [] and _in_attesa(scena) == []
+    copia.metti(scena.archivio, scena.file_id, [], dict.fromkeys(SCURA, 0))
+    assert _ritoccata(scena) is None
+    assert _estratta(scena, tmp_path, "dopo")[f"foto/{FOTO}"] == prima
+
+
+@pytest.mark.parametrize("gia_ritoccata", [False, True])
+def test_il_ritaglio_entra_cifrato_e_non_lascia_niente_in_chiaro(scena, tmp_path,
+                                                                gia_ritoccata):
+    from officina.ritocco import ritagli
+
+    if gia_ritoccata:
+        _metti(scena)
+    fatto = ritagli.fai(scena.archivio, scena.file_id, META, [])
+    verso = scena.scatto.with_name("mare (1).jpg")
+    assert not os.path.lexists(verso)
+    assert _rimaste(scena) == [] and _in_attesa(scena) == []
+    dentro = _estratta(scena, tmp_path)
+    larga, alta = _misure(scena.dati[FOTO])
+    nome = f"foto/{Path(FOTO).with_name('mare (1).jpg').as_posix()}"
+    assert _misure(dentro[nome]) == (round(larga * .75) - round(larga * .25), alta)
+    assert scena.dati[FOTO] in dentro.values()
+    esito = ritagli.annulla(scena.archivio, fatto["scatto"])
+    assert esito["avviso"] == ritagli.RESTA_CIFRATA
+
+
+def test_ad_archivio_chiuso_non_si_ritaglia(scena):
+    from officina.ritocco import ritagli
+
+    scena.situazione.forzata = CHIUSO
+    with pytest.raises(copia.ErroreOfficina):
+        ritagli.fai(scena.archivio, scena.file_id, META, [])
+    assert _in_attesa(scena) == []

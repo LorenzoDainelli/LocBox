@@ -17,6 +17,7 @@ from officina.miglioria import attesa, date, metadati
 from officina.miglioria.scambio import cambia_il_percorso, sposta, uguali
 from officina.modello import file_media
 from officina.ritocco import anteprime, elenco, in_chiaro, maschere, pixela, tolti
+from officina.ritocco import luce as luci
 from officina.sicuro.accoglienza import (AGGIUNGI, MESSAGGI, RIMETTI, SENZA_CASA,
                                         SOSTITUISCI, VERSIONE_DIVERSA)
 from officina.sicuro.dall_archivio import (CHIUSO, PERSA, SENZA_ARCHIVIO, SI_APRE,
@@ -553,21 +554,43 @@ def apri(sorgente):
         return metadati.apri(sorgente)
 
 
+def disegna_tutto(sorgente, ritocchi, luce: dict | None, profonda: bool = False):
+    if profonda:
+        with leggendo(sorgente):
+            foto = metadati.apri(sorgente, profonda=True)
+    else:
+        foto = apri(sorgente)
+    disegnata = disegna(foto.immagine, ritocchi)
+    alta = foto.profonda
+    if alta is not None:
+        alta.pixel = luci.profonda_con_i_ritocchi(alta.pixel, foto.immagine, disegnata)
+    if luci.accesa(luce):
+        disegnata = luci.sulla_foto(disegnata, luce)
+        if alta is not None:
+            alta.pixel = luci.sui_pixel(alta.pixel, luce)
+    return foto, disegnata, alta
+
+
+def _luce_di(archivio, file_id: int) -> dict | None:
+    with archivio.lettura() as connessione:
+        return luci.di_file(connessione, file_id)
+
+
 def _prepara(file_id: int, sorgente, copia: Path, formato: str, ritocchi,
              dove: Path, lavoro_id: int | None = None, variante: str = "", *,
-             nome: str | None = None, quando: dict | None = None) -> Path:
+             nome: str | None = None, quando: dict | None = None,
+             luce: dict | None = None) -> Path:
     attesa.prepara(dove)
     pronta = dove / (nome or nome_in_attesa(file_id, copia, lavoro_id, variante))
     parziale = pronta.with_name(pronta.name + attesa.PARZIALE)
     for vecchio in (pronta, parziale):
         if vecchio.is_file() and attesa.e_dentro(vecchio):
             vecchio.unlink()
-    foto = apri(sorgente)
+    foto, disegnata, profonda = disegna_tutto(sorgente, ritocchi, luce, luci.accesa(luce))
     try:
-        disegnata = disegna(foto.immagine, ritocchi)
         disegnata.info.clear()
         metadati.salva(disegnata, anteprime.via(foto.metadati), parziale, formato,
-                       foto.alfa)
+                       foto.alfa, profonda)
         if quando is None:
             date.copia(sorgente, parziale)
         else:
@@ -595,11 +618,12 @@ def _rifai(archivio, file_id: int) -> Path | None:
     with archivio.lettura() as connessione:
         riga = ritoccata(connessione, file_id)
         attivi = elenco.di_file(connessione, file_id)
+        luce = luci.di_file(connessione, file_id)
         media = file_media.per_id(connessione, file_id)
         base = base_di_adesso(connessione, file_id) if riga is None else None
     if media is None:
         raise RitoccoFermato("Questo file non c'è più.")
-    if not attivi:
+    if not attivi and luce is None:
         if riga is None:
             return base.percorso if base else None
         return _torna(archivio, file_id)
@@ -640,7 +664,7 @@ def _rifai(archivio, file_id: int) -> Path | None:
                                None if trovata is None else archivio.dove.radice)
         nome = _nome_libero(connessione, file_id, copia, dove)
     pronta = _prepara(file_id, sorgente, copia, formato, attivi, dove, nome=nome,
-                      quando=quando)
+                      quando=quando, luce=luce)
     nuova = impronta.del_file(pronta)
     if riga is not None and nuova == riga["impronta_copia"]:
         if trovata is None:
@@ -1059,7 +1083,7 @@ def _prima_finisci(archivio, file_id: int) -> None:
 
 
 @con_il_file
-def metti(archivio, file_id: int, nuovi: list[dict]) -> Path | None:
+def metti(archivio, file_id: int, nuovi: list[dict], luce: dict | None = None) -> Path | None:
     with _UNO_ALLA_VOLTA:
         _prima_finisci(archivio, file_id)
         if e_una_live(archivio, file_id):
@@ -1068,6 +1092,9 @@ def metti(archivio, file_id: int, nuovi: list[dict]) -> Path | None:
         pronti = [_con_le_misure_giuste(nuovo) for nuovo in nuovi]
         with archivio.scrittura() as connessione:
             messi = [elenco.aggiungi(connessione, file_id, **pronto) for pronto in pronti]
+            prima = luci.di_file(connessione, file_id)
+            if luce is not None:
+                luci.scrivi(connessione, file_id, luce)
         try:
             return _rifai(archivio, file_id)
         except BaseException as errore:
@@ -1077,7 +1104,15 @@ def metti(archivio, file_id: int, nuovi: list[dict]) -> Path | None:
                     for ritocco_id in messi:
                         elenco.segna(connessione, ritocco_id, elenco.FALLITO,
                                      guasto=perche)
+                    if luce is not None:
+                        luci.scrivi(connessione, file_id, prima)
             raise
+
+
+def come_ritocco(nuovo: dict) -> dict:
+    pronto = _con_le_misure_giuste(nuovo)
+    origine = pronto.pop("origine")
+    return {**pronto, "origine_x": origine[0], "origine_y": origine[1]}
 
 
 def _con_le_misure_giuste(nuovo: dict) -> dict:
@@ -1180,7 +1215,8 @@ def prepara_per_la_coda(archivio, file_id: int, lavoro_id: int, ritocchi,
     da.ancora_lei()
     quando = da.le_date()
     return _prepara(file_id, da.sorgente, da.copia, formato, ritocchi,
-                    da.in_attesa(archivio), lavoro_id, variante, quando=quando)
+                    da.in_attesa(archivio), lavoro_id, variante, quando=quando,
+                    luce=_luce_di(archivio, file_id))
 
 
 @con_il_file
@@ -1243,6 +1279,40 @@ def scambia(archivio, file_id: int, pronta: Path, impronta_pronta: str,
         if trovata is None:
             return porta_a_termine(archivio, file_id)
         return porta_a_termine(archivio, file_id, True, tieni=True)
+
+
+def _con_la_sola_luce(archivio, file_id: int) -> Path:
+    with archivio.lettura() as connessione:
+        ancora = {riga["id"] for riga in elenco.di_file(connessione, file_id)}
+    if ancora:
+        raise RitoccoFermato("Su questo scatto ci sono ancora dei ritocchi: riprova. "
+                             "Nessun file è stato toccato.")
+    return _rifai(archivio, file_id)
+
+
+@con_il_file
+def torna_con_la_luce(archivio, file_id: int) -> Path | None:
+    with _UNO_ALLA_VOLTA:
+        if _luce_di(archivio, file_id) is None:
+            return torna(archivio, file_id)
+        _prima_finisci(archivio, file_id)
+        return _con_la_sola_luce(archivio, file_id)
+
+
+def con_la_luce_di_adesso(archivio, file_id: int) -> None:
+    with _UNO_ALLA_VOLTA:
+        with archivio.lettura() as connessione:
+            riga = ritoccata(connessione, file_id)
+            cambiata = luci.fatta_il(connessione, file_id)
+        if cambiata is None or riga is None or riga["stato"] != FATTA:
+            return
+        try:
+            rifai(archivio, file_id)
+        except (ErroreOfficina, OSError):
+            registro.errore("ritocco.luce_da_rifare", file=file_id)
+            with archivio.scrittura() as connessione:
+                connessione.execute("UPDATE ritoccate SET da_rifare = 1 WHERE file_id = ?",
+                                    (file_id,))
 
 
 @con_il_file

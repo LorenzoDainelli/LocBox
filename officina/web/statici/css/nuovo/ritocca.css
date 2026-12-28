@@ -26,11 +26,36 @@ dialog.ritocca::backdrop { background: var(--fondo); backdrop-filter: none; }
 #ritocca .rt-stato { top: 64px; }
 #ritocca .rt-barra { inset: auto 0 0; width: auto; max-width: none; height: 62px; flex-wrap: nowrap; padding: 0 76px 0 14px; border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: var(--laterale); box-shadow: none; transform: none; }
 #ritocca .rt-barra [data-rt-annulla] { margin-left: auto; }
-#ritocca .rt-barra::before { width: 60px; margin-right: auto; content: ""; }
 #ritocca .rt-barra .rt-sbarra:has(+ [data-rt-annulla]) { display: none; }
 #ritocca .rt-barra [data-rt-salva] { height: 38px; padding: 0 18px; }
 #ritocca .rt-aiuto { position: absolute; top: 0; left: 50%; display: none; transform: translateX(-50%); height: 52px; font-size: 13px; line-height: 52px; white-space: nowrap; }
 #ritocca .rt-intera:not(:has(.rt-scelta)) .rt-aiuto { display: block; }
+
+#ritocca .rt-barra > [hidden] { display: none; }
+#ritocca .rt-foglio { overflow: hidden; }
+#ritocca .rt-filtro { position: absolute; }
+#ritocca :is(.rt-modi, .rt-rapporti) { position: relative; display: flex; gap: 2px; }
+#ritocca .rt-modi { margin-right: auto; }
+#ritocca .rt-modi[hidden] { display: block; visibility: hidden; }
+#ritocca .rt-rapporti .rt-tasto { padding: 0 10px; }
+#ritocca .rt-luci { display: flex; flex: 0 1 780px; gap: 16px; min-width: 0; }
+#ritocca .rt-luci .rt-cursore { display: grid; flex: 1; grid-template-columns: 1fr auto; gap: 0 8px; min-width: 0; padding: 0; }
+#ritocca .rt-luci input { grid-column: 1 / 3; width: 100%; min-width: 0; margin: 0; }
+#ritocca .rt-luci output { min-width: 0; text-align: right; }
+#ritocca:is([data-modo="rita"], [data-modo="luci"]) :is([data-rt-segni], [data-rt-mano], [data-rt-nuova]) { visibility: hidden; }
+#ritocca:is([data-modo="rita"], [data-modo="luci"]) .rt-intera .rt-aiuto { display: none !important; }
+.rt-riquadro { position: absolute; box-shadow: 0 0 0 4000px color-mix(in srgb, var(--palco) 74%, transparent); pointer-events: none; }
+.rt-riquadro[hidden], .rt-riquadro i { display: none; }
+[data-modo="luci"] .rt-riquadro { box-shadow: 0 0 0 4000px var(--palco); }
+[data-modo="rita"] .rt-riquadro { outline: 1.5px solid var(--fotina-carta); --filo: color-mix(in srgb, var(--fotina-carta) 50%, transparent); background: linear-gradient(var(--filo), var(--filo)) 33.3% 0 / 1px 100% no-repeat, linear-gradient(var(--filo), var(--filo)) 66.6% 0 / 1px 100% no-repeat, linear-gradient(var(--filo), var(--filo)) 0 33.3% / 100% 1px no-repeat, linear-gradient(var(--filo), var(--filo)) 0 66.6% / 100% 1px no-repeat; cursor: move; pointer-events: auto; touch-action: none; }
+[data-modo="rita"] .rt-riquadro i { position: absolute; display: block; width: 30px; height: 30px; }
+.rt-riquadro i::after { position: absolute; width: 12px; height: 12px; background: var(--fotina-carta); content: ""; }
+.rt-riquadro i:is([data-rt-angolo="nw"], [data-rt-angolo="ne"]), .rt-riquadro i:is([data-rt-angolo="nw"], [data-rt-angolo="ne"])::after { top: 0; }
+.rt-riquadro i:is([data-rt-angolo="sw"], [data-rt-angolo="se"]), .rt-riquadro i:is([data-rt-angolo="sw"], [data-rt-angolo="se"])::after { bottom: 0; }
+.rt-riquadro i:is([data-rt-angolo="nw"], [data-rt-angolo="sw"]), .rt-riquadro i:is([data-rt-angolo="nw"], [data-rt-angolo="sw"])::after { left: 0; }
+.rt-riquadro i:is([data-rt-angolo="ne"], [data-rt-angolo="se"]), .rt-riquadro i:is([data-rt-angolo="ne"], [data-rt-angolo="se"])::after { right: 0; }
+.rt-riquadro i:is([data-rt-angolo="nw"], [data-rt-angolo="se"]) { cursor: nwse-resize; }
+.rt-riquadro i:is([data-rt-angolo="ne"], [data-rt-angolo="sw"]) { cursor: nesw-resize; }
 
 .rtv .rt-intera { grid-template-rows: 52px minmax(0, 1fr); }
 .rtv .rtv-nome :is(span) { font-size: 14px; }
@@ -50,7 +75,7 @@ dialog.ritocca::backdrop { background: var(--fondo); backdrop-filter: none; }
 .st-pillola.c { opacity: 1; }
 .st-riga > button:not(.principale) { transition: color .18s; }
 .st-riga > button:not(.principale, [aria-pressed="true"]):hover { background: none !important; }
-:is(.tg-mini, .rtv-genere, .bn-seg).st-riga > button[aria-pressed="true"] { background: none !important; box-shadow: none !important; }
+:is(.tg-mini, .rtv-genere, .bn-seg, .rt-modi, .rt-rapporti).st-riga > button[aria-pressed="true"] { background: none !important; box-shadow: none !important; }
 
 dialog.ritocca { opacity: 0; transition: opacity .16s, display .16s allow-discrete, overlay .16s allow-discrete; }
 dialog.ritocca[open] { opacity: 1; transition-duration: .2s; }

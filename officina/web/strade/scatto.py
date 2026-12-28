@@ -18,7 +18,7 @@ from officina.immagini import compatibile, consegna, copie_galleria
 from officina.importazione import miniature, quicktime
 from officina.modello import file_media, scatti, segnalazioni
 from officina.miglioria import misura as miglioria_misura
-from officina.ritocco import elenco as elenco_ritocchi, tagli
+from officina.ritocco import racconto as racconto_ritocchi, ritagli, tagli
 from officina.sicuro import blocchi, cache_cifrata, dall_archivio
 from officina.sicuro.dall_archivio import DallArchivio, si_apre_a_parte
 from officina.web import miglioramento as miglioramento_web
@@ -211,10 +211,11 @@ def uno_scatto(richiesta: Request, scatto_id: int):
                                                       sul_disco_non_c_e=True))
 
         miglioria = miglioramento_web.dello_scatto(connessione, scatto_id)
-        ritocchi = elenco_ritocchi.quanti_fatti(
+        ritocchi = racconto_ritocchi.quanti(
             connessione, principale["id"] if principale else None)
         tagliato_da = tagli.da_dove(connessione, scatto_id)
         tagliati = tagli.vivi(connessione, scatto_id)
+        ritagliata_da = ritagli.da_dove(connessione, scatto_id)
 
         volti_visti = []
         if scatto["genere"] != "video" and principale is not None:
@@ -292,6 +293,7 @@ def uno_scatto(richiesta: Request, scatto_id: int):
         "ritocchi": ritocchi,
         "tagliato_da": tagliato_da,
         "tagliati": tagliati,
+        "ritagliata_da": ritagliata_da,
         "si_puo_migliorare": bool(
             miglioria is None and scatto["larghezza"] and scatto["altezza"]
             and (not miglioria_misura.e_gia_grande(

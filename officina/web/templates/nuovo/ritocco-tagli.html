@@ -39,8 +39,8 @@
         </div>
         {% endfor %}{% endfor %}
         {% for uno in coperti %}
-        {% set detto = {'video': 'Video coperto', 'live': 'Foto live coperta'}.get(uno.genere, 'Foto coperta') %}
-        <div class="mo-te" data-tipo="coperti{{ ' foto' if uno.genere != 'video' }}" style="--w:{{ uno.proporzione }}">
+        {% set detto = {'video': 'Video coperto', 'live': 'Foto live coperta'}.get(uno.genere) or {'ritagliata': 'Foto ritagliata', 'luce': 'Luce cambiata'}.get(uno.come, 'Foto coperta') %}
+        <div class="mo-te" data-tipo="{{ 'coperti' if uno.come == 'coperta' }}{{ ' foto' if uno.genere != 'video' }}" style="--w:{{ uno.proporzione }}">
             {{ foto(uno, 'coperto', detto) }}
             <span><b>{{ detto }}</b><small>{{ uno.giorno }}</small></span>
         </div>

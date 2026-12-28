@@ -215,7 +215,8 @@ def test_pronto_da_i_volti_allargati_e_i_contorni(cliente, importato):
     file_id = _file_di(importato, "piccola.jpg")
     vuoto = cliente.get(f"/api/ritocco/{file_id}/pronto").json()
     assert vuoto == {"lato": strumento.LATO_DI_LAVORO, "massimo": strumento.PEZZI_AL_MASSIMO,
-                     "corpi": [], "volti": [], "live": None}
+                     "corpi": [], "volti": [], "live": None,
+                     "luce": {"luce": 0, "ombre": 0, "contrasto": 0, "colore": 0, "calore": 0}}
     volto_id = _metti_un_volto(importato, file_id)
     corpo_id = _metti_un_corpo(importato, file_id, volto_id)
     dati = cliente.get(f"/api/ritocco/{file_id}/pronto").json()

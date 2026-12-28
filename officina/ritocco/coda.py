@@ -393,7 +393,7 @@ def togli(archivio, ritocco_id: int) -> int | None:
         fatti: set[int] = set()
         try:
             for file_id in file_ids:
-                copia.torna(archivio, file_id)
+                copia.torna_con_la_luce(archivio, file_id)
                 fatti.add(file_id)
                 persone_tolte.allinea_il_file(archivio, file_id)
         except BaseException:
@@ -424,7 +424,7 @@ def approva(archivio, lavoro_id: int) -> None:
                     copia.scambia(archivio, riga["file_id"], Path(riga["pronta"]),
                                   riga["impronta_pronta"], riga["impronta_base"], lavoro_id)
                 else:
-                    copia.torna(archivio, riga["file_id"])
+                    copia.torna_con_la_luce(archivio, riga["file_id"])
             except (RitoccoFermato, OSError) as errore:
                 perche = errore.messaggio if isinstance(errore, RitoccoFermato) else str(errore)
                 indietro = (prima_volta and cambiati == 0 and not copia.fermo_a_meta(
@@ -443,6 +443,8 @@ def approva(archivio, lavoro_id: int) -> None:
             segna(connessione, lavoro_id, FATTO, guasto=None)
             if lavoro["scatto_id"]:
                 persone_tolte.allinea(connessione, lavoro["scatto_id"])
+    for riga in da_scambiare:
+        copia.con_la_luce_di_adesso(archivio, riga["file_id"])
     registro.evento("ritocco.lavoro_approvato", lavoro=lavoro_id, file=cambiati)
     foto_profilo.sistema(archivio)
 

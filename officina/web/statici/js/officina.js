@@ -1,4 +1,4 @@
-import { chiedi, mandaModulo, leggiDatiIncorporati, qualcosaSopraLaPagina,
+import { chiedi, manda, mandaModulo, leggiDatiIncorporati, qualcosaSopraLaPagina,
          siStaScrivendo }
     from "/statici/js/comune.js";
 import { disegnaRitocchi, leggiRitocchi, vediSotto } from "/statici/js/ritocchi.js";
@@ -1827,6 +1827,14 @@ $("b-ritocca").addEventListener("click", async () => {
     const { apriRitocca } = await import("/statici/js/ritocca.js");
     apriRitocca(fileId, {
         numero: `scatto ${$("conta").textContent}`,
+        quandoRitagliata: ({ scatto: nuovo }) => avviso("Ritaglio salvato accanto a questa foto", async () => {
+            try {
+                const { avviso: detto } = await manda(`/api/ritaglio/${nuovo}/annulla`, {});
+                avviso(detto || "Ritaglio annullato");
+            } catch (errore) {
+                avviso(errore.message);
+            }
+        }),
         quandoSalvato: async () => {
             try {
                 ritoccoCambiato(fileId, (await leggiRitocchi(fileId)).length);

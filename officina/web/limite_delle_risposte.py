@@ -3,6 +3,7 @@ from __future__ import annotations
 from itertools import pairwise
 
 from officina.ritocco import maschere
+from officina.web import la_tua_mano
 
 VERSIONE = "1"
 ACCANTO = 2
@@ -69,6 +70,7 @@ def righe(limite: dict | None, quadruple: dict | None, numeri) -> list[str]:
         for nome, conti in quadruple["modi"].items():
             fuori.extend(f"      {nome}, {quali}: {numeri(conto)}"
                          for quali, conto in conti.items())
+        fuori.extend(la_tua_mano.righe(quadruple.get("mano"), numeri))
     return fuori
 
 

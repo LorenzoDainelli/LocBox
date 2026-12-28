@@ -15,7 +15,7 @@ from officina.modello import etichette as magazzino
 from officina.modello import (file_media, fotocamere, indizi_persone, nodi, nomi, oggetti, parti,
                               persone, scatti)
 from officina.archivio.database import tutti
-from officina.ritocco import elenco as elenco_ritocchi, tagli
+from officina.ritocco import racconto as racconto_ritocchi, tagli
 from officina.errori import ErroreOfficina
 from officina.parole import a_parole
 from officina.web import tempi
@@ -123,7 +123,7 @@ def stato_dello_scatto(connessione: sqlite3.Connection, bottega, scatto_id: int,
             "principale": principale["id"] if principale else None,
             "movimento": movimento["id"] if movimento else None,
             "formato": (principale["formato"] if principale else None),
-            "ritocchi": elenco_ritocchi.quanti_fatti(
+            "ritocchi": racconto_ritocchi.quanti(
                 connessione, principale["id"] if principale else None),
         },
         "confermate": confermate,

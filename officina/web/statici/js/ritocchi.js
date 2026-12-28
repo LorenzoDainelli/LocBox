@@ -48,7 +48,7 @@ function chiediConferma(piede, voce, opzioni) {
         annulla.disabled = togli.disabled = true;
         domanda.textContent = "Lo tolgo…";
         try {
-            const risposta = await manda(`/api/ritocco/togli/${voce.id}`, {});
+            const risposta = await manda(voce.togli || `/api/ritocco/togli/${voce.id}`, {});
             opzioni.quandoTolto?.(risposta.ritocchi || []);
         } catch (errore) {
             domanda.textContent = errore.message;

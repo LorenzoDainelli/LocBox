@@ -19,27 +19,50 @@
                 <canvas data-rt-anteprima></canvas>
                 <canvas data-rt-segni></canvas>
                 <canvas data-rt-mano></canvas>
+                <div class="rt-riquadro" data-rt-riquadro hidden>{% for angolo in ['nw', 'ne', 'sw', 'se'] %}<i data-rt-angolo="{{ angolo }}"></i>{% endfor %}</div>
+                <svg class="rt-filtro" width="0" height="0" aria-hidden="true"><filter id="rt-luce" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"></filter></svg>
             </div>
             <p class="rt-stato" role="status" data-rt-stato>Preparo lo scatto…</p>
             <div class="rt-barra" role="toolbar" aria-label="Gli attrezzi del ritocco" data-rt-barra>
-                <button class="rt-tondo" type="button" aria-pressed="true" data-rt-attrezzo="clic" aria-label="Clic" title="Clic: scegli una cosa (C)" data-tasto-titolo="ritocco.clic">{{ icona('puntatore', 19) }}</button>
-                <button class="rt-tondo" type="button" aria-pressed="false" data-rt-attrezzo="pennello" aria-label="Pennello" title="Pennello: aggiungi a mano (P)" data-tasto-titolo="ritocco.pennello">{{ icona('pennello', 19) }}</button>
-                <button class="rt-tondo" type="button" aria-pressed="false" data-rt-attrezzo="gomma" aria-label="Gomma" title="Gomma: togli a mano (G)" data-tasto-titolo="ritocco.gomma">{{ icona('gomma', 19) }}</button>
-                <button class="rt-tondo" type="button" data-rt-volti aria-label="Tutti i volti" title="Tutti i volti: ognuno un po' più grande, con capelli e mento">{{ icona('volto', 19) }}</button>
-                <button class="rt-tondo" type="button" data-rt-persona aria-label="Tutta la persona" title="Tutta la persona: scegli un contorno trovato dall'IA">{{ icona('persona', 19) }}</button>
-                <span class="rt-sbarra" aria-hidden="true"></span>
-                <button class="rt-tasto" type="button" aria-pressed="true" data-rt-pixela>Pixela</button>
-                <button class="rt-tasto" type="button" aria-pressed="false" data-rt-genere-togli>Togli</button>
-                <span class="rt-sbarra" aria-hidden="true"></span>
-                <label class="rt-cursore"><span data-rt-cursore-nome>Quadretti</span>
+                <div class="rt-modi" role="group" aria-label="Che cosa cambiare" data-rt-modi>
+                    <button class="rt-tasto" type="button" aria-pressed="true" data-rt-modo="copri">Copri</button>
+                    <button class="rt-tasto" type="button" aria-pressed="false" data-rt-modo="rita">Ritaglia</button>
+                    <button class="rt-tasto" type="button" aria-pressed="false" data-rt-modo="luci">Luce</button>
+                </div>
+                <button data-rt-m="copri" class="rt-tondo" type="button" aria-pressed="true" data-rt-attrezzo="clic" aria-label="Clic" title="Clic: scegli una cosa (C)" data-tasto-titolo="ritocco.clic">{{ icona('puntatore', 19) }}</button>
+                <button data-rt-m="copri" class="rt-tondo" type="button" aria-pressed="false" data-rt-attrezzo="pennello" aria-label="Pennello" title="Pennello: aggiungi a mano (P)" data-tasto-titolo="ritocco.pennello">{{ icona('pennello', 19) }}</button>
+                <button data-rt-m="copri" class="rt-tondo" type="button" aria-pressed="false" data-rt-attrezzo="gomma" aria-label="Gomma" title="Gomma: togli a mano (G)" data-tasto-titolo="ritocco.gomma">{{ icona('gomma', 19) }}</button>
+                <button data-rt-m="copri" class="rt-tondo" type="button" data-rt-volti aria-label="Tutti i volti" title="Tutti i volti: ognuno un po' più grande, con capelli e mento">{{ icona('volto', 19) }}</button>
+                <button data-rt-m="copri" class="rt-tondo" type="button" data-rt-persona aria-label="Tutta la persona" title="Tutta la persona: scegli un contorno trovato dall'IA">{{ icona('persona', 19) }}</button>
+                <span data-rt-m="copri" class="rt-sbarra" aria-hidden="true"></span>
+                <button data-rt-m="copri" class="rt-tasto" type="button" aria-pressed="true" data-rt-pixela>Pixela</button>
+                <button data-rt-m="copri" class="rt-tasto" type="button" aria-pressed="false" data-rt-genere-togli>Togli</button>
+                <span data-rt-m="copri" class="rt-sbarra" aria-hidden="true"></span>
+                <label data-rt-m="copri" class="rt-cursore"><span data-rt-cursore-nome>Quadretti</span>
                     <input type="range" min="1" max="4" step="1" value="1" data-rt-cursore>
                     <output data-rt-cursore-valore>1×</output></label>
-                <span class="rt-sbarra" aria-hidden="true"></span>
+                <span data-rt-m="copri" class="rt-sbarra" aria-hidden="true"></span>
+                <div class="rt-rapporti" role="group" aria-label="La forma del ritaglio" data-rt-m="rita" hidden>
+                    {% for valore, nome in [('0', 'Libero'), ('o', 'Originale'), ('1', '1:1'), ('0.8', '4:5'), ('1.7778', '16:9'), ('0.5625', '9:16')] -%}
+                    <button class="rt-tasto" type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-rt-rapporto="{{ valore }}">{{ nome }}</button>
+                    {% endfor %}
+                </div>
+                <label class="rt-cursore" data-rt-m="rita" hidden><span>Raddrizza</span>
+                    <input type="range" min="-15" max="15" step="0.1" value="0" data-rt-giro>
+                    <output data-rt-giro-valore>0°</output></label>
+                <button class="rt-tasto" type="button" data-rt-m="rita" data-rt-dritta hidden>Azzera</button>
+                <div class="rt-luci" data-rt-m="luci" hidden>
+                    {% for voce, nome in [('luce', 'Luminosità'), ('ombre', 'Ombre'), ('contrasto', 'Contrasto'), ('colore', 'Colore'), ('calore', 'Calore')] -%}
+                    <label class="rt-cursore"><span>{{ nome }}</span><output>0</output>
+                        <input type="range" min="-100" max="100" step="1" value="0" data-rt-luce="{{ voce }}"></label>
+                    {% endfor %}
+                </div>
+                <button class="rt-tasto" type="button" data-rt-m="luci" data-rt-spenta hidden>Azzera</button>
                 <button class="rt-tondo" type="button" data-rt-annulla aria-label="Annulla" title="Annulla (Ctrl + Z)" disabled>{{ icona('annulla', 18) }}</button>
                 <button class="rt-tasto principale" type="button" data-rt-salva disabled>Salva</button>
             </div>
             <div class="rt-conferma" role="alertdialog" aria-labelledby="ritocca-conferma" data-rt-conferma hidden>
-                <p id="ritocca-conferma">Esci senza salvare? Le cose scelte si perdono, la foto resta com'è.</p>
+                <p id="ritocca-conferma">Esci senza salvare? Le modifiche si perdono, la foto resta com'è.</p>
                 <div class="rt-conferma-tasti">
                     <button class="rt-tasto" type="button" data-rt-resta>Resta</button>
                     <button class="rt-tasto" type="button" data-rt-esci-davvero>Esci senza salvare</button>
