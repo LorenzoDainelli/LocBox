@@ -1,0 +1,47 @@
+:root { --lato-largo: 0px; --barra-alta: 60px; --barra-vera: 60px; }
+@property --al-q { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+.guscio.guscio-alto { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+
+.alta { position: relative; z-index: 70; display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 16px; background: var(--laterale); view-transition-name: barra; }
+.al-nome { display: flex; flex: none; align-items: center; gap: 12px; height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 17px; white-space: nowrap; cursor: pointer; }
+.al-nome b { font-weight: 650; }
+.al-nome, .al-ic, .al-v { transition: background var(--gesto), color var(--gesto), transform var(--gesto) var(--uscita); }
+.al-nome:hover, .al-ic:hover, .al-ic.qui { background: var(--carta-sopra); color: var(--ink); }
+:is(.al-nome, .al-ic, .al-v):active { transform: scale(.97); }
+.al-due { display: grid; color: var(--attenuato); }
+.al-due .icona { grid-area: 1 / 1; transition: transform var(--scelta) var(--molla), opacity var(--gesto); }
+.al-due .icona:last-child, [aria-expanded="true"] .al-due .icona:first-child { opacity: 0; transform: rotate(-90deg) scale(.6); }
+[aria-expanded="true"] .al-due .icona:last-child { opacity: 1; transform: none; }
+.al-segnale { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accento); }
+
+.al-posto { position: relative; display: flex; flex: 1; align-items: center; min-width: 0; height: 50px; margin: 0 8px 0 6px; }
+.al-palco { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; background: light-dark(#A9C9DA, #14212D); }
+.al-palco canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: manipulation; }
+
+.al-ic { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--attenuato); }
+.al-ic .icona { transition: transform var(--scelta) var(--molla); }
+.al-ic:hover .icona, .al-v:hover .icona { transform: rotate(-8deg) scale(1.12); }
+.cerca-a-parole.al-cerca { flex: none; width: 108px; height: 38px; margin: 0 8px 0 0; border: 1px solid var(--altre); border-radius: 8px; transition: width var(--scelta) var(--uscita); }
+.cerca-a-parole.al-cerca:focus-within { width: 280px; }
+
+.al-lavori { position: relative; flex: none; }
+.al-lavori[hidden] { display: none; }
+.al-giro { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(closest-side, var(--laterale) 80%, transparent 82%), conic-gradient(var(--accento) var(--al-q), var(--carta-sopra) 0); color: var(--ink); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: --al-q 600ms var(--uscita); }
+.al-giro.senza { --al-q: 28%; animation: gira 1.6s linear infinite; }
+.al-tendina { position: absolute; top: 50px; right: 0; display: grid; gap: 14px; width: 280px; padding: 16px; border-radius: 14px; background: var(--carta); box-shadow: var(--ombra); }
+.al-tendina[hidden] { display: none; }
+
+.al-tutto { position: fixed; inset: 60px 0 0; z-index: 69; padding: 40px; overflow: auto; background: var(--fondo); }
+.al-tutto[hidden] { display: none; }
+.al-colonne { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px 40px; max-width: 1000px; margin: auto; }
+.al-colonne h2 { margin: 0 0 12px 10px; font-size: 17px; }
+.al-v { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 10px; border-radius: 8px; color: var(--attenuato); font-size: 17px; white-space: nowrap; }
+.al-v:hover, .al-v.qui { background: var(--carta-sopra); color: var(--ink); text-decoration: none; }
+.al-v.qui { font-weight: 600; }
+.al-v .icona { flex: none; transition: transform var(--scelta) var(--molla); }
+.al-n { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.al-c { color: var(--tenue); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.al-c.chiama { color: var(--accento-scritto); font-weight: 600; }
+.al-fondo { display: flex; flex-wrap: wrap; gap: 8px 24px; max-width: 1000px; margin: 40px auto 0; padding: 0 10px; color: var(--tenue); font-size: 14px; }
+.al-fondo > * { display: flex; align-items: center; gap: 8px; color: inherit; }
+.al-fondo a:hover { color: var(--ink); }

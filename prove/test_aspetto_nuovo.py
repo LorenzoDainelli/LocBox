@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from officina.web import aspetto_nuovo
@@ -44,3 +46,19 @@ def test_tutte_accende_solo_quelle_che_sostituiscono_una_pagina(cartella):
 
 def test_ogni_pagina_pronta_esiste_davvero():
     assert aspetto_nuovo.PRONTE <= aspetto_nuovo.disegnate()
+
+
+def test_si_accende_anche_un_pezzo_incluso_da_una_pagina_vecchia(cartella, monkeypatch):
+    (cartella / "_pezzo.html").write_text("vecchio pezzo", encoding="utf-8")
+    (cartella / "persone.html").write_text(
+        "{% include '_pezzo.html' %}{{ ' acceso' if nuova('_pezzo.html') }}", encoding="utf-8")
+    assert _scritta(cartella, "persone.html") == "vecchio pezzo"
+    monkeypatch.setenv(aspetto_nuovo.VARIABILE, "_pezzo")
+    assert _scritta(cartella, "persone.html") == "nuova _pezzo.html acceso"
+
+
+@pytest.mark.parametrize("giorno, si", [
+    (date(2026, 11, 30), False), (date(2026, 12, 1), True),
+    (date(2027, 1, 6), True), (date(2027, 1, 7), False)])
+def test_le_scene_di_natale_hanno_un_inizio_e_una_fine(giorno, si):
+    assert aspetto_nuovo.e_natale(giorno) is si

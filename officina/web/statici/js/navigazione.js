@@ -173,6 +173,7 @@ function disegnaLavori(lavori) {
     } else if (window.movimenti) {
         window.movimenti.lavoriCambiati(lavori, null);
     }
+    document.dispatchEvent(new CustomEvent("lavori-in-corso", { detail: lavori }));
     document.querySelectorAll("[data-lavori-qui]").forEach((dove) => dove.replaceChildren(...lavori.map(unLavoro)));
     document.querySelectorAll("[data-lavori-vuoto]").forEach((scritta) => { scritta.hidden = quanti > 0; });
     document.querySelectorAll("[data-lavori-frase]").forEach((frase) => {

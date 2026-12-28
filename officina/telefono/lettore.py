@@ -74,7 +74,7 @@ class Pacchetto:
     def informazioni(self) -> dict:
         detto = {r["chiave"]: r["valore"] for r in self.dentro.execute(
             "SELECT chiave, valore FROM informazioni")}
-        detto["telefono"] = self.carta.telefono or detto.get("telefono", "")
+        detto["telefono"] = self.carta.telefono
         detto["stato"] = self.carta.stato
         detto["versione_formato"] = self.carta.versione_formato
         return detto

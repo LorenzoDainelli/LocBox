@@ -38,7 +38,7 @@ async function riempi(dove) {
         tastoTecnici($("albero-tecnici"), () => chiedi("/api/albero/forma").then((esito) => esito.testo));
         const chiudi = $("chiudi-albero");
         if (chiudi) chiudi.addEventListener("click", chiudi_albero);
-        const da = document.querySelector(".voce[aria-current='page'] .voce-nome")?.textContent.trim()
+        const da = document.querySelector(".voce[aria-current='page'] .voce-nome, .al-v[aria-current='page'] .al-n")?.textContent.trim()
             || document.querySelector("#et-indietro") && "Etichetta";
         if (da && $("albero-da")) {
             $("albero-da").textContent = `${da} ›`;

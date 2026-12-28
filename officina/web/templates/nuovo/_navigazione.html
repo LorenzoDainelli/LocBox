@@ -1,0 +1,50 @@
+{% from "_icone.html" import icona, fotina_sbuca %}
+{% set nomi = {'foto': 'Scatti', 'officina': 'Lavoro', 'archivio': 'Strumenti'} %}
+{% set qui_ora = namespace(nome='') %}
+{% for sez in barra %}{% for s in sez.stanze if s.qui %}{% set qui_ora.nome = s.nome %}{% endfor %}{% endfor %}
+{% if not qui_ora.nome %}{% set qui_ora.nome = {'scatto': 'Galleria', 'lavoro': 'Lavoro', 'impostazioni': 'Impostazioni', 'telefono': 'Dispositivi', 'sincronia': 'Dispositivi'}.get(qui, 'LocBox') %}{% endif %}
+{% set chiama = barra|map(attribute='chiama')|select|list %}
+{% macro sola(dove, nome, segno, accesa) -%}
+<a class="al-ic {{ 'qui' if accesa }}" href="{{ dove }}" aria-label="{{ nome }}" {% if accesa %}aria-current="page"{% endif %}>{{ icona(segno, 20) }}</a>
+{%- endmacro %}
+<header class="alta" aria-label="Le parti del programma">
+    <button class="al-nome" type="button" id="al-lancia" aria-expanded="false" aria-controls="al-tutto">
+        {{ fotina_sbuca() }}<b>{{ qui_ora.nome }}</b>{% if chiama %}<span class="al-segnale"></span>{% endif %}
+        <span class="al-due" aria-hidden="true">{{ icona('menu', 20) }}{{ icona('x', 20) }}</span>
+    </button>
+    <div class="al-posto" id="al-posto">{% if e_natale() %}<div class="al-palco" data-natale="{{ statico('/statici/js/natale_operaio.js') }}"></div>{% endif %}</div>
+    <form class="campo cerca-a-parole al-cerca" id="apri-lente" action="/" method="get" role="search" data-cerca>
+        <span class="cerca-segno" aria-hidden="true">{{ icona('cerca', 18) }}</span>
+        <input class="cerca-frase" name="parole" type="search" autocomplete="off" spellcheck="false" placeholder="Cerca" aria-label="Cerca a parole">
+    </form>
+    <div class="al-lavori" id="al-lavori" hidden>
+        <button class="al-giro" type="button" aria-expanded="false" aria-controls="al-lavori-elenco"><span></span></button>
+        <div class="al-tendina" id="al-lavori-elenco" data-lavori-qui hidden></div>
+    </div>
+    {{ sola('/fuori', 'Dispositivi', 'telefono', voce_attiva == 'collegamenti') }}
+    {{ sola('/impostazioni', 'Impostazioni', 'impostazioni', voce_attiva == 'impostazioni') }}
+</header>
+<nav class="al-tutto" id="al-tutto" aria-label="Tutte le pagine" hidden>
+    <div class="al-colonne">
+        {% for sez in barra if sez.chiave in nomi %}
+        <section>
+            <h2>{{ nomi[sez.chiave] }}</h2>
+            {% for s in sez.stanze %}
+            <a class="al-v {{ 'qui' if s.qui }}" href="{{ s.dove }}" {% if s.dove == '/albero' %}data-apri-albero{% endif %} {% if s.qui %}aria-current="page"{% endif %}>
+                {{ icona(s.icona, 20) }}<span class="al-n">{{ s.nome }}</span>
+                {% if s.conto %}<span class="al-c {{ 'chiama' if s.chiama }}">{{ s.conto|numero }}</span>{% endif %}
+            </a>
+            {% endfor %}
+        </section>
+        {% endfor %}
+    </div>
+    <p class="al-fondo">
+        {% if novita_da_leggere %}<a href="/novita" data-apri-novita>{{ icona('scintilla', 16) }}{{ novita_da_leggere }} {{ 'versione' if novita_da_leggere == 1 else 'versioni' }} da leggere</a>{% endif %}
+        {% if not forziere_acceso and qui not in ('', 'casa') %}<a href="/impostazioni#c6">{{ icona('scudo', 16) }}L'archivio non ha una password</a>{% endif %}
+        {% if archivio_nome == 'finto' %}<span>{{ icona('foto', 16) }}Archivio finto</span>{% endif %}
+    </p>
+</nav>
+<script type="module" src="{{ statico('/statici/js/barra_alta.js') }}"></script>
+{% if e_natale() %}
+<script type="module" src="{{ statico('/statici/js/natale.js') }}"></script>
+{% endif %}
