@@ -19,10 +19,14 @@ async function iTempi() {
             colonna.append(quanto, barra, nome);
             return colonna;
         }));
-        if (!pagine.length) barre.textContent = "Apri qualche pagina e torna qui.";
+        const [prima] = pagine;
+        document.getElementById("bn-tempi-sopra").textContent = prima ? `La più lenta è ${prima.nome}, ${prima.ms} ms` : "Ancora nessun tempo";
+        document.getElementById("bn-tempi-sotto").textContent = prima ? "Quanto ci mette il fisso a rispondere, in media." : "Apri qualche pagina e torna qui.";
         leColonne();
     } catch (guasto) {
-        barre.textContent = guasto.message;
+        barre.replaceChildren();
+        document.getElementById("bn-tempi-sopra").textContent = "I tempi non sono arrivati";
+        document.getElementById("bn-tempi-sotto").textContent = guasto.message;
     }
 }
 

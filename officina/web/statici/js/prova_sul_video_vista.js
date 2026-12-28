@@ -1,3 +1,4 @@
+import { durata, quando } from "./avanzamento.js";
 import { NOMI, NOMI_MISURE, chiaveDi, comeVa, elemento, percento, siPuoScegliere } from "./prova_sul_video.js";
 import { lasciaIlPosto, leggiINumeri, voto } from "./prove_vive.js";
 
@@ -79,7 +80,8 @@ function disegna() {
         pezzo.append(elemento("dt", nome), elemento("dd", valore));
         return pezzo;
     }));
-    $("bn-come").textContent = voce.esito && siPuoScegliere(voce) && !stato.coda.guasti[scelto] ? (attivo ? "" : "Con queste scelte non ci sono numeri.") : comeVa(voce);
+    $("bn-quadro").classList.toggle("lavora", Boolean(inProva) && scelto === inProva);
+    $("bn-come").textContent = scelto === inProva ? "" : voce.esito && siPuoScegliere(voce) && !stato.coda.guasti[scelto] ? (attivo ? "" : "Con queste scelte non ci sono numeri.") : comeVa(voce);
     $("bn-rifai").textContent = voce.esito ? "Rifai la prova" : "Prova questo video";
     $("bn-rifai").hidden = !siPuoScegliere(voce);
     const mancano = stato.voci.filter((v) => !v.esito && siPuoScegliere(v));
@@ -111,8 +113,33 @@ $("bn-verso").addEventListener("click", (e) => { const b = e.target.closest("but
 $("bn-gruppo").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { gruppo = b.dataset.gruppo; disegna(); } });
 $("bn-rifai").addEventListener("click", () => inCoda(stato.voci.filter((v) => chiaveDi(v) === scelto)));
 $("bn-tutti").addEventListener("click", () => inCoda(stato.voci.filter((v) => !v.esito && siPuoScegliere(v))));
+let inProva = null;
+
+function ilLavoro() {
+    const lavora = Boolean(stato.sta_lavorando);
+    const chiave = lavora ? stato.coda.adesso : null;
+    const voce = chiave && stato.voci.find((v) => chiaveDi(v) === chiave);
+    if (chiave && chiave !== inProva) { scelto = chiave; modo = null; firma = ""; }
+    inProva = chiave;
+    const quanto = Math.max(0, Math.min(99, Math.floor(Number(stato.tutto) || 0)));
+    $("bn-lavoro").classList.toggle("lavora", lavora);
+    for (const quale of ["bn-quanto", "bn-cosa", "bn-fine", "bn-barra"]) $(quale).hidden = !lavora;
+    if (!lavora) return;
+    $("bn-quanto").textContent = `${quanto}%`;
+    $("bn-barra").style.setProperty("--fatto", quanto);
+    $("bn-quadro").style.setProperty("--fatto", quanto);
+    $("bn-cosa").textContent = [voce && `Video ${voce.numero}, ${nomeDi(voce)}`, stato.dove].filter(Boolean).join(" · ") || "Preparo la prova";
+    const tante = stato.coda.totale > 1;
+    $("bn-fine").textContent = [
+        stato.in_pausa ? "In pausa" : stato.manca == null ? "Calcolo il tempo…" : `Finisce ${quando(stato.manca)} (circa ${durata(stato.manca)})`,
+        tante && `prova ${stato.coda.numero} di ${stato.coda.totale}`,
+        tante && stato.coda.manca != null && `tutta la coda finisce ${quando(stato.coda.manca)}`,
+    ].filter(Boolean).join(" · ");
+}
+
 document.addEventListener("prova-sul-video", (evento) => {
     stato = evento.detail;
+    ilLavoro();
     const adesso = JSON.stringify([stato.voci, stato.coda.adesso, stato.coda.attesa, stato.coda.ferme, stato.coda.guasti]);
     if (adesso === firma) return;
     firma = adesso;

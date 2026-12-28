@@ -21,10 +21,10 @@ export function anima(riga) {
     let posti = [], casa = null, ora = null, x = null, passo = 0, prima = 0;
 
     const misura = () => {
-        const voci = [...riga.querySelectorAll(":scope > .ba-t")].filter((v) => v.offsetWidth);
+        const voci = [...riga.querySelectorAll(":scope > .ba-t" + (riga.dataset.solo || ""))].filter((v) => v.offsetWidth);
         posti = voci.map((v) => [v.offsetLeft, v.offsetWidth]);
         const accesa = voci.findIndex((v) => v.matches(".su, [aria-selected='true'], [aria-current='page'], [aria-pressed='true']"));
-        casa = accesa < 0 ? null : posti[accesa];
+        casa = accesa < 0 || riga.dataset.solo ? null : posti[accesa];
     };
     const scrivi = () => {
         pillola.style.setProperty("--sinistra", `${ora[0]}px`);

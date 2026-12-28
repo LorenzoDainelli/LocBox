@@ -24,7 +24,7 @@ strada = APIRouter()
 
 @strada.get("/albero")
 def albero(da: str = "", scheda: str = ""):
-    dove = "/" if da == "foto" else "/officina"
+    dove = "/officina" if da == "officina" else "/"
     coda = f"&scheda={scheda}" if scheda in ("persone", "luoghi", "oggetti") else ""
     return RedirectResponse(f"{dove}?albero=1{coda}", status_code=303)
 

@@ -40,6 +40,7 @@ def test_le_lente_si_vedono_e_ricomincia_le_toglie():
     assert "Le ultime lente" not in dopo
 
 
-def test_il_banco_prove_ha_il_pulsante(cliente):
+def test_i_tempi_si_copiano_solo_dal_tasto_impostazioni(cliente):
     pagina = cliente.get("/banco-prove", headers={"accept": "text/html"}).text
-    assert 'id="tempi-copia"' in pagina and "tempi.js" in pagina
+    assert 'id="tempi-copia"' not in pagina and 'id="tempi-azzera"' in pagina
+    assert "tecnici_della_pagina.js" in pagina and "tempi.js" in pagina

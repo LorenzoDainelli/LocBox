@@ -7,7 +7,16 @@ from fastapi.responses import RedirectResponse
 
 from officina import avvisi, registro
 from officina.archivio import accesso
-from officina.web import blocco, coda_ritocco, in_disparte, proposte_a_parte, prova_sul_video, sosta
+from officina.web import (
+    blocco,
+    coda_ritocco,
+    in_corso,
+    in_disparte,
+    lavori,
+    proposte_a_parte,
+    prova_sul_video,
+    sosta,
+)
 from officina.web import miglioramento as miglioramento_web
 from officina.web import sincronia as sincronia_web
 from officina.web import telefono as telefono_web
@@ -100,20 +109,22 @@ def api_in_corso():
         fuori.append({"nome": "Aggiungo le foto", "dove": "/importazione",
                       "percento": int(stato.percentuale or 0),
                       "detto": f"{stato.fatti} di {stato.totale}" if stato.totale else ""})
+    nella_fila = ()
+    if comune.lavoro_ia.sta_lavorando:
+        nella_fila = (comune.lavoro_impronte_passata, comune.lavoro_volti,
+                      comune.lavoro_corpi, comune.lavoro_parole)
+    altrove = (comune.lavoro_ia, coda_ritocco.il_lavoro(), *nella_fila)
     for un_lavoro in _tutti_i_lavori():
-        if not un_lavoro.sta_lavorando or un_lavoro is comune.lavoro_ia:
+        if not un_lavoro.sta_lavorando or un_lavoro in altrove:
             continue
         numeri = un_lavoro.numeri
         fuori.append({"nome": _nome_bello(un_lavoro.cosa),
                       "dove": _DOVE_SI_GUARDA.get(un_lavoro.cosa, "/impostazioni#dettagli"),
                       "percento": numeri.get("percento"),
-                      "detto": _a_parole(un_lavoro, numeri)})
-    miglioratore = getattr(miglioramento_web, "_miglioratore", None)
-    if miglioratore is not None and miglioratore.lavoro.sta_lavorando:
-        aspetta = miglioratore.lavoro.numeri.get("in_attesa_della_scheda")
-        fuori.append({"nome": "Miglioramento", "dove": "/miglioramento",
-                      "percento": None, "detto": IN_ATTESA if aspetta else ""})
-    return {"lavori": fuori}
+                      "detto": _a_parole(un_lavoro, numeri),
+                      "scheda": lavori.turno.chi is un_lavoro,
+                      "aspetta": bool(numeri.get("in_attesa_della_scheda"))})
+    return {"lavori": in_corso.in_ordine([*fuori, *in_corso.lunghi(comune.lavoro_ia)])}
 
 
 def lavori_in_corso() -> list[str]:

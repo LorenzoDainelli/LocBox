@@ -1,8 +1,9 @@
 {% from "_icone.html" import icona %}
 {% macro tendina(chiave, nome, cerca='', lato='') -%}
 {% set sue = pillole_attive|selectattr('di', 'equalto', chiave)|list %}
-<details class="tendina-filtro ba-t {{ 'su' if sue }}" data-gruppo="{{ chiave }}">
-    <summary>{% if sue|length == 1 %}<span class="ga-scelto">{{ sue[0].testo }}</span>{% else %}<span>{{ nome }}</span>{% if sue %}<em>{{ sue|length }}</em>{% endif %}{% endif %}</summary>
+{% set uno = {'nodi': 'Nodo', 'persone': 'Persona', 'oggetti': 'Oggetto', 'luoghi': 'Luogo'}.get(chiave) %}
+<details class="tendina-filtro ba-t {{ 'ga-cerca' if uno else 'ga-scorre' }} {{ 'su' if sue }}" data-gruppo="{{ chiave }}">
+    <summary><span class="ga-norma">{% if sue|length == 1 %}<span class="ga-scelto">{{ sue[0].testo }}</span>{% else %}<span>{{ nome }}</span>{% if sue %}<em>{{ sue|length }}</em>{% else %}{{ icona('giu', 13) }}{% endif %}{% endif %}</span>{% if uno %}<span class="ga-trova" aria-hidden="true">{{ icona('cerca', 17) }}{{ uno }}</span>{% endif %}</summary>
     <div class="tendina-dentro {{ lato }}">
         {% if sue|length > 1 %}
         <div class="ga-accese">{% for p in sue %}<a href="{{ p.senza }}">{{ p.testo }}{{ icona('x', 14) }}</a>{% endfor %}</div>
@@ -41,7 +42,7 @@
 </section>
 {%- endmacro %}
 
-<div class="ga-filtri ba" id="fila-filtri" data-barra-animata>
+<div class="ga-filtri ba" id="fila-filtri" data-barra-animata data-solo=".ga-scorre">
     {% if di_chi %}
     <a class="ba-t torna-a-persona" id="torna-a-persona" data-torna href="{{ di_chi.torna }}">{{ icona('indietro', 16) }}{{ di_chi.detto }}</a>
     {% endif %}
@@ -156,9 +157,7 @@
             <p class="piccolo tenue tendina-vuota" data-nessuna hidden>Nessun filtro con questo nome.</p>
     {% endcall %}
 
-    <a class="ba-t ga-senza {{ 'su' if filtro.senza_etichetta }}" href="{{ collegamenti.tutti if filtro.senza_etichetta else collegamenti.senza_etichetta }}">Senza etichetta<em class="numeri aspetta" data-numero="cosa_vedi:senza_etichetta">&middot;</em></a>
-
-    {% for p in pillole_attive if not p.di %}
+    {% for p in pillole_attive if not p.di or p.di == 'senza' %}
     <a class="ba-t su ga-chip" href="{{ p.senza }}" aria-label="Togli {{ p.testo }}">{% if p.miniatura %}<img class="faccia-pillola" src="/miniatura/{{ p.miniatura }}" alt="">{% endif %}<span class="ga-scelto">{{ p.testo }}</span>{{ icona('x', 16) }}</a>
     {% endfor %}
     <span class="ga-conto conto-risultati">{{ conteggio }}</span>

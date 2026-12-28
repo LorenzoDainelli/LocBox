@@ -85,8 +85,8 @@
     </section>
 
     <section id="tempi">
+        {% block bp_tempi %}
         <h2>I tempi delle pagine</h2>
-        {% block bp_barre %}{% endblock %}
         <div class="riquadro scheda-righe">
             <div class="riga">
                 <div class="lato">
@@ -100,6 +100,7 @@
                 </div>
             </div>
         </div>
+        {% endblock %}
     </section>
 </div>
 </main>

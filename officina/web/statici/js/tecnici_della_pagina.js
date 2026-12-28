@@ -43,17 +43,28 @@ function aMano(testo, seleziona) {
     seleziona(scritto);
     const via = (evento) => {
         if (evento.type === "keydown" ? evento.key !== "Escape" : riquadro.contains(evento.target)) return;
+        if (evento.type === "keydown") evento.stopImmediatePropagation();
         riquadro.remove();
         removeEventListener("pointerdown", via);
-        removeEventListener("keydown", via);
+        removeEventListener("keydown", via, true);
     };
     addEventListener("pointerdown", via);
-    addEventListener("keydown", via);
+    addEventListener("keydown", via, true);
 }
 
 function paginaAperta() {
     const albero = document.getElementById("velo-albero");
     return albero && !albero.hidden ? "/albero" : location.pathname;
+}
+
+async function tempiDelPortatile() {
+    try {
+        const risposta = await fetch("/__schermo/tempi", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+        const dati = risposta.ok ? await risposta.json() : {};
+        return dati.testo ? `\n\n${dati.testo}` : "\n\nCollegamento col portatile: non usato da qui.";
+    } catch (errore) {
+        return "\n\nTempi del portatile: non arrivati.";
+    }
 }
 
 async function copia() {
@@ -65,7 +76,8 @@ async function copia() {
     };
     const [{ manda }, { copiaNegliAppunti, seleziona }, { avviso }] = await Promise.all([
         import("./comune.js"), import("./appunti.js"), import("./movimenti.js")]);
-    const preso = manda("/api/dettagli-tecnici", corpo).then((esito) => esito.testo);
+    const altri = corpo.pagina === "/banco-prove" && corpo.parte === "tempi" ? tempiDelPortatile() : "";
+    const preso = manda("/api/dettagli-tecnici", corpo).then(async (esito) => esito.testo + await altri);
     try {
         if (await copiaNegliAppunti(preso)) avviso("Copiati!", { sotto: "Dettagli tecnici di questa pagina", id: "tecnici-copiati" });
         else aMano(await preso, seleziona);

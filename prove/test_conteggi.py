@@ -133,8 +133,8 @@ def test_due_filtri_uguali_nell_indirizzo_ma_diversi_dentro(con_nodi):
 
 def test_ogni_conto_della_galleria_ha_il_suo_marcatore(cliente):
     testo = cliente.get("/").text
-    for chiave in ("cosa_vedi:senza_etichetta",
-                   "cosa_vedi:senza_data", "cosa_vedi:schermate",
+    assert "cosa_vedi:senza_etichetta" not in testo
+    for chiave in ("cosa_vedi:senza_data", "cosa_vedi:schermate",
                    "cosa_vedi:fuori_archivio", "cosa_vedi:cuore",
                    "cosa_vedi:evidenziati", "generi:foto", "generi:live",
                    "generi:video"):

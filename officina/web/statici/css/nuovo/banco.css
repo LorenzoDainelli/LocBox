@@ -1,6 +1,6 @@
 .bp-barra { margin: 0 auto; }
 .pagina.pv-pagina, .pagina.banco-prove { max-width: 1480px; padding: 24px 40px 60px; }
-.bn-scena { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr); gap: 52px; align-items: start; min-height: calc(100vh - 330px); padding-top: clamp(0px, 9vh, 90px); }
+.bn-scena { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr); gap: 52px; align-items: start; padding-top: clamp(0px, 9vh, 90px); }
 .bn-scena[hidden] { display: none; }
 .bn-video, .bn-elenco { display: grid; gap: 2px; margin: 0 -12px; }
 .bn-voce, .bn-modo { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; background: none; color: var(--tenue); font: inherit; font-size: 17px; text-align: left; cursor: pointer; transition: background var(--gesto), color var(--gesto); }
@@ -30,12 +30,28 @@
 .bn-seg button:hover { color: var(--ink); }
 .bn-seg button[aria-pressed="true"] { background: var(--carta-sopra); color: var(--ink); }
 .bn-elenco { max-height: 46vh; margin-top: 8px; overflow-y: auto; }
-.bn-lavoro { width: min(760px, 100%); margin: 20px auto; }
-.bn-lavoro #pv-in-coda { display: none; }
+.bn-lavoro { position: relative; display: flex; align-items: center; gap: 22px; margin-bottom: 28px; padding-bottom: 16px; }
+.bn-lavoro:not(:has(.bn-comandi > :not([hidden]), .bn-dice > p:not([hidden], :empty))) { display: none; }
+.bn-lavoro p { margin: 0; }
+.bn-quanto { font-size: 46px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+.bn-dice { flex: 1; min-width: 0; }
+.bn-dice > :is(b, span) { display: block; }
+#bn-tempi-sopra { font-size: 21px; font-weight: 650; }
+#bn-tempi-sotto { color: var(--tenue); }
+#bn-cosa { overflow: hidden; font-size: 17px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.bn-comandi { display: flex; align-items: center; gap: 18px; }
+.bn-comandi .tasto-comando { height: 44px; padding: 0 20px; }
+.bn-barra { position: absolute; right: 0; bottom: 0; left: 0; height: 4px; border-radius: 4px; background: linear-gradient(var(--accento), var(--accento)) left / calc(var(--fatto, 0) * 1%) 100% no-repeat var(--linea); }
+.bn-barra[hidden] { display: none; }
+.bn-lavoro.lavora #pv-stato { display: none; }
+.bn-lavoro.lavora ~ .bn-scena { padding-top: 0; }
+.bn-lavoro.lavora ~ .bn-scena .bn-foto { height: clamp(170px, 34vh, 420px); }
+.bn-quadro { position: relative; width: 100%; overflow: hidden; border-radius: 12px; }
+.bn-quadro > i { display: none; }
+.bn-quadro.lavora > i { position: absolute; inset: 0 0 0 calc(var(--fatto, 0) * 1%); display: block; border-left: 2px solid var(--accento); background: color-mix(in srgb, var(--fondo) 68%, transparent); }
 .bn-dettagli { margin-top: 10px; }
 .bn-dettagli > summary { color: var(--attenuato); cursor: pointer; }
 .bn-dettagli.bn-solo > summary { display: none; }
-.pv-pagina .tasto-tecnici { margin-top: 20px; }
 .pagina.banco-prove section[hidden] { display: none; }
 .pagina.banco-prove #gare > :is(h2, .sd), .pagina.banco-prove #tempi > h2 { display: none; }
 .pagina.banco-prove .riquadro { padding: 0; border: 0; background: none; box-shadow: none; }

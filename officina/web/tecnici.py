@@ -122,7 +122,9 @@ def _intelligenza() -> str:
 
     archivio = accesso.aperto()
     return "\n".join([*solo_numeri(intelligenza.come_va_la_fila_ia()),
-                      *solo_numeri(intelligenza.quanti_mancano_ia(archivio), "mancano.")])
+                      *solo_numeri(intelligenza.quanti_mancano_ia(archivio), "mancano."),
+                      *(f"{lavoro}: {frase}" for lavoro, frase in intelligenza._tempi(archivio).items()
+                        if frase)])
 
 
 def _importazione() -> str:

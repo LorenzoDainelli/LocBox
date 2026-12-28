@@ -106,5 +106,5 @@ def test_il_ripasso_si_dice_a_parte_e_il_lavoro_resta_acceso(archivio_pieno, mon
     carta, totale = _carta_dei_corpi(archivio_pieno, monkeypatch, stanze=0, altri=0, ripasso=9)
     numeri = re.search(r'ia-num numeri">\s*([\d.]+) <small>di ([\d.]+)', carta)
     assert numeri and numeri.group(1) == numeri.group(2) == str(totale)
-    assert "Persone già guardate" in carta and "Mai guardati" not in carta
+    assert "da completare" in carta and "Mai guardati" not in carta
     assert re.search(r'value="corpi"\s+checked', carta)

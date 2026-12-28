@@ -364,6 +364,6 @@ $("pv-riprendi").addEventListener("click", riprendi);
 $("pv-svuota").addEventListener("click", () => premi("svuota", {}));
 $("pv-in-coda").addEventListener("click", mettiInCoda);
 $("pv-tutti").addEventListener("change", scegliTutti);
-tastoTecnici($("pv-copia-tasto"), () => chiedi(`${BASE}/dettagli`).then((esito) => esito.testo));
+if ($("pv-copia-tasto")) tastoTecnici($("pv-copia-tasto"), () => chiedi(`${BASE}/dettagli`).then((esito) => esito.testo));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) guarda(); });
 guarda();

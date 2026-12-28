@@ -32,7 +32,13 @@
 </div>
 {% endblock %}
 
-{% block bp_barre %}<div class="bn-barre" id="bn-barre"></div>{% endblock %}
+{% block bp_tempi %}
+<div class="bn-lavoro">
+    <div class="bn-dice"><b id="bn-tempi-sopra">Leggo i tempi…</b><span id="bn-tempi-sotto"></span></div>
+    <div class="bn-comandi"><button class="tasto-comando" type="button" id="tempi-azzera">Ricomincia</button></div>
+</div>
+<div class="bn-barre" id="bn-barre"></div>
+{% endblock %}
 
 {% block coda %}
 {{ super() }}

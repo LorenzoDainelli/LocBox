@@ -20,6 +20,39 @@ export function albero_e_aperto() {
     return Boolean(dove) && !dove.hidden;
 }
 
+const barra = document.querySelector("header.alta");
+const titolo = barra?.querySelector("#al-lancia > b");
+const voce = document.querySelector('.al-v[data-apri-albero]');
+const accesa = document.querySelector(".al-v.qui");
+let diPrima = "";
+
+function misura() {
+    const dove = velo();
+    dove.style.setProperty("--an-da", `${barra.querySelector("#al-lancia").getBoundingClientRect().right}px`);
+    dove.style.setProperty("--an-a", `${innerWidth - barra.querySelector("#apri-lente").getBoundingClientRect().left}px`);
+}
+
+function laBarra(sopra) {
+    if (!titolo || (sopra && diPrima)) return;
+    if (sopra) {
+        diPrima = titolo.textContent;
+        titolo.textContent = "Albero dei nodi";
+        velo().removeAttribute("aria-modal");
+        velo().classList.add("sotto-la-barra");
+        misura();
+    } else if (diPrima) {
+        titolo.textContent = diPrima;
+        diPrima = "";
+    }
+    accesa?.classList.toggle("qui", !sopra);
+    voce?.classList.toggle("qui", sopra);
+}
+
+if (barra) {
+    const vede = new ResizeObserver(() => { if (diPrima) misura(); });
+    [barra, "#al-lancia", "#apri-lente", "#al-lavori"].forEach((cosa) => vede.observe(typeof cosa === "string" ? barra.querySelector(cosa) : cosa));
+}
+
 async function riempi(dove) {
     if (stato.dentro) return;
     if (stato.caricando) return stato.caricando;
@@ -38,7 +71,7 @@ async function riempi(dove) {
 
         await import("/statici/js/mappa_persone.js");
         const { tastoTecnici } = await import("/statici/js/tasto_tecnici.js");
-        tastoTecnici($("albero-tecnici"), () => chiedi("/api/albero/forma").then((esito) => esito.testo));
+        if ($("albero-tecnici")) tastoTecnici($("albero-tecnici"), () => chiedi("/api/albero/forma").then((esito) => esito.testo));
         const chiudi = $("chiudi-albero");
         if (chiudi) chiudi.addEventListener("click", chiudi_albero);
         const da = document.querySelector(".voce[aria-current='page'] .voce-nome, .al-v[aria-current='page'] .al-n")?.textContent.trim()
@@ -64,11 +97,13 @@ export async function apri_albero(scheda = "cose") {
     if (!dove || albero_e_aperto()) return;
     dove.hidden = false;
     document.body.classList.add("con-albero-sopra");
+    laBarra(true);
     try {
         await riempi(dove);
     } catch (errore) {
         dove.hidden = true;
         document.body.classList.remove("con-albero-sopra");
+        laBarra(false);
 
         window.location.href = "/albero?da="
             + (document.body.dataset.dove === "foto" ? "foto" : "officina")
@@ -94,6 +129,7 @@ export function chiudi_albero() {
     }
     dove.hidden = true;
     document.body.classList.remove("con-albero-sopra");
+    laBarra(false);
     document.dispatchEvent(new CustomEvent("albero-chiuso"));
 }
 

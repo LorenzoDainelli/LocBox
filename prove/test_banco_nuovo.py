@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from officina.web import prova_sul_video, tempi
@@ -50,7 +52,15 @@ def test_le_gare_e_i_tempi_sono_due_schede(nuova, cliente, navigatore):  # noqa:
         pagina.locator(".bn-barre > div").first.wait_for()
         letti["barre"] = pagina.inner_text(".bn-barre")
         letti["gare"] = pagina.locator("#gare").is_visible()
+        letti["sopra"] = pagina.inner_text("#bn-tempi-sopra")
+        letti["sotto"] = pagina.evaluate("document.querySelector('#tempi').getBoundingClientRect().bottom <= innerHeight")
+        letti["tasti"] = pagina.locator("#tempi button").all_inner_texts()
+        if os.environ.get("FOTO_TEMPI"):
+            pagina.wait_for_timeout(1200)
+            pagina.screenshot(path=os.environ["FOTO_TEMPI"])
 
     assert _guarda(navigatore, cliente, "/banco-prove", leggi) == []
     assert letti["modelli"] == 5 and not letti["tempi"] and not letti["gare"]
     assert "Persone" in letti["barre"] and "ms" in letti["barre"]
+    assert letti["sopra"].startswith("La più lenta è") and letti["sotto"]
+    assert letti["tasti"] == ["Ricomincia"]

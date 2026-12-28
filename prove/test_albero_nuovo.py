@@ -72,7 +72,7 @@ def test_ha_tutti_gli_agganci_della_vecchia():
     nuova = (cartella / "nuovo" / "_albero.html").read_text("utf-8")
     testa = vecchia[vecchia.index("{% block testa %}"):vecchia.index("{% endblock %}\n\n")]
     persi = set(re.findall(r'\bid="([^"{]+)"', testa)) - set(re.findall(r'\bid="([^"{]+)"', nuova))
-    assert not persi, persi
+    assert persi == {"albero-tecnici"}, persi
 
 
 def test_si_scende_si_sale_e_si_apre_tutto(archivio_pieno, bosco, nuovo):

@@ -39,7 +39,7 @@ copia?.addEventListener("click", () => copiaDalTasto(copia, testo, { prendi: pre
 azzera?.addEventListener("click", async () => {
     try {
         await chiedi("/api/tempi/azzera", { method: "POST" });
-        testo.textContent = "Premi «Copia i tempi».";
+        if (testo) testo.textContent = "Premi «Copia i tempi».";
         azzera.textContent = "Ricominciato";
     } catch (e) {
         azzera.textContent = e.message;

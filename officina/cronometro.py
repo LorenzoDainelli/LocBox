@@ -122,5 +122,6 @@ def da_mostrare(posto: Path, etichette: dict[str, str]) -> str | None:
     if not pezzi:
         return None
     per_scatto = f"{totale / scatti:.2f}".replace(".", ",")
-    return (f"Dove va il tempo, sugli ultimi {scatti} scatti ({per_scatto} secondi l'uno): "
+    quali = "sull'ultimo scatto" if scatti == 1 else f"sugli ultimi {scatti} scatti"
+    return (f"Dove va il tempo, {quali} ({per_scatto} secondi{'' if scatti == 1 else " l'uno"}): "
             + " · ".join(pezzi) + ".")

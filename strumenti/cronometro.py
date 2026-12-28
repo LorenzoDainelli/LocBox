@@ -18,7 +18,7 @@ PAGINE = [
     "/", "/?da_fare=1", "/?senza_data=1", "/?schermate=1",
     "/officina", "/albero", "/importazione", "/elenchi", "/impostazioni",
     "/impostazioni/dettagli", "/senza-data", "/persone", "/persone/mazzo", "/persone/cassetto",
-    "/luoghi", "/tempo", "/api/tempo/punti", "/doppioni", "/telefono",
+    "/luoghi", "/api/tempo/punti", "/doppioni", "/telefono",
     "/api/griglia", "/api/nodi", "/api/albero", "/api/cerca?frase=cat_1",
     "/api/doppioni", "/scatto/1",
     "/casa", "/lavoro", "/intelligenza", "/api/intelligenza", "/sistemare", "/miglioramento",

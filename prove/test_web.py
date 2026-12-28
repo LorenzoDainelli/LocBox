@@ -253,7 +253,7 @@ def test_il_menu_ha_tre_gruppi_e_niente_tendine(cliente, monkeypatch):
     gruppi = re.findall(r'<h2>([^<]+)</h2>', dentro)
     assert gruppi == ["Scatti", "Lavoro", "Strumenti"], gruppi
     voci = re.findall(r'<span class="al-n">([^<]+)</span>', dentro)
-    assert voci == ["Galleria", "Persone", "Luoghi", "Tempo e mappa", "Aggiungi scatti",
+    assert voci == ["Galleria", "Persone", "Luoghi", "Aggiungi scatti",
                     "Intelligenza artificiale", "Da sistemare", "Etichetta",
                     "Miglioramento", "Modifica", "Albero dei nodi", "Banco prove"], voci
     assert re.search(r'<a class="al-ic [^"]*" href="/fuori"', pagina)

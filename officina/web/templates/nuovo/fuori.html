@@ -1,5 +1,7 @@
 {% extends "vecchia/fuori.html" %}
 {% from "_icone.html" import icona %}
+{% from "_spiega.html" import spiega %}
+{% from "_fuori_parti.html" import finestra, i_dispositivi, le_domande, il_tornato, il_diario, le_misure, le_copie, gli_arrivati with context %}
 {% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/dispositivi.css') }}">{% endblock %}
 
 {% macro va(dove_va, accesa, scritta) %}<a class="ba-t" href="{{ dove_va }}"{% if accesa %} aria-current="page"{% endif %}>{{ scritta }}</a>{% endmacro %}
@@ -14,30 +16,253 @@
 </nav>
 {% endblock %}
 
-{% block fu_testa %}<h1 class="solo-lettori">Dispositivi</h1>{% endblock %}
-
-{% macro schermo(tipo, nome, foto) %}
-<figure class="nd-schermo {{ tipo }}" aria-hidden="true">
-    <span class="nd-vetro">{% if foto %}<img src="/miniatura/{{ foto }}" alt="">{% endif %}</span>
+{% macro schermo(tipo, nome, foto, spento) %}
+<figure class="nd-schermo {{ tipo }}{{ ' spento' if spento }}" aria-hidden="true">
+    <span class="nd-disegno"><span class="nd-vetro">{% if foto %}<img src="/miniatura/{{ foto }}" alt="">{% endif %}</span><i></i></span>
     <figcaption>{{ nome }}</figcaption>
 </figure>
 {% endmacro %}
 
-{% block fu_scena %}
-{% set prima = ultime_foto[0] if ultime_foto else None %}
-{% set seconda = ultime_foto[1] if ultime_foto and ultime_foto|length > 1 else prima %}
-{{ schermo("fisso", "Fisso", prima) }}
-{% if dove == "portatile" %}{{ schermo("portatile", "Portatile", prima) }}
-{% elif dove == "computer" %}{{ schermo("fisso di-la", "Altro computer", prima) }}
-{% else %}{{ schermo("telefono", telefono.nome if telefono else "Telefono", seconda) }}{% endif %}
-<div class="nd-filo" aria-hidden="true"{% if dove == "portatile" and portatile_collegato %} data-va{% elif dove == "portatile" and porta_aperta %} data-attesa{% endif %} data-peso="{{ conto.peso_byte if conto else 0 }}"><i></i>{% for f in ultime_foto or [] %}<img src="/miniatura/{{ f }}" alt="" style="--i: {{ loop.index0 }}">{% endfor %}</div>
-{% if dove == "telefono" and telefono %}
-<p class="nd-peso"><b class="numeri" data-specchio="peso-totale">{{ conto.peso }}</b></p>
-{% endif %}
-{% endblock %}
+{% macro filo(va_ora, attesa) %}
+<div class="nd-filo"{% if va_ora %} data-va{% endif %}{% if attesa %} data-attesa{% endif %} data-peso="{{ conto.peso_byte if conto else 0 }}"><i></i>{% for f in ultime_foto or [] %}<img src="/miniatura/{{ f }}" alt="" style="--i: {{ loop.index0 }}">{% endfor %}</div>
+{% endmacro %}
 
-{% block fu_dopo %}
-{% if qui_o_portatile %}<button class="nd-elimina" type="button" data-apri-finestra="via-telefono-{{ telefono.id }}">Elimina {{ telefono.nome }}…</button>{% endif %}
+{% macro riga(quale, nome, valore) %}
+<button class="nd-riga" type="button" data-apri-finestra="{{ quale }}"><span>{{ nome }}</span><small>{{ valore }}</small>{{ icona("avanti", 14) }}</button>
+{% endmacro %}
+
+{% macro ferma(vivo, conto_, tempo, barra, fase, dati) %}
+<div class="nd-vivo" id="{{ vivo }}" {{ 'hidden' if not dati.sta_lavorando }}>
+    <p class="nd-tit numeri" data-nd-quanto>{{ dati.percentuale|int }}%</p>
+    <p class="nd-sot"><span id="{{ conto_ }}">{% if dati.quanti %}{{ dati.fatti }} di {{ dati.quanti }}{% else %}Sto contando{% endif %}</span>{% if tempo %}<span id="{{ tempo }}">{% if dati.mancano and not dati.fermando %} · {{ dati.mancano }}{% endif %}</span>{% endif %}</p>
+    <p class="nd-fase" id="{{ fase }}">{{ (dati.fase_a_parole or dati.verso or '') if dati.sta_lavorando else '' }}</p>
+    <span class="barretta" aria-hidden="true"><span id="{{ barra }}" style="width: {{ dati.percentuale }}%"></span></span>
+    {% if tempo %}<form class="nd-tasti" method="post" action="/telefono/ferma"><button class="tasto-comando" type="submit" id="ferma-travaso" data-dice="Ferma" {{ 'disabled' if dati.fermando }}>{{ 'Mi sto fermando…' if dati.fermando else 'Ferma' }}</button></form>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro completa(quale, titolo, azione) %}
+{% set dentro = caller() %}
+<form method="post" action="{{ azione }}" id="{{ quale }}-modulo" class="nd-modulo" data-nd-modulo="{{ quale }}">
+    {% call finestra(quale, titolo) %}
+        {{ dentro }}
+        <div class="fu-fondo">
+            <button class="tasto-comando" type="button" data-chiudi-finestra>Annulla</button>
+            <button class="tasto-comando accento" type="button" data-nd-conferma>Continua</button>
+        </div>
+    {% endcall %}
+</form>
+{% endmacro %}
+
+{% macro password() %}
+<label class="nd-campo">Password del pacchetto<input class="campo" type="password" name="password" autocomplete="off" required></label>
+{% endmacro %}
+
+{% macro il_telefono_nuovo() %}
+{% set ios = telefono.sistema == "ios" %}
+{% set mio = in_corso.sta_lavorando and in_corso.telefono_id == telefono.id %}
+{% set pieno = (conto.peso_byte * 100 / conto.spazio_byte)|round(1) if conto.spazio_byte else 0 %}
+{% set storia = telefono.ultimo_travaso_il or travasi or tornato.cuori or diario.righe %}
+<div class="nd-via">
+    {{ schermo("fisso", "Fisso", ultime_foto[0] if ultime_foto else None, False) }}
+    <div class="nd-mezzo">
+        <p class="nd-tit nd-peso numeri" id="peso-totale">{{ conto.peso }}</p>
+        <div class="nd-sot nd-novita"><span id="fu-breve">{{ "Guardo cosa è cambiato…" if conto.quanti_scatti else "Nessuno scatto da mandare" }}</span>{% if conto.quanti_scatti %}{% call spiega("Che cosa porta la copia") %}
+            <span class="pannello-riga" id="fu-novita" data-novita="{{ telefono.id }}"></span>
+            <span class="pannello-riga" id="fu-tempo" hidden></span>
+            {% if a_meta %}<p>C'è una copia lasciata a metà: riprende da dov'era.</p>{% endif %}
+            {% if ios %}<p>Tieni l'iPhone sbloccato fino alla fine, con l'app LocBox chiusa e il blocco automatico su «Mai».</p>
+            <p>Prima prendo preferiti, raccolte e diario dall'iPhone, poi copio solo i file nuovi e li rileggo uno per uno.</p>
+            {% if dal_portatile %}<p>Dal portatile: il fisso manda i file già cifrati, uno alla volta. Sul portatile ognuno resta solo finché non è sull'iPhone.</p>{% endif %}{% else %}<p>La cartella pronta la copi tu sul telefono.</p>{% endif %}
+        {% endcall %}{% endif %}</div>
+        {{ ferma("travaso-vivo", "conto-travaso", "tempo-travaso", "barra-travaso", "fase-travaso", in_corso) }}
+        {% if in_corso.sta_lavorando and not mio %}<p class="nd-fase">È la copia di un altro telefono: se ne fa una alla volta.</p>{% endif %}
+        {{ filo(in_corso.sta_lavorando, False) }}
+        {% if qui_o_portatile %}
+        <div class="nd-tasti nd-parti">
+            {% if ios %}<button class="tasto-comando accento" type="submit" form="partenza-modulo" name="cavo" value="1" id="tasto-cavo" {{ 'disabled' if in_corso.sta_lavorando or not conto.quanti_scatti }}>{{ icona('cavo', 17) }}Copia col cavo</button>{% endif %}
+            <button class="tasto-comando {{ '' if ios else 'accento' }}" type="submit" form="partenza-modulo" id="tasto-parti" data-sistema="ios" {{ 'disabled' if in_corso.sta_lavorando or not conto.quanti_scatti }}>{{ "Solo prepara" if ios else "Prepara la cartella" }}</button>
+        </div>
+        {% else %}<p class="nd-sot">Si copia dal fisso o dal portatile collegato.</p>{% endif %}
+        <div class="nd-esito">
+            {% if in_corso.guasto %}<div class="avviso forte">{{ in_corso.guasto }}</div>{% endif %}
+            {% if in_corso.riepilogo and not in_corso.sta_lavorando %}<div class="avviso {{ 'forte' if in_corso.guasti else '' }}">{{ in_corso.riepilogo }}</div>
+            {% if in_corso.tornato %}<p>Dal telefono è tornato: {{ in_corso.tornato }}.</p>{% endif %}
+            {% if in_corso.cavo %}<div class="avviso {{ '' if in_corso.cavo_completo else 'forte' }}">{{ in_corso.cavo }}</div>{% endif %}{% endif %}
+            <button class="nd-quieto nd-apri-dettagli" type="button" data-apri-finestra="nd-dettagli">Come è andata</button>
+        </div>
+    </div>
+    {{ schermo("telefono", telefono.nome, ultime_foto[1] if ultime_foto and ultime_foto|length > 1 else (ultime_foto[0] if ultime_foto else None), not telefono.ultimo_travaso_il) }}
+</div>
+<div class="nd-colonne">
+    <section>
+        <h2>Cosa ci va<small><span class="numeri" id="quanti-scatti">{{ conto.scatti }}</span> scatti</small></h2>
+        <form id="selezione" data-telefono="{{ telefono.id }}" method="post" action="/telefono/{{ telefono.id }}/selezione">
+            <label class="nd-riga interruttore"><span>Anche i non etichettati</span><small class="numeri" id="senza-etichetta" data-breve>{{ conto.senza_etichetta }}</small><input type="checkbox" name="non_etichettate" value="1" id="non-etichettate" {% if scelta.non_etichettate %}checked{% endif %}><span class="binario"></span></label>
+            <label class="nd-riga interruttore"><span>Anche senza data</span><small></small><input type="checkbox" name="senza_data" value="1" id="senza-data" {% if scelta.senza_data %}checked{% endif %}><span class="binario"></span></label>
+            <button class="nd-riga" type="button" data-apri-finestra="scelte"><span>Periodo, rami e persone</span><small id="scelta-a-parole">{{ conto.scelta_a_parole|capitalize }}</small>{{ icona("avanti", 14) }}</button>
+            {% call finestra("scelte", "Periodo, rami e persone", True) %}{% include "_telefono_scelte.html" %}
+                <p class="nd-somma"><span class="numeri" id="quanti-video">{{ conto.video }}</span> video, <span class="numeri" id="peso-video">{{ conto.peso_video }}</span> · <span id="periodo">{% if conto.dal %}{{ conto.dal }} — {{ conto.al }}{% endif %}</span><br><span id="restano-fuori">{{ conto.fuori }}</span></p>
+            {% endcall %}
+            <noscript><button class="tasto-comando principale" type="submit">Salva e rifai il conto</button></noscript>
+        </form>
+        {% if conto.quanti_scatti %}<button class="nd-riga" type="button" id="mostra-scatti" data-telefono="{{ telefono.id }}" aria-haspopup="dialog"><span>Scatto per scatto</span><small class="ms-conto numeri">{{ conto.scatti }}</small>{{ icona("avanti", 14) }}</button>{% endif %}
+        {% if scelta.tagli or scelta.tagli_per_scatto %}
+        <form method="post" action="/telefono/{{ telefono.id }}/tagli/di-nuovo"><button class="nd-riga" type="submit"><span>Video con tagli</span><small>chiedimi di nuovo cosa mandare</small>{{ icona("avanti", 14) }}</button></form>
+        {% endif %}
+    </section>
+    <section>
+        <h2>Dove passa<small id="fu-ci-sta" data-breve>{% if conto.spazio_byte %}{{ "Non ci sta" if pieno > 100 else "Ci sta" }}{% endif %}</small></h2>
+        <span class="fu-barra {{ 'troppo' if pieno > 100 }}" id="fu-barra" aria-hidden="true"><span style="width: {{ [pieno, 100]|min }}%"></span></span>
+        {% if qui_o_portatile %}
+        <form method="post" action="/telefono/{{ telefono.id }}/dove" id="fu-dove-modulo">
+            <input type="hidden" name="cartella" value="{{ telefono.cartella or '' }}" id="fu-cartella">
+            <div class="nd-riga"><label for="fu-spazio">Spazio libero sul telefono</label>{% call spiega("Dove si legge") %}<p>{% if ios %}Sull'iPhone: Impostazioni → Generali → Spazio iPhone.{% else %}Sul telefono: Impostazioni → Memoria.{% endif %}</p>{% endcall %}<small class="nd-gb"><input class="numeri" name="spazio" value="{{ spazio }}" inputmode="decimal" id="fu-spazio" autocomplete="off">GB</small></div>
+            <button class="nd-riga nd-lunga" type="button" data-sfoglia><span>Si prepara in</span><small id="fu-cartella-testo">{{ telefono.cartella or 'scegli una cartella' }}</small>{{ icona("avanti", 14) }}</button>
+            <noscript><button class="tasto-comando piccolo" type="submit">Ricorda</button></noscript>
+        </form>
+        {% else %}<div class="nd-riga nd-lunga"><span>Si prepara in</span><small>{{ telefono.cartella }}</small></div>{% endif %}
+        <div class="fu-avvisi" id="avvisi">{% for avviso in conto.avvisi %}<div class="avviso {{ 'forte' if avviso.forte }}">{{ avviso.testo }}</div>{% endfor %}</div>
+    </section>
+    <section>
+        <h2>Cosa torna<small>{% if tornato.cuori %}{{ tornato.cuori|numero }} preferiti{% elif not storia %}Ancora niente{% endif %}</small></h2>
+        {% if storia %}
+        {{ riga("nd-tornato", "Tornati dal telefono", tornato.cuori|numero) }}
+        {{ riga("nd-diario", "Diario", diario.quante_in_tutto|numero) }}
+        {{ riga("nd-copie", "Copie di prima", travasi|length) }}
+        {{ riga("nd-misure", "Misure dei video", (misure.quante if misure else 0)|numero) }}
+        {% endif %}
+        {% if qui_o_portatile %}<div class="nd-fondo">
+            {% if telefono.quanti_file %}<button class="nd-quieto" type="button" data-apri-finestra="nd-da-zero">Rifai da zero</button>{% endif %}
+            <button class="nd-quieto nd-elimina" type="button" data-apri-finestra="via-telefono-{{ telefono.id }}">Elimina</button>
+        </div>{% endif %}
+    </section>
+</div>
+{% if qui_o_portatile %}
+{% call completa("partenza", "Prima di partire", "/telefono/" ~ telefono.id ~ "/parti") %}{{ le_domande() }}{% if serve_password %}<p class="tenue">È la password che l'app LocBox chiede a ogni apertura.</p>{% endif %}{% endcall %}
+{% if telefono.quanti_file %}{% call finestra("nd-da-zero", "Rifare il pacchetto da zero?") %}
+    <p>Si cancellano dal fisso solo i file del pacchetto di prima. Le tue scelte restano, e sull'iPhone non serve togliere niente.</p>
+    <p>Il pacchetto nuovo si prepara in <span class="nome-di-file">{{ telefono.cartella_standard }}</span>.</p>
+    <form method="post" action="/telefono/{{ telefono.id }}/da-zero" class="fu-fondo">
+        <button class="tasto-comando" type="button" data-chiudi-finestra>Annulla</button>
+        <button class="tasto-comando fu-rosso" type="submit" {{ 'disabled' if in_corso.sta_lavorando }}>Rifai da zero</button>
+    </form>
+{% endcall %}{% endif %}
+{% endif %}
+{% call finestra("nd-tornato", "Tornato dal telefono") %}{{ il_tornato() }}{% endcall %}
+{% call finestra("nd-diario", "Il diario", True) %}{{ il_diario() }}{% endcall %}
+{% call finestra("nd-copie", "Le copie di prima", True) %}{{ le_copie() }}{% endcall %}
+{% call finestra("nd-misure", "Misure dei video", True) %}{{ le_misure() }}{% endcall %}
+{% call finestra("nd-dettagli", "Come è andata", True) %}
+    <pre class="righe-lavoro" id="righe-travaso" {{ 'hidden' if not in_corso.righe }}>{{ in_corso.righe | join('\n') }}</pre>
+    <div id="dettagli-travaso" {{ 'hidden' if not in_corso.dettagli_per_claude }}>
+        <p>Dettagli tecnici: niente nomi di file, foto, rami, persone o luoghi.</p>
+        <pre class="righe-lavoro" id="dettagli-travaso-testo">{{ in_corso.dettagli_per_claude }}</pre>
+        <button class="tasto-comando" type="button" id="dettagli-travaso-copia">Copia</button>
+    </div>
+{% endcall %}
+{% endmacro %}
+
+{% macro il_portatile_nuovo() %}
+{% set collegato = portatile_collegato or dal_portatile %}
+{% set ultimo = (portatili or [])|selectattr("ultima_volta")|list|first %}
+<div class="nd-via sola">
+    {{ schermo("fisso", "Fisso", ultime_foto[0] if ultime_foto else None, False) }}
+    <div class="nd-mezzo">
+        <p class="nd-tit">{% if dal_portatile %}Stai usando il fisso da qui{% elif portatile_collegato %}Il portatile sta usando il fisso{% elif porta_aperta %}Scrivi il codice sul portatile{% elif portatili %}Il portatile non è collegato{% else %}Abbina il portatile{% endif %}</p>
+        <div class="nd-sot"><span>{% if collegato %}Tutto cifrato, solo nella rete di casa{% elif porta_aperta %}La porta resta aperta finché non la chiudi{% elif ultimo %}Ultima volta {{ ultimo.ultima_volta }}{% else %}Si fa una volta sola{% endif %}</span>{% call spiega("Cosa passa") %}
+            <p>Il fisso resta il motore; il portatile mostra il programma e comanda. Le foto passano a piena risoluzione, cifrate, e sul portatile non resta niente.</p>
+            <p>{% if forziere_acceso %}A ogni collegamento il portatile chiede la password del forziere.{% else %}Il forziere è spento: il portatile abbinato entra senza password.{% endif %}</p>
+            {% if porta_aperta and indirizzi %}<p>Se il portatile non trova il fisso, sul portatile scrivi <span class="numeri">{{ indirizzi|join(' oppure ') }}</span>.</p>{% endif %}
+        {% endcall %}</div>
+        {{ filo(collegato, porta_aperta and not collegato) }}
+        <div class="nd-tasti">
+            {% if not da_questo_computer %}{% if not dal_portatile %}<p class="nd-sot">Si fa dal computer dove gira il programma.</p>{% endif %}
+            {% else %}
+            {% if portatile_collegato %}<form method="post" action="/schermo/stacca"><button class="tasto-comando" type="submit">Stacca</button></form>{% endif %}
+            {% if porta_aperta %}<a class="tasto-comando {{ '' if portatile_collegato else 'accento' }}" href="/schermo/porta">Mostra il codice</a>
+            <form method="post" action="/schermo/chiudi-porta"><button class="tasto-comando" type="submit">Chiudi la porta</button></form>
+            {% elif not portatile_collegato %}<form method="post" action="/schermo/apri"><button class="tasto-comando accento" type="submit">Apri la porta</button></form>{% endif %}
+            {% endif %}
+        </div>
+    </div>
+    {{ schermo("portatile", "Portatile", ultime_foto[1] if ultime_foto and ultime_foto|length > 1 else None, not collegato) }}
+</div>
+{% if portatili and da_questo_computer and not porta_aperta %}<div class="nd-fondo nd-centro">
+    {% for voce in portatili %}<button class="nd-quieto nd-elimina" type="button" data-apri-finestra="via-portatile-{{ loop.index }}">Elimina{% if portatili|length > 1 %} {{ voce.nome or "Portatile" }}{% endif %}</button>{% endfor %}
+</div>{% endif %}
+{% endmacro %}
+
+{% macro il_computer_nuovo() %}
+{% set arrivato = da_aprire[0] if da_aprire else None %}
+<div class="nd-via">
+    {{ schermo("fisso", "Fisso", ultime_foto[0] if ultime_foto else None, False) }}
+    <div class="nd-mezzo">
+        <p class="nd-tit nd-fermo">{% if arrivato %}{{ "È arrivato un pacchetto" if da_aprire|length == 1 else "Sono arrivati " ~ da_aprire|length ~ " pacchetti" }}{% else %}Niente da aprire{% endif %}</p>
+        <div class="nd-sot nd-fermo"><span>{% if arrivato %}Fatto {{ arrivato.fatto_il|ora_di_qui }}, {{ arrivato.quanti_file|numero }} file{% else %}Due archivi uguali, con una chiavetta{% endif %}</span>{% call spiega("Come funziona") %}<p>Fai un pacchetto qui e aprilo di là: quell'archivio diventa uguale a questo. Il primo porta tutto, quelli dopo solo la differenza.</p><p>Serve una chiavetta, la stessa per tutti e due i versi.</p>{% endcall %}</div>
+        {{ ferma("sincronia-viva", "conto-sincronia", "", "barra-sincronia", "verso-sincronia", in_sincronia) }}
+        {{ filo(in_sincronia.sta_lavorando, False) }}
+        {% if comanda %}<div class="nd-tasti nd-parti">
+            {% if arrivato %}<button class="tasto-comando accento" type="submit" form="applica-modulo" name="quale" value="{{ arrivato.cartella }}" {{ 'disabled' if in_sincronia.sta_lavorando }}>Apri il pacchetto</button>{% endif %}
+            <button class="tasto-comando {{ '' if arrivato else 'accento' }}" type="submit" form="costruisci-modulo" {% if computer.altre %}data-chiede{% endif %} {{ 'disabled' if in_sincronia.sta_lavorando }}>{{ "Fanne uno" if arrivato else "Fai un pacchetto" }}</button>
+        </div>{% else %}<p class="nd-sot">Si fa dal computer dove gira il programma.</p>{% endif %}
+        <div class="nd-esito">
+            {% if in_sincronia.guasto %}<div class="avviso forte">{{ in_sincronia.guasto }}</div>{% endif %}
+            {% if in_sincronia.numeri and in_sincronia.numeri.persone_da_guardare %}<div class="avviso">{{ in_sincronia.numeri.persone_da_guardare }} coppie di persone sono da guardare: sull'altro computer sono una persona sola, qui sono divise. Le trovi in <a href="/persone/cassetto">Forse la stessa persona</a>.</div>{% endif %}
+            <button class="nd-quieto nd-apri-dettagli" type="button" data-apri-finestra="nd-dettagli">Come è andata</button>
+        </div>
+    </div>
+    {{ schermo("fisso di-la", computer.altre[0].nome if computer.altre else "Altro computer", ultime_foto[1] if ultime_foto and ultime_foto|length > 1 else None, not computer.altre) }}
+</div>
+<div class="nd-colonne">
+    <section>
+        <h2>Sul fisso<small>{{ computer.io }}</small></h2>
+        {% for altra in computer.altre %}<div class="nd-riga"><span>Da mandare{% if computer.altre|length > 1 %} a {{ altra.nome }}{% else %} di là{% endif %}</span><small class="numeri">{{ altra.da_mandarle|numero }}</small></div>{% endfor %}
+        <div class="nd-riga"><span>Scelte segnate</span><small class="numeri">{{ computer.scritti|numero }}</small></div>
+    </section>
+    <section>
+        <h2>Sulla chiavetta<small>{% if pacchetti %}{{ pacchetti|length|numero }} {{ "pacchetto" if pacchetti|length == 1 else "pacchetti" }}{% else %}Vuota{% endif %}</small></h2>
+        {% if comanda %}<form method="post" action="/sincronia/dove">
+            <input type="hidden" name="cartella" id="fu-pacchetti" value="{{ cartella_pacchetti }}">
+            <button class="nd-riga nd-lunga" type="button" data-esplora-campo="fu-pacchetti" data-esplora-titolo="La cartella dei pacchetti" data-esplora-manda><span>I pacchetti stanno in</span><small>{{ cartella_pacchetti or "scegli una cartella" }}</small>{{ icona("avanti", 14) }}</button>
+        </form>{% else %}<div class="nd-riga nd-lunga"><span>I pacchetti stanno in</span><small>{{ cartella_pacchetti }}</small></div>{% endif %}
+        {% if pacchetti %}{{ riga("nd-arrivati", "Quelli che ci sono", pacchetti|length|numero) }}{% endif %}
+    </section>
+    <section>
+        <h2>Di là<small>{% if not computer.altre %}Ancora nessuno{% elif computer.altre|length == 1 %}{{ computer.altre[0].nome }}{% else %}{{ computer.altre|length }} computer{% endif %}</small></h2>
+        {% for altra in computer.altre %}<div class="nd-riga"><span>Ultimo pacchetto{% if computer.altre|length > 1 %} di {{ altra.nome }}{% else %} suo{% endif %}</span><small>{{ altra.vista_il or "mai" }}</small></div>{% endfor %}
+    </section>
+</div>
+{% if comanda %}
+{% call completa("applica", "Apri il pacchetto", "/sincronia/applica") %}{% if serve_password %}{{ password() }}{% endif %}{% endcall %}
+{% call completa("costruisci", "Fai un pacchetto", "/sincronia/costruisci") %}
+    {% if computer.altre %}<label class="nd-campo">Per quale computer<select class="campo" name="per">{% for altra in computer.altre %}<option value="{{ altra.id }}">{{ altra.nome }}</option>{% endfor %}<option value="">per chiunque, riparte da zero</option></select></label>{% endif %}
+    {% if serve_password %}{{ password() }}<label class="nd-campo">Scrivila di nuovo<input class="campo" type="password" name="ancora" autocomplete="new-password" required></label>{% endif %}
+{% endcall %}
+{% endif %}
+{% if pacchetti %}{% call finestra("nd-arrivati", "I pacchetti", True) %}{{ gli_arrivati() }}{% endcall %}{% endif %}
+{% call finestra("nd-dettagli", "Come è andata", True) %}<pre class="righe-lavoro" id="righe-sincronia" {{ 'hidden' if not in_sincronia.righe }}>{{ in_sincronia.righe | join('\n') }}</pre>{% endcall %}
+{% endmacro %}
+
+{% block corpo %}
+<div class="corpo"><main class="zona-principale">
+<div class="pagina pagina-fuori" data-dove="{{ dove }}">
+<h1 class="solo-lettori">Dispositivi</h1>
+<div class="nd-finestre">{{ i_dispositivi() }}</div>
+{% if dove == "portatile" %}{{ il_portatile_nuovo() }}
+{% elif dove == "computer" %}{{ il_computer_nuovo() }}
+{% elif telefono %}{{ il_telefono_nuovo() }}
+{% else %}
+<div class="nd-via sola">
+    {{ schermo("fisso", "Fisso", ultime_foto[0] if ultime_foto else None, False) }}
+    <div class="nd-mezzo"><p class="nd-tit">Nessun telefono</p><p class="nd-sot">Le foto in tasca, cifrate e senza rete</p>{{ filo(False, False) }}
+        <div class="nd-tasti"><button class="tasto-comando accento" type="button" data-apri-finestra="aggiungi">{{ icona("piu", 17) }}Aggiungi un telefono</button></div></div>
+    {{ schermo("telefono", "Telefono", None, True) }}
+</div>
+{% endif %}
+{{ self.fu_aggiungi() }}
+</div>
+</main></div>
 {% endblock %}
 
 {% block coda %}

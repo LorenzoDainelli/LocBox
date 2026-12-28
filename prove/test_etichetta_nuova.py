@@ -86,6 +86,30 @@ def test_si_scrive_e_si_etichetta(archivio_pieno, pronto, nuova):
         gestore.stop()
 
 
+def test_il_clic_sulla_foto_apre_le_sagome(archivio_pieno, pronto, nuova):
+    gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
+    try:
+        _aperta(pagina)
+        pagina.locator("#media").click()
+        pagina.locator(".et-avviso", has_text="Prima scegli").wait_for()
+        assert pagina.locator(".sg-sulla-foto").count() == 0
+        pagina.keyboard.press("Control+f")
+        pagina.keyboard.type("mar")
+        pagina.keyboard.press("Enter")
+        pagina.wait_for_selector("#pillole .et-mio")
+        pagina.locator("#media").dblclick()
+        pagina.wait_for_timeout(500)
+        assert pagina.locator(".sg-sulla-foto").count() == 0
+        assert pagina.locator("body.et-intero").count() == 1
+        pagina.keyboard.press("Escape")
+        pagina.locator("#media").click()
+        pagina.wait_for_selector(".sg-sulla-foto #sg-salva")
+        assert not errori, errori
+    finally:
+        browser.close()
+        gestore.stop()
+
+
 def test_la_vista_albero_resta_e_si_ricorda(archivio_pieno, pronto, nuova):
     gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
     try:
@@ -99,6 +123,26 @@ def test_la_vista_albero_resta_e_si_ricorda(archivio_pieno, pronto, nuova):
         pagina.wait_for_selector("#pillole .et-mio")
         assert pagina.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errori, errori
+    finally:
+        browser.close()
+        gestore.stop()
+
+
+def test_il_clic_su_un_video_apre_le_sagome_ma_i_comandi_restano_suoi(archivio_pieno, pronto, nuova):
+    video = uno(archivio_pieno.connessione, "SELECT id FROM scatti WHERE genere = 'video' LIMIT 1")["id"]
+    gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
+    try:
+        pagina.goto(f"http://prova/officina?scatto={video}")
+        pagina.wait_for_selector("video#media")
+        pagina.wait_for_timeout(500)
+        posto = pagina.locator("#media").bounding_box()
+        in_mezzo = posto["x"] + posto["width"] / 2
+        pagina.mouse.click(in_mezzo, posto["y"] + posto["height"] - 60)
+        pagina.wait_for_timeout(400)
+        assert pagina.locator(".et-avviso", has_text="Prima scegli").count() == 0
+        pagina.mouse.click(in_mezzo, posto["y"] + posto["height"] / 3)
+        pagina.locator(".et-avviso", has_text="Prima scegli").wait_for()
+        assert pagina.evaluate("document.getElementById('media').paused")
     finally:
         browser.close()
         gestore.stop()

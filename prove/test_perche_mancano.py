@@ -124,7 +124,7 @@ def test_il_tasto_c_e_anche_mentre_lavora_un_altro_modello(archivio_misurabile, 
     comune.lavoro_ia.rifletti({"sta_lavorando": True})
     try:
         pagina = _cliente().get("/intelligenza").text
-        assert "Mancano 1 scatto" in pagina
+        assert "Manca 1 scatto" in pagina
         assert 'href="/intelligenza/perche-mancano"' in pagina
     finally:
         comune.lavoro_ia.riflesso = None

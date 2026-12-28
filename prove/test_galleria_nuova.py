@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 
 import pytest
 
@@ -26,7 +27,7 @@ def test_ha_tutti_gli_agganci_della_vecchia(cliente, nuova):
     persi = {a or b for a, b in agganci} - {"data-scheda", "data-pannello"}
     persi = {p for p in persi if p not in sorgente}
     assert not persi, persi
-    assert 'id="griglia"' in fatta and "Senza etichetta" in fatta
+    assert 'id="griglia"' in fatta and "Senza etichetta" not in fatta
 
 
 def test_filtri_e_selezione_nella_barra(archivio_pieno, nuova):
@@ -75,6 +76,44 @@ def test_filtri_e_selezione_nella_barra(archivio_pieno, nuova):
         pagina.mouse.move(80, 780)
         pagina.wait_for_timeout(700)
         assert pagina.evaluate("getComputedStyle(document.querySelector('.ga-misura')).opacity") == "1"
+        assert not errori, errori
+    finally:
+        browser.close()
+        gestore.stop()
+
+
+def test_due_animazioni_e_filtri_in_mezzo(archivio_pieno, nuova):
+    prepara(archivio_pieno)
+    gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 600)
+    try:
+        pagina.goto("http://prova/")
+        pagina.wait_for_selector(".scheda")
+        for largo in (1100, 1280, 1440, 1920):
+            pagina.set_viewport_size({"width": largo, "height": 600})
+            pagina.wait_for_timeout(120)
+            posti = [v.bounding_box() for v in pagina.locator("#fila-filtri > .tendina-filtro").all()]
+            fila = pagina.locator("#fila-filtri").bounding_box()
+            sinistra = posti[0]["x"] - fila["x"]
+            destra = fila["x"] + fila["width"] - posti[-1]["x"] - posti[-1]["width"]
+            assert sinistra >= 0 and abs(sinistra - destra) < 40, (largo, sinistra, destra)
+            vuoti = {round(b["x"] - a["x"] - a["width"]) for a, b in pairwise(posti)}
+            assert vuoti == {4 if largo <= 1180 else 14}, (largo, vuoti)
+        pillola = pagina.locator("#fila-filtri > .ba-pillola")
+
+        def visto(dove):
+            return float(dove.evaluate("(x) => getComputedStyle(x).opacity"))
+
+        persone = pagina.locator('[data-gruppo="persone"] > summary')
+        persone.hover()
+        pagina.wait_for_timeout(700)
+        assert visto(persone.locator(".ga-trova")) == 1 and visto(persone.locator(".ga-norma")) == 0
+        assert visto(pillola) == 0
+        pagina.locator('[data-gruppo="tipo"] > summary').hover()
+        pagina.wait_for_timeout(700)
+        assert visto(pillola) == 1 and visto(persone.locator(".ga-trova")) == 0
+        pagina.goto("http://prova/?da_fare=1")
+        pagina.locator(".ga-chip", has_text="senza etichetta").click()
+        pagina.wait_for_selector(".ga-chip", state="detached")
         assert not errori, errori
     finally:
         browser.close()

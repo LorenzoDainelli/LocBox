@@ -94,7 +94,9 @@ function ilPeso(conto) {
     barra.firstElementChild.style.width = `${Math.min(100, pieno)}%`;
     barra.classList.toggle("troppo", pieno > 100);
     detto.replaceChildren();
-    if (!spazio) {
+    if ("breve" in detto.dataset) {
+        detto.textContent = !spazio ? "" : pieno > 100 ? "Non ci sta" : "Ci sta";
+    } else if (!spazio) {
         detto.textContent = "Scrivi lo spazio libero e ti dico se ci sta.";
     } else if (pieno > 100) {
         const forte = document.createElement("b");
@@ -113,7 +115,8 @@ document.addEventListener("conto", (evento) => {
     const conto = evento.detail || {};
     ilPeso(conto);
     if (conto.senza_etichetta !== undefined) {
-        scrivi("senza-etichetta", conto.senza_etichetta === "0"
+        const breve = "breve" in (document.getElementById("senza-etichetta")?.dataset || {});
+        scrivi("senza-etichetta", breve ? conto.senza_etichetta : conto.senza_etichetta === "0"
             ? "Adesso sono tutte etichettate."
             : `${conto.senza_etichetta} scatti che ancora non stanno in nessun ramo.`);
     }

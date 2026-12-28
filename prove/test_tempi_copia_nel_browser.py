@@ -12,7 +12,7 @@ __all__ = ["cliente"]
 CASA = "http://localhost:8765"
 
 
-NON_COPIATO = "Non copiato: il testo è selezionato qui sotto, premi Ctrl+C"
+NON_COPIATO = "a mano"
 
 
 def _apri(p, cliente, permessi, rotto=None):
@@ -36,7 +36,7 @@ def _apri(p, cliente, permessi, rotto=None):
         risposta = cliente.request(richiesta.method, richiesta.url.replace(CASA, ""),
                                    content=richiesta.post_data_buffer,
                                    headers={k: v for k, v in richiesta.headers.items()
-                                            if k != "host"})
+                                            if k not in ("host", "origin", "referer")})
         rotta.fulfill(status=risposta.status_code, body=risposta.content,
                       headers={k: v for k, v in risposta.headers.items()
                                if k.lower() not in ("content-length", "content-encoding")})
@@ -47,17 +47,15 @@ def _apri(p, cliente, permessi, rotto=None):
 
 def _premi(pagina):
     pagina.goto(CASA + "/banco-prove#tempi")
-    pagina.evaluate("""() => {
-        const tasto = document.getElementById('tempi-copia');
-        window.scritte = [];
-        new MutationObserver(() => window.scritte.push(tasto.textContent))
-            .observe(tasto, { childList: true, characterData: true, subtree: true });
-    }""")
-    pagina.click("#tempi-copia")
-    pagina.wait_for_function(
-        "!['Copia i tempi', 'Preparo…'].includes(document.getElementById('tempi-copia').textContent)",
-        timeout=10000)
-    return pagina.text_content("#tempi-copia"), pagina.text_content("#tempi-testo")
+    pagina.wait_for_selector("#tempi")
+    with pagina.expect_response("**/api/dettagli-tecnici") as arrivato:
+        pagina.click('header.alta a[href="/impostazioni"]', button="right")
+    pagina.wait_for_selector("#tecnici-a-mano, #tecnici-copiati")
+    a_mano = pagina.locator("#tecnici-a-mano .tecnici-testo")
+    if a_mano.count():
+        return NON_COPIATO, a_mano.text_content()
+    risposta = arrivato.value
+    return ("Copiato" if risposta.ok else "guasto"), (risposta.json()["testo"] if risposta.ok else "")
 
 
 def test_copia_i_tempi_mette_il_testo_negli_appunti(cliente):
@@ -67,8 +65,9 @@ def test_copia_i_tempi_mette_il_testo_negli_appunti(cliente):
             stato, testo = _premi(pagina)
             assert not errori, errori
             assert stato == "Copiato"
-            assert testo.startswith("Tempi delle pagine")
-            assert pagina.evaluate("navigator.clipboard.readText()") == testo
+            copiato = pagina.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
+            assert copiato.startswith(testo) and "Tempi delle pagine" in testo
+            assert "ollegamento col portatile" in copiato or "del portatile" in copiato
         finally:
             browser.close()
 
@@ -106,7 +105,8 @@ def test_nella_finestra_del_programma_copia_il_programma(cliente):
             stato, testo = _premi(pagina)
             assert not errori, errori
             assert stato == "Copiato"
-            assert pagina.evaluate("window.copiati") == [testo]
+            [copiato] = pagina.evaluate("window.copiati")
+            assert copiato.startswith(testo) and "Tempi delle pagine" in testo
         finally:
             browser.close()
 
@@ -124,27 +124,16 @@ def test_se_il_programma_non_riesce_resta_selezionato(cliente):
             browser.close()
 
 
-def test_mentre_prepara_il_testo_il_tasto_lo_dice(cliente):
+def test_se_il_fisso_non_risponde_lo_dice_e_non_copia_niente(cliente):
     with sync_api.sync_playwright() as p:
-        browser, pagina, errori = _apri(p, cliente, permessi=True)
+        browser, pagina, errori = _apri(p, cliente, permessi=True, rotto="/api/dettagli-tecnici")
         try:
+            pagina.goto(CASA + "/persone")
+            pagina.evaluate("navigator.clipboard.writeText('prima')")
             stato, _ = _premi(pagina)
             assert not errori, errori
-            assert stato == "Copiato"
-            assert pagina.evaluate("window.scritte")[0] == "Preparo…"
-        finally:
-            browser.close()
-
-
-def test_se_i_tempi_del_fisso_non_arrivano_copia_il_resto_e_lo_dice(cliente):
-    with sync_api.sync_playwright() as p:
-        browser, pagina, errori = _apri(p, cliente, permessi=True, rotto="/api/tempi")
-        try:
-            stato, testo = _premi(pagina)
-            assert not errori, errori
-            assert stato == "Copiato"
-            assert testo.startswith("Tempi del fisso: non arrivati (Qualcosa non va (errore 500).)")
-            assert pagina.evaluate("navigator.clipboard.readText()") == testo
+            assert stato == "guasto"
+            assert pagina.evaluate("navigator.clipboard.readText()") == "prima"
         finally:
             browser.close()
 
@@ -159,6 +148,7 @@ def test_se_la_pagina_viene_rifiutata_copia_il_programma(cliente):
             stato, testo = _premi(pagina)
             assert not errori, errori
             assert stato == "Copiato"
-            assert pagina.evaluate("window.copiati") == [testo]
+            [copiato] = pagina.evaluate("window.copiati")
+            assert copiato.startswith(testo) and "Tempi delle pagine" in testo
         finally:
             browser.close()

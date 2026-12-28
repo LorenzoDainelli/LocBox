@@ -5,6 +5,7 @@
 .alta { position: relative; z-index: 70; display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 16px; background: var(--laterale); view-transition-name: barra; }
 .al-nome { display: flex; flex: none; align-items: center; gap: 12px; height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 17px; white-space: nowrap; cursor: pointer; }
 .al-nome b { font-weight: 650; }
+.al-nome .iconcina { will-change: transform; contain: strict; }
 .al-nome, .al-ic, .al-v { transition: background var(--gesto), color var(--gesto), transform var(--gesto) var(--uscita); }
 .al-nome:hover, .al-ic:hover, .al-ic.qui { background: var(--carta-sopra); color: var(--ink); }
 :is(.al-nome, .al-ic, .al-v):active { transform: scale(.97); }
@@ -61,3 +62,11 @@
 .senza-movimento .tendina-filtro::details-content { transition-duration: 0s; }
 @media (prefers-reduced-motion: reduce) { .al-posto .tendina-dentro, .sc-menu { transition-duration: 0s; } .al-posto .tendina-filtro::details-content { transition-duration: 0s; } }
 .al-giro::after { content: ""; position: absolute; inset: -1px; border: 2px solid var(--accento); border-radius: 50%; opacity: 0; pointer-events: none; }
+
+.con-albero-sopra .alta { z-index: 77; background: none; pointer-events: none; }
+.con-albero-sopra .alta > * { pointer-events: auto; }
+.con-albero-sopra .alta > .al-posto { visibility: hidden; pointer-events: none; }
+.con-albero-sopra .alta:has(#al-lancia[aria-expanded="true"]) { background: var(--laterale); pointer-events: auto; }
+.con-albero-sopra .al-tutto { z-index: 76; }
+#velo-albero.sotto-la-barra .an-testa { padding-right: calc(var(--an-a, 0px) + 12px); padding-left: calc(var(--an-da, 0px) + 6px); }
+#velo-albero.sotto-la-barra :is(.an-testa h1, #chiudi-albero) { display: none; }

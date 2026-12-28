@@ -25,7 +25,7 @@ async function guardaIlTravaso() {
             const ferma = document.getElementById("ferma-travaso");
             if (ferma) {
                 ferma.disabled = Boolean(dati.fermando);
-                ferma.textContent = dati.fermando ? "Mi sto fermando…" : "Fermati";
+                ferma.textContent = dati.fermando ? "Mi sto fermando…" : ferma.dataset.dice || "Fermati";
             }
             const dettagli = document.getElementById("dettagli-travaso");
             if (dettagli) {
@@ -43,12 +43,27 @@ async function guardaIlTravaso() {
     } catch (errore) {  }
 }
 
+const una = (n, sola, tante) => `${n} ${n === 1 ? sola : tante}`;
+
+function inBreve(dati) {
+    if (dati.non_so) return dati.non_so;
+    if (dati.aggiornato) return "Già aggiornato";
+    const altri = (dati.migliorate || 0) + (dati.cambiate || 0);
+    const pezzi = !dati.conosciuto ? ["La prima copia porta tutto"] : [
+        dati.nuove && una(dati.nuove, "scatto nuovo", "scatti nuovi"),
+        altri && una(altri, "cambiato", "cambiati"),
+        dati.tolte && `${dati.tolte} da togliere`,
+    ].filter(Boolean);
+    return [...(pezzi.length ? pezzi : ["Solo nomi cambiati"]), dati.tempo].filter(Boolean).join(", ");
+}
+
 async function guardaLeNovita() {
     const dove = document.getElementById("fu-novita");
     if (!dove) return;
     try {
         const dati = await chiedi(`/api/telefono/${dove.dataset.novita}/novita`);
         const testo = dati.a_parole || dati.non_so || "";
+        scrivi("fu-breve", inBreve(dati));
         dove.hidden = !testo;
         dove.textContent = testo;
         dove.classList.toggle("aggiornato", Boolean(dati.aggiornato));
@@ -65,6 +80,7 @@ async function guardaLeNovita() {
             tempo.hidden = false;
         }
     } catch (errore) {
+        scrivi("fu-breve", "");
         dove.hidden = true;
     }
 }

@@ -436,7 +436,7 @@ def test_prima_dei_primi_file_dice_che_arriva_dopo(importato):
     _metti(importato, "piccola.jpg", "breve.MOV")
     assert _manca(importato) == {"quanti": 2, "secondi": None,
                                  "riga": f"Quanto manca: {previsione.ARRIVA_DOPO}.",
-                                 "errore": ""}
+                                 "incompleta": True, "errore": ""}
 
 
 def test_con_le_foto_imparate_e_i_video_no(importato):

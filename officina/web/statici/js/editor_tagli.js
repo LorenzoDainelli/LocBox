@@ -1092,7 +1092,7 @@ async function ricarica(prendiIPezzi) {
 async function caricaLOnda() {
     const quante = Math.max(500, Math.min(20000, Math.ceil(durata() * 20)));
     try {
-        const risposta = await chiedi(unione ? `/api/tagli/anteprima/${mappa.chiave}/onda?quante=${quante}` : `/api/taglio/${scattoId}/onda?quante=${quante}`);
+        const risposta = await chiedi(unione ? `/api/tagli/anteprima/${mappa.chiave}/onda?quante=${quante}` : `/api/taglio/${scattoId}/onda?quante=${quante}`, { signal: attese.signal });
         picchi = risposta.picchi || [];
     } catch (sbaglio) {
         picchi = [];
@@ -1358,6 +1358,19 @@ function buttaLeScelte() {
     }).catch(() => {});
 }
 window.addEventListener("pagehide", buttaLeScelte);
+const attese = new AbortController();
+function liberaLeLinee() {
+    attese.abort();
+    $("tg-fotogrammi").querySelectorAll("img").forEach((immagine) => { if (!immagine.complete) immagine.removeAttribute("src"); });
+    if (ombra.paused) {
+        ombra.removeAttribute("src");
+        ombra.load();
+    }
+}
+window.navigation?.addEventListener("navigate", (evento) => {
+    if (evento.defaultPrevented || evento.destination.sameDocument || evento.downloadRequest !== null || siPerde()) return;
+    liberaLeLinee();
+});
 window.addEventListener("pageshow", (evento) => { if (evento.persisted && copre?.acceso()) window.location.reload(); });
 
 requestAnimationFrame((ora) => { ultimoPasso = ora; passo(ora); });

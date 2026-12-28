@@ -9,7 +9,7 @@ from prove.test_luoghi_nel_browser import apri, prepara
 
 from .test_web import cliente as cliente_web  # noqa: F401
 
-PAGINE = ("/", "/persone", "/luoghi", "/tempo", "/sistemare", "/importazione",
+PAGINE = ("/", "/persone", "/luoghi", "/sistemare", "/importazione",
           "/miglioramento", "/fuori", "/impostazioni", "/banco-prove", "/lavoro")
 
 
@@ -76,16 +76,24 @@ def test_il_menu_si_usa_con_mouse_e_tastiera(aperta):
 
 def test_l_anello_racconta_i_lavori(aperta):
     pagina, errori = aperta
-    pagina.route("**/api/in-corso", lambda rotta: rotta.fulfill(json={"lavori": [
-        {"nome": "Doppioni", "dove": "/doppioni", "percento": 40, "detto": "40 di 100"}]}))
+    lavori = [{"nome": "Prova sul video", "dove": "/prova-sul-video", "percento": 40, "detto": "2 di 3"},
+              {"nome": "Miglioramento", "dove": "/miglioramento", "percento": 0, "aspetta": True,
+               "detto": "in fila per la scheda video"}]
+    pagina.route("**/api/in-corso", lambda rotta: rotta.fulfill(json={"lavori": lavori}))
     pagina.goto("http://prova/persone")
     giro = pagina.locator(".al-giro")
     giro.wait_for(state="visible")
     assert giro.inner_text() == "40%"
     giro.click()
-    assert "Doppioni" in pagina.locator("#al-lavori-elenco").inner_text()
+    elenco = pagina.locator("#al-lavori-elenco").inner_text()
+    assert "40% · 2 di 3" in elenco and "in fila per la scheda video" in elenco and "0% ·" not in elenco.replace("40% ·", "")
     pagina.keyboard.press("Escape")
     assert pagina.locator("#al-lavori-elenco").is_hidden()
+    del lavori[1]
+    pagina.reload()
+    giro.wait_for(state="visible")
+    giro.click()
+    pagina.wait_for_url("**/prova-sul-video")
     assert not errori
 
 

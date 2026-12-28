@@ -55,7 +55,6 @@ FOGLI_DELLE_SCHERMATE = (
     "senza_data",
     "intelligenza",
     "in3d",
-    "tempo",
     "ritocca",
     "foto_profilo",
 )
@@ -129,7 +128,6 @@ _DOVE_STA = {
     "galleria": "foto",
     "persone": "foto",
     "luoghi": "foto",
-    "tempo": "foto",
     "scatto": "foto",
     "lavoro": "officina",
     "officina": "officina",
@@ -197,7 +195,6 @@ def barra_di_navigazione(qui: str, totale_scatti: int, conti: dict) -> list[dict
         stanza("/", "Galleria", "foto", totale_scatti),
         stanza("/persone", "Persone", "persone", conti["persone"]),
         stanza("/luoghi", "Luoghi", "luoghi", conti["luoghi"]),
-        stanza("/tempo", "Tempo e mappa", "calendario"),
     ]
     lavoro_stanze = [
         stanza("/importazione", "Aggiungi scatti", "aggiungi"),

@@ -336,7 +336,8 @@ def quanto_manca(connessione: sqlite3.Connection, versione: str, *, ora: float,
         previsti.add(riga["genere"])
         quanti += 1
     sbaglia = errore(connessione, versione)
-    fuori: dict = {"quanti": len(righe), "secondi": None, "riga": "", "errore": ""}
+    fuori: dict = {"quanti": len(righe), "secondi": None, "riga": "", "errore": "",
+                  "incompleta": bool(mancano)}
     if quanti:
         fuori["secondi"] = totale
         fuori["riga"] = (f"{_nomi(previsti, quanti).capitalize()} in coda mancano "

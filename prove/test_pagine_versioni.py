@@ -141,9 +141,10 @@ def test_telefono_e_computer_hanno_la_loro_pagina(cliente):
     assert "data-sfoglia" in pagina
     assert 'id="peso-totale"' in pagina and 'id="non-etichettate" checked' in pagina
     assert '<dialog class="finestra larga" id="scelte"' in pagina
-    assert len(re.findall(r'class="carta fu-passo[ "]', pagina)) == 3
+    assert re.findall(r"<h2>(Cosa ci va|Dove passa|Cosa torna)<", pagina) == [
+        "Cosa ci va", "Dove passa", "Cosa torna"]
     pagina = cliente.get("/fuori?dove=computer").text
-    assert "Fai il pacchetto" in pagina and 'action="/sincronia/dove"' in pagina
+    assert "Fai un pacchetto" in pagina and 'action="/sincronia/dove"' in pagina
     pagina = cliente.get("/fuori?dove=portatile").text
     assert 'action="/schermo/apri"' in pagina and 'id="selezione"' not in pagina
 

@@ -177,6 +177,7 @@ def test_tenere_premuto_un_filtro_lo_apre(nuova):
 
 
 def test_il_giro_dei_lavori_finisce_con_la_spunta(nuova):
+    nuova.route("**/api/in-corso", lambda rotta: rotta.fulfill(status=204))
     nuova.goto("http://prova/")
     manda = """(elenco) => document.dispatchEvent(new CustomEvent("lavori-in-corso", { detail: elenco }))"""
     nuova.evaluate(manda, [{"nome": "Volti", "percento": 95}])

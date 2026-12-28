@@ -14,7 +14,6 @@ FOGLIO = (Path(__file__).resolve().parent.parent
 CON_COLONNA = ["/elenchi", "/doppioni", "/impostazioni", "/stato", "/senza-data",
                "/scatto/1", "/telefono", "/fuori", "/importazione", "/miglioramento",
                "/persone", "/persone/mazzo", "/persone/cassetto", "/luoghi",
-               "/tempo",
                "/benvenuto/pronto"]
 
 

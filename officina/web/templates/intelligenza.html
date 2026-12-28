@@ -93,11 +93,11 @@
                 <span class="bollino bene">Tutti {{ L.fatti }}</span>
                 {% elif manca_scatti == 0 %}
                 {% if ripasso > 0 %}
-                <span class="bollino attenzione">Persone già guardate. Da completare: figure in 3D, parti od oggetti</span>
+                <span class="bollino attenzione">{{ ripasso|numero }} {{ 'scatto' if ripasso == 1 else 'scatti' }} da completare</span>
                 {% elif k == "corpi" %}
                 <span class="bollino attenzione">{{ pezzi|numero }} {{ 'stanza' if pezzi == 1 else 'stanze' }} in 3D da aggiornare</span>
                 {% else %}
-                <span class="bollino attenzione">Mancano {{ pezzi|numero }} {{ 'sagoma' if pezzi == 1 else 'sagome' }} da imparare</span>
+                <span class="bollino attenzione">{{ 'Manca' if pezzi == 1 else 'Mancano' }} {{ pezzi|numero }} {{ 'sagoma' if pezzi == 1 else 'sagome' }} da imparare</span>
                 {% endif %}
                 {% elif in_fila %}
                 <span class="bollino" data-fila-scritta>In fila</span>
@@ -106,7 +106,7 @@
                 {% elif fatti == 0 %}
                 <span class="bollino">Mai {{ L.fatti }}</span>
                 {% else %}
-                <span class="bollino attenzione">Mancano {{ manca_scatti|numero }} {{ 'scatto' if manca_scatti == 1 else 'scatti' }}</span>
+                <span class="bollino attenzione">{{ 'Manca' if manca_scatti == 1 else 'Mancano' }} {{ manca_scatti|numero }} {{ 'scatto' if manca_scatti == 1 else 'scatti' }}</span>
                 {% if k == "impronte" %}<a class="tasto-comando nudo piccolo" href="/intelligenza/perche-mancano">Perché mancano?</a>{% endif %}
                 {% endif %}
             </div>

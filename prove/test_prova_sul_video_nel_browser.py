@@ -116,49 +116,53 @@ def test_la_fila_salvata_si_riprende_e_si_svuota(
     assert prova_sul_video.fila_salvata(pronto["archivio"]) == []
 
 
-def test_i_dettagli_tecnici_si_copiano_senza_scorrere(pronto, cliente, navigatore):  # noqa: F811
+def test_i_dettagli_tecnici_si_copiano_dal_tasto_impostazioni(pronto, cliente, navigatore):  # noqa: F811
     letti = {}
 
     def leggi(pagina):
         pagina.evaluate("""() => Object.defineProperty(navigator, "clipboard", {
             value: { writeText: async (testo) => { window.copiato = testo; } },
         })""")
-        tasto = pagina.locator("#pv-copia-tasto")
-        letti["tasto"], letti["alta"] = tasto.bounding_box(), pagina.viewport_size["height"]
-        if os.environ.get("FOTO_DEL_TASTO"):
-            pagina.screenshot(path=os.environ["FOTO_DEL_TASTO"])
-        tasto.click()
-        pagina.wait_for_selector("#pv-copia-tasto.copiati")
+        pagina.locator('header.alta a[href="/impostazioni"]').click(button="right")
+        pagina.wait_for_function("() => window.copiato")
         letti["copiato"] = pagina.evaluate("window.copiato")
-        letti["riserva"] = pagina.locator(".tecnici-riserva").is_visible()
-        letti["quanti"] = pagina.get_by_text("Copia i dettagli tecnici").count()
+        letti["tasti"] = pagina.get_by_text("Dettagli tecnici", exact=True).count()
 
     assert _guarda(navigatore, cliente, "/prova-sul-video", leggi) == []
-    assert letti["tasto"]["y"] + letti["tasto"]["height"] <= letti["alta"]
-    assert "prova sul video" in letti["copiato"]
-    assert not letti["riserva"] and letti["quanti"] == 0
+    assert "prova sul video" in letti["copiato"] and letti["tasti"] == 0
 
 
-def test_se_non_cambia_niente_le_tabelle_non_si_rifanno(
+def test_mentre_prova_la_percentuale_sta_in_alto_senza_scorrere(
         pronto, cliente, navigatore, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(prova_sul_video, "ogni_quanti", lambda: 20)
-    prova, _ = _prova(pronto, _bravi(), monkeypatch, causa=True)
+    prova, _ = _prova(pronto, _bravi(futuro=solo_facili, lontane_futuro=lambda f: True), monkeypatch)
     prova._corri(pronto["file_id"], pronto["chiave"], pronto["video"])
-    monkeypatch.setattr(prova_sul_video, "la_prova", lambda archivio: prova)
+    stato = prova.come_va()
+    stato.update(sta_lavorando=True, tutto=34.8, manca=2400, in_pausa=False, dove="modo 2 di 5")
+    stato["coda"].update(adesso=f"{pronto['file_id']}:{pronto['chiave']}", numero=1, totale=3, manca=7200)
+    vero = cliente.request
+
+    def finto(metodo, indirizzo, **altro):
+        if indirizzo == INDIRIZZO:
+            import httpx
+
+            return httpx.Response(200, json=stato)
+        return vero(metodo, indirizzo, **altro)
+
+    monkeypatch.setattr(cliente, "request", finto)
     letti = {}
 
     def leggi(pagina):
-        pagina.wait_for_function("document.querySelectorAll('#pv-tabelle table').length > 0")
-        pagina.evaluate("""() => { window.prima = document.querySelector('#pv-tabelle table'); }""")
-        with pagina.expect_response("**" + INDIRIZZO) as risposta:
-            pagina.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-        dati = risposta.value.json()
-        pagina.wait_for_timeout(200)
-        letti["uguale"] = pagina.evaluate(
-            "window.prima === document.querySelector('#pv-tabelle table')")
-        letti["causa"] = set(dati["voci"][0]["esito"]["causa"])
+        pagina.set_viewport_size({"width": 1440, "height": 760})
+        letti["quanto"] = pagina.inner_text("#bn-quanto")
+        letti["cosa"], letti["fine"] = pagina.inner_text("#bn-cosa"), pagina.inner_text("#bn-fine")
+        letti["ferma"], letti["foto"] = pagina.locator("#pv-ferma").bounding_box(), pagina.locator("#bn-quadro").bounding_box()
+        letti["numeri"] = pagina.locator("#bn-numeri").bounding_box()
+        letti["velo"] = pagina.locator("#bn-quadro.lavora").count()
+        if os.environ.get("FOTO_IN_PROVA"):
+            pagina.screenshot(path=os.environ["FOTO_IN_PROVA"])
 
     assert _guarda(navigatore, cliente, "/prova-sul-video", leggi) == []
-    assert letti["uguale"]
-    assert "confronto" in letti["causa"]
-    assert not letti["causa"] & {"due_sensi", "due_pezzi", "taglio", "distanze"}
+    assert letti["quanto"] == "34%" and "modo 2 di 5" in letti["cosa"] and letti["velo"] == 1
+    assert "circa 40 min" in letti["fine"] and "prova 1 di 3" in letti["fine"]
+    assert letti["ferma"]["y"] + letti["ferma"]["height"] < letti["foto"]["y"]
+    assert letti["numeri"]["y"] + letti["numeri"]["height"] <= 760

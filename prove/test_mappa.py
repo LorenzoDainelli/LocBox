@@ -133,7 +133,7 @@ def test_la_mappa_manda_la_forma_non_le_coordinate(cliente):
 def test_la_mappa_non_e_piu_una_pagina(cliente):
     risposta = cliente.get("/albero", follow_redirects=False)
     assert risposta.status_code == 303
-    assert risposta.headers["location"] == "/officina?albero=1"
+    assert risposta.headers["location"] == "/?albero=1"
 
     da_foto = cliente.get("/albero?da=foto", follow_redirects=False)
     assert da_foto.headers["location"] == "/?albero=1"
@@ -142,7 +142,7 @@ def test_la_mappa_non_e_piu_una_pagina(cliente):
 def test_da_fuori_non_si_decide_dove_finisce_il_browser(cliente):
     risposta = cliente.get("/albero?da=https://altrove.example/rubo",
                            follow_redirects=False)
-    assert risposta.headers["location"] == "/officina?albero=1"
+    assert risposta.headers["location"] == "/?albero=1"
 
 
 def test_la_mappa_arriva_come_pezzo_e_non_come_pagina(cliente):

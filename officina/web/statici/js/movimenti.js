@@ -117,11 +117,16 @@ function iconcine() {
         sopra.addEventListener("blur", segna(false));
         return s;
     });
+    const scrivi = (g, dove) => {
+        if (g.dove === dove) return;
+        g.dove = dove;
+        g.setAttribute("transform", dove);
+    };
     const metti = (svg, q) => {
-        svg.querySelector("[data-c]").setAttribute("transform", `translate(0 ${f(IC_BASE + q.y)}) rotate(${f(q.r)} 100 166)`);
+        scrivi(svg.querySelector("[data-c]"), `translate(0 ${f(IC_BASE + q.y)}) rotate(${f(q.r)} 100 166)`);
         svg.querySelectorAll("[data-o]").forEach((g) => {
             const cx = +g.dataset.o, ay = 101;
-            g.setAttribute("transform", `translate(${f(cx + q.ex)} ${f(ay + q.ey)}) rotate(${f(q.er)}) skewX(${f(q.k)}) ` +
+            scrivi(g, `translate(${f(cx + q.ex)} ${f(ay + q.ey)}) rotate(${f(q.er)}) skewX(${f(q.k)}) ` +
                 `scale(${f(q.sx)} ${f(q.sy)}) translate(${-cx} ${-ay})`);
         });
     };

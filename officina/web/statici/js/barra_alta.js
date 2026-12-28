@@ -67,7 +67,11 @@ function accanto(da, tasto) {
 }
 
 lancia.addEventListener("click", () => (aperto() ? chiudi() : apri()));
-giro.addEventListener("click", () => mostraLavori(tendina.hidden));
+giro.addEventListener("click", () => {
+    const righe = tendina.querySelectorAll(".un-lavoro");
+    if (righe.length === 1) righe[0].click();
+    else mostraLavori(tendina.hidden);
+});
 tutto.addEventListener("click", (evento) => {
     if (evento.target.closest("[data-apri-albero], [data-apri-novita]")) chiudi(false);
     else if (!evento.target.closest("a")) chiudi();
@@ -183,8 +187,7 @@ document.addEventListener("lavori-in-corso", ({ detail }) => {
     orologio = 0;
     const nasce = lavori.hidden;
     lavori.hidden = false;
-    const noti = detail.map((l) => l.percento).filter((p) => p != null);
-    const quanto = noti.length ? Math.round(noti.reduce((a, b) => a + b, 0) / noti.length) : null;
+    const quanto = detail[0].percento == null ? null : Math.round(detail[0].percento);
     giro.classList.toggle("senza", quanto === null);
     if (quanto === null) {
         cancelAnimationFrame(giri);

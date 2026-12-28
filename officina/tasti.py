@@ -21,7 +21,6 @@ ZONE: dict[str, str] = {
     "pacchetto": "Scatti del pacchetto",
     "albero": "Albero",
     "luoghi": "Luoghi",
-    "tempo": "Linea del tempo",
     "rivedi": "Revisione del miglioramento e dei ritocchi",
 }
 
@@ -147,13 +146,6 @@ COMANDI: tuple[Comando, ...] = (
 
     _c("luoghi.cerca", "Va alla ricerca dei luoghi", "/"),
 
-    _c("tempo.sinistra", "Sposta la vista a sinistra", "ArrowLeft"),
-    _c("tempo.destra", "Sposta la vista a destra", "ArrowRight"),
-    _c("tempo.su", "Sposta la vista in su", "ArrowUp"),
-    _c("tempo.giu", "Sposta la vista in giù", "ArrowDown"),
-    _c("tempo.piu", "Ingrandisce", "+", "="),
-    _c("tempo.meno", "Rimpicciolisce", "-", "_"),
-    _c("tempo.tutto", "Mostra tutti i punti", "0"),
 
     _c("rivedi.approva", "Approva", "A"),
     _c("rivedi.rifiuta", "Rifiuta", "R"),

@@ -2087,8 +2087,23 @@ document.addEventListener("keydown", (evento) => {
         mettiZoom();
     });
     window.addEventListener("pointerup", () => { da = null; });
+    let premuta = null, attesa = 0;
+    scena.addEventListener("pointerdown", (evento) => {
+        const sopraIComandi = evento.target.controls && evento.clientY > evento.target.getBoundingClientRect().bottom - 80;
+        premuta = evento.button === 0 && evento.target.id === "media" && !sopraIComandi ? [evento.clientX, evento.clientY] : null;
+    });
+    scena.addEventListener("click", (evento) => {
+        const daLi = premuta;
+        premuta = null;
+        if (!daLi || evento.target.id !== "media" || evento.detail > 1 || st.zoom.k > 1 || st.intero || !document.querySelector("[data-nuova]")) return;
+        if (Math.hypot(evento.clientX - daLi[0], evento.clientY - daLi[1]) > 5) return;
+        evento.preventDefault();
+        clearTimeout(attesa);
+        attesa = setTimeout(() => apriSagomeEParole(), 220);
+    });
     scena.addEventListener("dblclick", (evento) => {
         if (!evento.target.closest("#quadro")) return;
+        clearTimeout(attesa);
         evento.preventDefault();
         if (st.zoom.k > 1) { st.zoom = { k: 1, x: 0, y: 0 }; mettiZoom(); }
         else intero(!st.intero);

@@ -63,7 +63,6 @@
                 <p class="in-fila"><span class="bollino attenzione">Non so dov'è</span><span class="minuscolo tenue">Dagli le coordinate, o metti qui qualche foto col GPS.</span></p>
                 {% endif %}
                 <div class="in-fila">
-                    {% if dove and dove.da != 'padre' %}<a class="tasto-comando" href="/tempo?posto={{ luogo.posto_id }}">{{ icona('bussola', 14) }} Sulla mappa</a>{% endif %}
                     <button class="tasto-comando" type="button" data-azione="coordinate">Coordinate</button>
                 </div>
             {% endcall %}

@@ -11,7 +11,7 @@ PAGINE = (
     "/", "/lavoro", "/intelligenza", "/miglioramento", "/miglioramento/rivedi",
     "/stato", "/impostazioni",
     "/officina", "/albero", "/doppioni", "/sistemare", "/senza-data", "/persone",
-    "/persone/mazzo", "/persone/cassetto", "/luoghi", "/tempo", "/elenchi", "/importazione",
+    "/persone/mazzo", "/persone/cassetto", "/luoghi", "/elenchi", "/importazione",
     "/novita", "/telefono", "/sincronia",
     "/scatto/1", "/ritocco", "/ritocco/rivedi",
 )

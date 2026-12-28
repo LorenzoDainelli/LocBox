@@ -7,10 +7,24 @@
 {% block pv_comandi %}{% endblock %}
 
 {% block pv_corpo %}
+<section class="bn-lavoro" id="bn-lavoro" aria-label="La prova in corso">
+    <b class="bn-quanto numeri" id="bn-quanto" hidden></b>
+    <div class="bn-dice" role="status">
+        <p id="bn-cosa" hidden></p>
+        <p class="tenue numeri" id="bn-fine" hidden></p>
+        <p class="tenue" id="pv-stato"></p>
+    </div>
+    <div class="bn-comandi">
+        <button class="tasto-comando" type="button" id="pv-ferma" hidden>Ferma</button>
+        <button class="tasto-comando accento" type="button" id="pv-riprendi" hidden>Riprendi</button>
+        <button class="bn-quieto" type="button" id="pv-svuota" hidden>Svuota la fila</button>
+    </div>
+    <i class="bn-barra" id="bn-barra" hidden></i>
+</section>
 <section class="bn-scena" id="bn-scena" hidden>
     <div class="bn-video" id="bn-video" role="group" aria-label="I video"></div>
     <div class="bn-mezzo">
-        <img class="bn-foto" id="bn-foto" alt="">
+        <div class="bn-quadro" id="bn-quadro"><img class="bn-foto" id="bn-foto" alt=""><i></i></div>
         <p class="bn-grosso"><b class="numeri" id="bn-voto"></b> <span class="tenue" id="bn-oggi"></span></p>
         <dl class="bn-numeri" id="bn-numeri"></dl>
         <p class="tenue" id="bn-come"></p>
@@ -29,12 +43,13 @@
         <div class="bn-elenco" id="bn-elenco"></div>
     </div>
 </section>
-<div class="bn-lavoro">{{ comandi_della_prova() }}</div>
 <details class="bn-dettagli" id="bn-dettagli">
     <summary>Tutti i numeri e la fila</summary>
+    <p id="pv-dove" hidden></p>
+    <div id="pv-avanza" hidden></div>
     {{ super() }}
+    <p><button class="tasto-comando" type="button" id="pv-in-coda" disabled>Metti in coda</button></p>
 </details>
-{{ dettagli_tecnici() }}
 {% endblock %}
 
 {% block coda %}

@@ -1,14 +1,12 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import RedirectResponse, Response
 
 from officina.archivio import accesso
 from officina.modello import mappa, scatti
 from officina.modello.scatti import Filtro
-
 from officina.web import vista
-from officina.web.strade import base
 
 strada = APIRouter()
 
@@ -23,21 +21,9 @@ def _periodo(richiesta: Request) -> tuple[str | None, str | None]:
     return dal, al
 
 
-@strada.get("/tempo", response_class=HTMLResponse)
-def pagina_tempo(richiesta: Request):
-    archivio = accesso.aperto()
-    with archivio.lettura() as connessione:
-        dati = {"mesi": mappa.mesi(connessione),
-                "posti": mappa.nomi_dei_posti(connessione),
-                "senza_data": mappa.quanti_senza_data(connessione)}
-    dal, al = _periodo(richiesta)
-    dati["dal"], dati["al"] = dal, al
-    return base.pagine.TemplateResponse(richiesta, "tempo.html", {
-        **base.comune(richiesta, "tempo"),
-        "senza_data": dati["senza_data"],
-        "con_data": sum(m["quanti"] for m in dati["mesi"]),
-        "dati_del_tempo": vista.json_per_la_pagina(dati),
-    })
+@strada.get("/tempo")
+def pagina_tempo():
+    return RedirectResponse("/luoghi", status_code=303)
 
 
 @strada.get("/api/tempo/punti")

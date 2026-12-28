@@ -1,7 +1,64 @@
 [
   {
-    "numero": 50,
+    "numero": 51,
     "versione": null,
+    "data": "28 dicembre",
+    "titolo": "Dispositivi e Galleria come nell'emulatore",
+    "semplice": [
+      [
+        "telefono",
+        "La pagina Dispositivi è rifatta: in alto il fisso, il dispositivo e quanto pesa la copia, sotto tre colonne. Diario, copie di prima e password si aprono in una finestra."
+      ],
+      [
+        "cerca",
+        "I filtri della Galleria stanno al centro e più distanziati. Passando su Nodi, Persone, Oggetti e Luoghi compare la lente; su Periodo, Tipo e Altro scorre il riquadro."
+      ],
+      [
+        "etichetta",
+        "«Senza etichetta» non è più nella barra della Galleria. Quegli scatti li trovi in Etichetta."
+      ],
+      [
+        "etichetta",
+        "In Etichetta, un clic sullo scatto apre sagome e parole. Il doppio clic lo mette a tutto schermo."
+      ],
+      [
+        "modifica",
+        "Chiudere la Modifica di un video è più veloce: non aspetta più le miniature della striscia."
+      ],
+      [
+        "x",
+        "«Tempo e mappa» non c'è più: la mappa è in Luoghi."
+      ],
+      [
+        "menu",
+        "Nell'Albero dei nodi resta in alto la barra di sempre, con il menu per cambiare pagina."
+      ],
+      [
+        "video",
+        "Nella Prova sul video la percentuale, l'orario di fine e «Ferma» stanno in alto: non serve più scorrere. I dettagli tecnici si copiano col destro su Impostazioni."
+      ],
+      [
+        "cerca",
+        "Il cerchio in alto adesso conta anche la Prova sul video, le gare e la Modifica. Con più lavori segna la parte fatta sul totale: finiti 2 lavori su 4 dell'Intelligenza artificiale, segna 50%."
+      ],
+      [
+        "scintilla",
+        "Pagine più fluide: la fotina del logo non fa più ridisegnare tutta la pagina, e l'Albero dei nodi si apre con meno scatti."
+      ],
+      [
+        "etichetta",
+        "In Tempi delle pagine non c'è più «Copia i tempi»: si copiano col destro su Impostazioni."
+      ]
+    ],
+    "tecnico": [
+      "<code>barra_animata.js</code>: con <code>data-solo</code> il riquadro scorre solo sulle voci indicate.",
+      "<code>editor_tagli.js</code>: all'uscita interrompe miniature e onda ancora in arrivo, che tenevano occupate le connessioni.",
+      "<code>/tempo</code> porta a <code>/luoghi</code>."
+    ]
+  },
+  {
+    "numero": 50,
+    "versione": "2.0.0-beta.349",
     "data": "28 dicembre",
     "titolo": "Ritaglia, Raddrizza e Luce per le foto",
     "semplice": [

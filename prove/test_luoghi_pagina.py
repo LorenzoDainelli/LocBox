@@ -130,7 +130,6 @@ def test_la_lista_dei_luoghi_ha_solo_gli_album_e_niente_proposte(archivio_pieno,
     for frase in ("Collegamenti fatti da questa pagina", "Dov'è questo posto?",
                   "Vista ad albero", "Usa un albero che hai già come Luoghi"):
         assert pagina.index(frase) > altro, frase
-    assert pagina.rindex('href="/tempo"') > altro
 
 
 def test_i_luoghi_senza_punto_sulla_mappa_e_il_punto_da_una_foto(archivio_pieno, cliente):
