@@ -277,6 +277,7 @@ def pagina_blocco(richiesta: Request):
         "sbagliata": bool(richiesta.query_params.get("sbagliata")),
         "occupato": tentativi.MESSAGGIO_OCCUPATO if richiesta.query_params.get("occupato") else "",
         "aspetta": tentativi.messaggio_di_attesa(attesa) if attesa else "",
+        "attesa_secondi": attesa,
         "con_windows": chi == "qui" and _c_e_il_sigillo(),
     })
 

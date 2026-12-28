@@ -1,0 +1,50 @@
+{% extends "vecchia/scatto.html" %}
+{% from "_icone.html" import icona %}
+{% from "_ritocca.html" import tasto_ritocca %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/scatto.css') }}">
+<script>try { if (sessionStorage.getItem("ft.pieno") === "1") document.documentElement.classList.add("ft-pieno"); } catch (errore) { }</script>{% endblock %}
+
+{% block posto %}
+<div class="sc-riga" role="toolbar" aria-label="Cosa fare con questo scatto">
+    <a class="al-ic" href="{{ ritorno }}" data-torna aria-label="Indietro a {{ torna_a }}">{{ icona('indietro', 20) }}</a>
+    <b class="sc-quando">{{ quando }}</b>
+    {% if vicini.posizione %}<span class="sc-conto numeri">{{ vicini.posizione|numero }} di {{ vicini.totale|numero }}</span>{% endif %}
+    {% if nell_archivio and nell_archivio.perche == 'trovata' and not nell_archivio.persa %}<span class="sc-nota ft-dall-archivio">Dall'Archivio sicuro</span>{% endif %}
+    {% if tagliato_da and tagliato_da.scatto_id %}<a class="sc-nota" href="/scatto/{{ tagliato_da.scatto_id }}">{{ 'Unione di tagli' if tagliato_da.genere == 'unione' else 'Tagliato da un video' }}</a>{% endif %}
+    {% if tagliati %}<button class="sc-nota" type="button" data-vedi-tagli>{{ tagliati|length }} {{ 'taglio' if tagliati|length == 1 else 'tagli' }}</button>{% endif %}
+    <div class="sc-azioni ba" data-barra-animata>
+        {% if movimento %}<button class="ba-t ft-live" type="button" id="accendi-la-live" aria-pressed="false">◎ LIVE</button>{% endif %}
+        <button class="ba-t sc-cuore" type="button" data-cuore data-scatto="{{ scatto.id }}" aria-pressed="{{ 'true' if cuore else 'false' }}" aria-label="Preferita">{{ icona('cuore', 18) }}</button>
+        <button class="ba-t" type="button" data-apri-info aria-expanded="false" aria-controls="ft-info">{{ icona('info', 18) }}<span>Info</span></button>
+        <button class="ba-t" type="button" data-apri-nodi aria-expanded="false" aria-controls="ft-nodi" data-tasto-titolo="scatto.nodi">{{ icona('etichetta', 18) }}<span>Nodi</span><em data-quanti-nodi></em></button>
+        <button class="ba-t {{ 'sc-piena' if scatto.nota }}" type="button" data-apri-nota aria-controls="ft-info">{{ icona('nota', 18) }}<span>Nota</span></button>
+        <button class="ba-t" type="button" data-pieno aria-label="Schermo intero">{{ icona('intero', 18) }}</button>
+        <button class="ba-t" type="button" data-apri-altro aria-expanded="false" aria-haspopup="true" aria-controls="ft-menu-altro" aria-label="Altro">{{ icona('puntini', 18) }}</button>
+    </div>
+    <div class="sc-menu" id="ft-menu-altro" data-menu-altro hidden>
+        <button class="ga-voce" type="button" data-stella data-scatto="{{ scatto.id }}" aria-pressed="{{ 'true' if scatto.evidenziato else 'false' }}">{{ icona('mucchi', 18) }}<span class="sc-no">Metti da parte</span><span class="sc-si">Rimetti in Galleria</span></button>
+        {% if corpi_visti %}<button class="ga-voce" type="button" data-mostra-corpi aria-pressed="false">{{ icona('persona', 18) }}Mostra i corpi<span class="tenue">{{ corpi_visti|length }}</span></button>{% endif %}
+        {% if in3d %}<button class="ga-voce" type="button" data-apri-3d aria-haspopup="dialog" aria-controls="in3d">{{ icona('cubo', 18) }}Guarda in 3D</button>{% endif %}
+        <a class="ga-voce" href="/?simili={{ scatto.id }}">{{ icona('cerca', 18) }}Cerca quelli che gli somigliano</a>
+        {% if miglioria and miglioria.stato == 'da_rivedere' %}<a class="ga-voce" href="/miglioramento/rivedi">{{ icona('scintilla', 18) }}Rivedi la versione migliorata</a>
+        {% elif miglioria and miglioria.stato == 'approvata' %}<span class="ga-voce ferma">{{ icona('scintilla', 18) }}Già migliorata</span>
+        {% elif miglioria %}<a class="ga-voce" href="/miglioramento">{{ icona('scintilla', 18) }}In coda per il miglioramento</a>
+        {% elif si_puo_migliorare %}<button class="ga-voce" type="button" id="migliora-scatto" data-scatto="{{ scatto.id }}" {{ 'data-interi' if tagliati }}>{{ icona('scintilla', 18) }}{{ "Migliora anche l'originale intero" if tagliati else 'Migliora' }}</button>{% endif %}
+        <form method="post" action="/scatto/{{ scatto.id }}/fuori-archivio">
+            <input type="hidden" name="fuori" value="{{ 0 if scatto.fuori_archivio else 1 }}">
+            <button class="ga-voce" type="submit">{{ icona('disco', 18) }}{{ "Rimetti in archivio" if scatto.fuori_archivio else "Metti fuori archivio" }}</button>
+        </form>
+    </div>
+    {% if principale and not non_si_apre %}{% if scatto.genere == 'video' %}<a class="tasto-comando sc-modifica" href="/taglio/{{ scatto.id }}" data-apri-taglia>{{ icona('modifica', 16) }} Modifica</a>{% else %}{{ tasto_ritocca(principale.id, ('scatto ' ~ (vicini.posizione|numero) ~ ' di ' ~ vicini.totale) if vicini.posizione else '', classe='tasto-comando sc-modifica', testo='Modifica', simbolo='modifica') }}{% endif %}{% endif %}
+</div>
+<p class="ga-avviso" id="esito-migliora" role="status" hidden></p>
+{% endblock %}
+
+{% block barra_scatto %}{% endblock %}
+{% block sotto_la_foto %}
+<nav class="sc-fila" id="sc-fila" aria-label="Gli scatti vicini" data-scatto="{{ scatto.id }}" data-coda="{{ coda }}"></nav>
+<button class="sc-esci" type="button" data-esci-pieno aria-label="Esci da schermo intero">{{ icona('x', 20) }}</button>
+{% endblock %}
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/scatto_nuovo.js') }}"></script>
+{% endblock %}

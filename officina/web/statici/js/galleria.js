@@ -33,8 +33,10 @@ function mostraSelezione(selezione, totaleRisultati) {
     zona.hidden = selezione.size === 0;
     if (zona.hidden) return;
 
-    zona.querySelector("[data-conto]").textContent =
-        `${scattiAParole(quanti)} ${quanti === 1 ? "selezionato" : "selezionati"}`;
+    const corta = zona.dataset.corta === "1";
+    zona.querySelector("[data-conto]").textContent = corta
+        ? `${numeroAParole(quanti)} ${quanti === 1 ? "scelto" : "scelti"}`
+        : `${scattiAParole(quanti)} ${quanti === 1 ? "selezionato" : "selezionati"}`;
     const copia = zona.querySelector("[data-copia-nodi]");
     if (copia) {
         const unoSolo = selezione.size === 1 && !tuttiPresi;
@@ -46,8 +48,9 @@ function mostraSelezione(selezione, totaleRisultati) {
     const tutti = zona.querySelector("[data-tutti]");
     const mancano = totaleRisultati > quanti;
     tutti.hidden = !mancano;
-    tutti.textContent =
-        `Seleziona tutti gli ${numeroAParole(totaleRisultati)} risultati`;
+    tutti.textContent = corta
+        ? `Tutti i ${numeroAParole(totaleRisultati)}`
+        : `Seleziona tutti gli ${numeroAParole(totaleRisultati)} risultati`;
 }
 
 async function agisci(azione, griglia, extra = {}, prima = null) {

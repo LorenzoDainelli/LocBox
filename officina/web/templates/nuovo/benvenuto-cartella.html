@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_spiega.html" import spiega %}
+{% import "nuovo/_benvenuto.html" as bv with context %}
+{% set guida = true %}
+{% block titolo %}La cartella — LocBox{% endblock %}
+
+{% block corpo %}
+<main class="bv">
+    {{ bv.testa(4, "Ho trovato " ~ piano.file|numero ~ " file" if piano else "Dove sono le foto?") }}
+    <section>
+        <p>{{ "Ho solo guardato e contato: non è partito ancora niente." if piano else "Anche più di una cartella, su dischi diversi." }}{% call spiega("Se sbagli cartella") %}
+            <p>Toglierla dall'elenco non cancella nulla.</p>
+            <p>Anche dopo l'importazione gli scatti si mettono fuori archivio senza toccare i file.</p>
+        {% endcall %}</p>
+        {% if piano %}
+        <dl class="bv-numeri">
+            <div><dt>Peso</dt><dd>{{ piano.peso }}</dd></div>
+            <div><dt>Spazio</dt><dd>{{ piano.spazio }}</dd></div>
+        </dl>
+        {% if not piano.spazio_basta %}<p class="bv-male" role="alert">Lo spazio potrebbe non bastare. Liberane prima: se si ferma a metà non perdi niente, ma è tempo buttato.</p>{% endif %}
+        <form method="post" action="/importazione/parti">
+            <input type="hidden" name="dove_torno" value="/benvenuto/lavoro">
+            <button class="tasto-comando principale" type="submit">Comincia</button>
+        </form>
+        {% elif cartelle %}
+        <form method="post" action="/importazione/prepara">
+            <input type="hidden" name="dove_torno" value="/benvenuto/cartella">
+            <button class="tasto-comando principale" type="submit">Conta i file</button>
+        </form>
+        {% endif %}
+        <div class="bv-cartelle">
+            {% with dove_torno="/benvenuto/cartella", autofocus=True %}{% include "_cartella_nuova.html" %}{% endwith %}
+        </div>
+    </section>
+    {{ bv.piede("/benvenuto/modelli", "/benvenuto/lavoro", forte=False) }}
+</main>
+{% endblock %}

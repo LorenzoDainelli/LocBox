@@ -294,6 +294,7 @@
 <div class="corpo">
 <main class="zona-principale">
 
+    {% block barra_scatto %}
     <div class="ft-barra" role="toolbar" aria-label="Cosa fare con questo scatto">
         <a class="torna-tondo" href="{{ ritorno }}" data-torna aria-label="Indietro a {{ torna_a }}" title="Indietro a {{ torna_a }} (Esc)">{{ icona('indietro', 17) }}</a>
         <span class="torna-titolo"><b>{{ torna_titolo }}</b></span>
@@ -320,6 +321,7 @@
         {% if principale and not non_si_apre %}<span class="ft-barra-div" aria-hidden="true"></span>{% if scatto.genere == 'video' %}<a class="tasto-comando ft-modifica" href="/taglio/{{ scatto.id }}" data-apri-taglia title="Tieni solo i pezzi che vuoi e copri volti, targhe o cartelli. L'originale resta com'è">{{ icona('modifica', 14) }} Modifica</a>{% else %}{{ tasto_ritocca(principale.id, ('scatto ' ~ (vicini.posizione|numero) ~ ' di ' ~ vicini.totale) if vicini.posizione else '', classe='tasto-comando ft-modifica', testo='Modifica', simbolo='modifica') }}{% endif %}{% endif %}
     </div>
     <p class="piccolo attenuato ft-esito" id="esito-migliora" hidden></p>
+    {% endblock %}
 
     <div class="pagina pagina-foto foto-a" data-foto-aperta>
         <div class="ft-palco">
@@ -330,6 +332,7 @@
                     {% if vicini.dopo %}<a class="ft-freccia ft-freccia-dopo" href="/scatto/{{ vicini.dopo }}{{ coda }}" data-sfoglia="1" aria-label="Successivo" title="Successivo (freccia a destra)">{{ icona('avanti', 20) }}</a>{% endif %}
                 </div>
                 {{ la_striscia() }}
+                {% block sotto_la_foto %}{% endblock %}
             </div>
             <aside class="carta ft-scheda" id="ft-info" hidden>
                 <div class="ft-scheda-testa">

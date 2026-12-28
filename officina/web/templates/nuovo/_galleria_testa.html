@@ -1,0 +1,165 @@
+{% from "_icone.html" import icona %}
+{% macro tendina(chiave, nome, cerca='', lato='') -%}
+{% set sue = pillole_attive|selectattr('di', 'equalto', chiave)|list %}
+<details class="tendina-filtro ba-t {{ 'su' if sue }}" data-gruppo="{{ chiave }}">
+    <summary>{% if sue|length == 1 %}<span class="ga-scelto">{{ sue[0].testo }}</span>{% else %}<span>{{ nome }}</span>{% if sue %}<em>{{ sue|length }}</em>{% endif %}{% endif %}</summary>
+    <div class="tendina-dentro {{ lato }}">
+        {% if sue|length > 1 %}
+        <div class="ga-accese">{% for p in sue %}<a href="{{ p.senza }}">{{ p.testo }}{{ icona('x', 14) }}</a>{% endfor %}</div>
+        {% endif %}
+        {% if cerca %}
+        <label class="campo-cerca tendina-cerca">{{ icona('cerca', 16) }}
+            <input type="text" autocomplete="off" spellcheck="false" data-cerca-voci placeholder="{{ cerca }}" aria-label="{{ cerca }}"></label>
+        {% endif %}
+        {{ caller() }}
+    </div>
+</details>
+{% if sue|length == 1 %}<a class="ga-via" href="{{ sue[0].senza }}" aria-label="Togli {{ sue[0].testo }}">{{ icona('x', 16) }}</a>{% endif %}
+{%- endmacro %}
+
+{% macro voce_filtro(voce, gruppo) -%}
+<a class="voce-filtro {{ 'piena' if voce.attivo }}" href="{{ voce.collegamento }}" {% if voce.percorso %}title="{{ voce.percorso }}"{% endif %}>
+    <span class="casella-filtro" aria-hidden="true"></span>
+    {% if voce.tondo is defined %}<span class="fotina-filtro" aria-hidden="true">{% if voce.tondo %}<img src="{{ voce.tondo }}?lato=48" alt="" width="24" height="24" loading="lazy" decoding="async">{% endif %}</span>{% endif %}
+    {% set sopra = voce.percorso.rsplit(' › ', 1)[0] if voce.percorso and ' › ' in voce.percorso else '' %}
+    <span class="voce-filtro-nome">{% if sopra %}<span class="tenue">{{ sopra }} › </span>{% endif %}{{ voce.nome }}</span>
+    <span class="conto numeri aspetta" data-numero="{{ gruppo }}:{{ voce.id }}" data-svuota>&middot;</span>
+    
+</a>
+{%- endmacro %}
+
+{% macro fascia(nome, voci, gruppo, scelta) -%}
+<section>
+    <h3>{{ nome }}</h3>
+    {% for voce in voci %}
+    <a class="voce-filtro {{ 'piena' if scelta == voce.chiave }}" href="{{ voce.collegamento }}">
+        <span class="casella-filtro" aria-hidden="true"></span>
+        <span class="voce-filtro-nome">{{ voce.nome }} <span class="tenue">{{ voce.quanti }}</span></span>
+        <span class="conto numeri aspetta" data-numero="{{ gruppo }}:{{ voce.chiave }}" data-svuota>&middot;</span>
+    </a>
+    {% endfor %}
+</section>
+{%- endmacro %}
+
+<div class="ga-filtri ba" id="fila-filtri" data-barra-animata>
+    {% if di_chi %}
+    <a class="ba-t torna-a-persona" id="torna-a-persona" data-torna href="{{ di_chi.torna }}">{{ icona('indietro', 16) }}{{ di_chi.detto }}</a>
+    {% endif %}
+    {% for gruppo in gruppi_filtro if gruppo.chiave not in ('fotocamere', 'obiettivi') %}
+    {% call tendina(gruppo.chiave, gruppo.nome, 'Cerca ' ~ {'nodi': 'un nodo', 'persone': 'una persona', 'oggetti': 'un oggetto', 'luoghi': 'un luogo'}[gruppo.chiave] if gruppo.quante > 6 else '') %}
+            <div class="tendina-voci">
+                {% for voce in gruppo.subito + gruppo.dopo %}{{ voce_filtro(voce, gruppo.chiave) }}
+                {% else %}
+                <p class="piccolo tenue tendina-vuota">
+                    {% if gruppo.chiave == 'nodi' %}Non c'è ancora nessun nodo: nascono mentre etichetti, oppure dall'albero.
+                    {% elif gruppo.chiave == 'persone' %}Nessuna faccia, ancora: si cercano da «Persone», e da lì nascono i gruppi da nominare.
+                    {% elif gruppo.chiave == 'oggetti' %}Nessun oggetto, ancora: si scrivono nell'albero, alla scheda «Oggetti».
+                    {% else %}Nessun luogo: nascono da soli dalle coordinate delle foto, alla fine dell'importazione.{% endif %}
+                </p>
+                {% endfor %}
+            </div>
+            <p class="piccolo tenue tendina-vuota" data-nessuna hidden>Nessuna voce con questo nome.</p>
+            {% if gruppo.chiave in ('nodi', 'persone', 'oggetti', 'luoghi') %}
+            <footer>
+                <a class="verso-la-stanza" {% if gruppo.chiave == 'nodi' %}data-apri-albero{% elif gruppo.chiave == 'oggetti' %}data-apri-albero="oggetti"{% endif %}
+                   href="{{ '/albero?da=foto' if gruppo.chiave == 'nodi' else '/persone' if gruppo.chiave == 'persone' else '/intelligenza/parti#pdc-oggetti' if gruppo.chiave == 'oggetti' else '/luoghi' }}">
+                    {% if gruppo.chiave == 'nodi' %}Apri l'albero <kbd data-tasto-di="ovunque.albero_cose">A</kbd>{% elif gruppo.chiave == 'persone' %}Gestisci le persone{% elif gruppo.chiave == 'oggetti' %}Gestisci gli oggetti{% else %}Gestisci i luoghi{% endif %}
+                    {{ icona('avanti', 12) }}</a>
+            </footer>
+            {% endif %}
+    {% endcall %}
+    {% endfor %}
+
+    {% call tendina('periodo', 'Periodo') %}
+            <form method="get" class="tendina-periodo" data-periodo
+                  data-dal="{{ filtro.dal or '' }}" data-al="{{ filtro.al or '' }}">
+                {% for chiave, valore in campi_nascosti %}<input type="hidden" name="{{ chiave }}" value="{{ valore }}">{% endfor %}
+                <input type="hidden" name="dal" value="{{ filtro.dal or '' }}" data-campo-dal>
+                <input type="hidden" name="al" value="{{ filtro.al or '' }}" data-campo-al>
+                <div class="periodo-anno" data-con-mesi hidden>
+                    <button class="tasto-comando nudo piccolo" type="button" data-anno-prima aria-label="Anno prima">{{ icona('indietro', 14) }}</button>
+                    <b class="periodo-quale numeri" data-anno-nome></b>
+                    <button class="tasto-comando nudo piccolo" type="button" data-anno-dopo aria-label="Anno dopo">{{ icona('avanti', 14) }}</button>
+                </div>
+                <div class="periodo-mesi" data-mesi data-con-mesi hidden></div>
+                <p class="minuscolo tenue numeri periodo-conto" data-conto-anno data-con-mesi hidden></p>
+                <p class="piccolo tenue tendina-vuota" data-senza-mesi hidden>Nessuna foto ha una data, ancora.</p>
+                <p class="piccolo tenue tendina-vuota" data-carico>Guardo in quali mesi ci sono foto…</p>
+                <p class="minuscolo tenue" data-con-mesi hidden>Un clic su un mese lo sceglie; un clic su un secondo mese sceglie tutti quelli in mezzo.</p>
+                <fieldset class="periodo-giorni">
+                    <legend class="minuscolo tenue">Giorni esatti</legend>
+                    <label class="periodo-giorno"><span class="piccolo tenue">Dal</span>
+                        <input class="campo numeri" type="text" inputmode="numeric" autocomplete="off" placeholder="gg/mm/aaaa" maxlength="10" data-giorno-dal></label>
+                    <label class="periodo-giorno"><span class="piccolo tenue">Al</span>
+                        <input class="campo numeri" type="text" inputmode="numeric" autocomplete="off" placeholder="gg/mm/aaaa" maxlength="10" data-giorno-al></label>
+                    <p class="minuscolo periodo-sbaglio" data-giorni-sbaglio hidden></p>
+                </fieldset>
+                <div class="periodo-piede">
+                    {% if filtro.dal or filtro.al %}<button class="tasto-comando nudo piccolo" type="button" data-togli>Togli</button>{% endif %}
+                    <button class="tasto-comando nudo piccolo" type="button" data-tutto-anno data-con-mesi hidden>Tutto l'anno</button>
+                    <button class="tasto-comando principale piccolo" type="submit">Mostra</button>
+                </div>
+            </form>
+    {% endcall %}
+
+    {% call tendina('tipo', 'Tipo') %}
+            <div class="tendina-voci">
+                {% for voce in generi %}
+                <a class="voce-filtro {{ 'piena' if filtro.genere == voce.chiave }}" href="{{ voce.collegamento }}">
+                    <span class="casella-filtro" aria-hidden="true"></span>
+                    <span class="voce-filtro-nome">{{ voce.nome }}</span>
+                    <span class="conto numeri aspetta" data-numero="generi:{{ voce.chiave }}" data-svuota>&middot;</span>
+                </a>
+                {% endfor %}
+            </div>
+    {% endcall %}
+
+    {% call tendina('altro', 'Altro', 'Cerca un filtro', 'ga-larga') %}
+            <div class="ga-altro">
+                <section>
+                    <h3>Mostra solo</h3>
+                    {% for chiave, nome, acceso, detto in [
+                        ('cuore', 'Preferiti', filtro.col_cuore, 'cosa_vedi:cuore'),
+                        ('evidenziati', 'Messi da parte', filtro.evidenziati, 'cosa_vedi:evidenziati'),
+                        ('schermate', 'Schermate', filtro.solo_schermate, 'cosa_vedi:schermate'),
+                        ('senza_data', 'Senza data', filtro.senza_data, 'cosa_vedi:senza_data'),
+                        ('fuori_archivio', 'Fuori archivio', filtro.fuori_archivio, 'cosa_vedi:fuori_archivio')] %}
+                    <a class="voce-filtro {{ 'piena' if acceso }}" href="{{ collegamenti[chiave] }}">
+                        <span class="casella-filtro" aria-hidden="true"></span>
+                        <span class="voce-filtro-nome">{{ nome }}</span>
+                        <span class="conto numeri aspetta" data-numero="{{ detto }}">&middot;</span>
+                    </a>
+                    {% endfor %}
+                </section>
+                {{ fascia('Risoluzione', fasce_misura, 'misura', filtro.misura) }}
+                {{ fascia('FPS dei video', fasce_fps, 'fps', filtro.fps) }}
+                {% for gruppo in gruppi_filtro if gruppo.chiave in ('fotocamere', 'obiettivi') %}
+                <section>
+                    <h3>{{ gruppo.nome }}</h3>
+                    {% for voce in gruppo.subito + gruppo.dopo %}{{ voce_filtro(voce, gruppo.chiave) }}{% endfor %}
+                </section>
+                {% endfor %}
+                {% if gruppi_archivio %}
+                <section>
+                    <h3>Gruppi</h3>
+                    {% for voce in gruppi_archivio %}
+                    <a class="voce-filtro {{ 'piena' if voce.attivo }}" href="{{ voce.collegamento }}">
+                        <span class="casella-filtro" aria-hidden="true"></span>
+                        <span class="voce-filtro-nome">{{ voce.nome }}</span>
+                        <span class="conto numeri">{{ voce.quanti|numero }}</span>
+                    </a>
+                    {% endfor %}
+                    <a class="verso-la-stanza" href="/importazione">Scegli i gruppi delle cartelle {{ icona('avanti', 12) }}</a>
+                </section>
+                {% endif %}
+            </div>
+            <p class="piccolo tenue tendina-vuota" data-nessuna hidden>Nessun filtro con questo nome.</p>
+    {% endcall %}
+
+    <a class="ba-t ga-senza {{ 'su' if filtro.senza_etichetta }}" href="{{ collegamenti.tutti if filtro.senza_etichetta else collegamenti.senza_etichetta }}">Senza etichetta<em class="numeri aspetta" data-numero="cosa_vedi:senza_etichetta">&middot;</em></a>
+
+    {% for p in pillole_attive if not p.di %}
+    <a class="ba-t su ga-chip" href="{{ p.senza }}" aria-label="Togli {{ p.testo }}">{% if p.miniatura %}<img class="faccia-pillola" src="/miniatura/{{ p.miniatura }}" alt="">{% endif %}<span class="ga-scelto">{{ p.testo }}</span>{{ icona('x', 16) }}</a>
+    {% endfor %}
+    <span class="ga-conto conto-risultati">{{ conteggio }}</span>
+</div>

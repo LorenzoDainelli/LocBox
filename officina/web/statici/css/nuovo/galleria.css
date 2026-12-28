@@ -1,0 +1,75 @@
+.galleria-larga .griglia { padding: 16px 24px 80px; }
+.galleria-larga .sotto-soglia { margin: 12px 24px 0; }
+
+.al-posto { height: 60px; }
+.ga-filtri { flex: 1; height: 60px; transition: opacity var(--gesto), transform var(--scelta) var(--uscita); }
+.al-posto .ga-filtri .tendina-filtro { flex: 0 1 auto; max-width: 180px; }
+.ga-filtri .tendina-filtro > summary { overflow: hidden; }
+.al-posto .tendina-dentro .icona { color: var(--tenue); }
+.ga-filtri > .ba-pillola, .ga-azioni > .ba-pillola { top: 12px; bottom: 12px; }
+.ga-filtri .tendina-filtro.su { background: var(--carta-sopra); box-shadow: inset 0 0 0 1px var(--altre); }
+.ga-filtri .tendina-filtro.su:has(+ .ga-via) { border-radius: 8px 0 0 8px; }
+.ga-filtri .tendina-filtro.su:has(+ .ga-via) > summary { padding-right: 6px; }
+.ga-via { position: relative; display: grid; flex: none; place-items: center; width: 32px; height: 36px; margin-left: -5px; border-radius: 0 8px 8px 0; background: var(--carta-sopra); box-shadow: inset 0 0 0 1px var(--altre); color: var(--attenuato); clip-path: inset(0 0 0 1px); }
+.ga-via:hover { color: var(--ink); }
+.ga-via .icona, .ga-chip .icona { transition: transform var(--scelta) var(--molla); }
+.ga-via:hover .icona, .ga-chip:hover .icona { transform: rotate(90deg); }
+.ga-scelto { overflow: hidden; max-width: 150px; text-overflow: ellipsis; }
+.ga-conto { flex: none; margin-left: auto; padding: 0 8px; color: var(--tenue); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.al-posto .tendina-dentro { gap: 0; width: 320px; }
+.al-posto .tendina-voci { padding: 0; }
+.al-posto .voce-filtro { flex: none; min-height: 44px; padding: 0 16px; gap: 12px; border-radius: 0; font-size: 16px; font-weight: 400; }
+.al-posto .voce-filtro.piena { background: none; font-weight: 600; }
+.al-posto .voce-filtro:hover { background: var(--carta-sopra); }
+.al-posto .tendina-cerca { margin: 4px 16px 8px; border-width: 0 0 1px; border-radius: 0; background: none; }
+.al-posto .tendina-dentro > footer { padding: 10px 16px 2px; font-size: 14px; font-weight: 400; }
+.al-posto .tendina-vuota { padding: 0 6px; font-weight: 400; white-space: normal; }
+.al-posto .tendina-filtro[data-gruppo="periodo"] .tendina-dentro { padding: 14px 16px 16px; font-weight: 400; white-space: normal; }
+.al-posto .tendina-dentro.ga-larga { width: min(860px, calc(100vw - 520px)); min-width: 560px; }
+.ga-altro { columns: 3; column-gap: 8px; min-height: 0; padding: 4px 8px 0; overflow: auto; }
+.ga-altro section { break-inside: avoid; margin-bottom: 14px; }
+.ga-altro section:not(:has(.voce-filtro:not([hidden]))) { display: none; }
+.ga-altro h3 { margin: 0; padding: 6px 8px; font-size: 15px; font-weight: 650; color: var(--ink); }
+.al-posto .ga-altro .voce-filtro { min-height: 36px; padding: 0 8px; gap: 10px; border-radius: 8px; font-size: 15px; }
+.ga-altro .verso-la-stanza { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; font-size: 13px; font-weight: 400; white-space: normal; }
+.ga-accese { display: flex; flex-wrap: wrap; flex: none; gap: 6px; padding: 6px 16px 10px; }
+.ga-accese a { display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 0 10px; border-radius: 8px; background: var(--carta-sopra); color: var(--ink); font-size: 14px; font-weight: 400; white-space: normal; }
+
+.ga-selezione { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; }
+.ga-selezione[hidden] { display: none; }
+.ga-selezione:not([hidden]) { animation: ga-arriva var(--scelta) var(--uscita); }
+@keyframes ga-arriva { from { opacity: 0; transform: translateY(12px); } }
+.al-posto:has(> .ga-selezione:not([hidden])) > .ga-filtri { visibility: hidden; opacity: 0; transform: translateY(-12px); }
+.ga-selezione .al-ic { border: 0; background: none; cursor: pointer; }
+.ga-quanti { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ga-tutti { padding: 6px; border: 0; background: none; color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--altre); text-underline-offset: 4px; white-space: nowrap; cursor: pointer; }
+.ga-tutti:hover { text-decoration-color: currentColor; }
+.ga-azioni { height: 60px; margin-left: auto; }
+.al-posto .ga-azioni .tendina-filtro > summary { padding: 0 12px; }
+.al-posto .tendina-dentro.ga-fai { gap: 10px; width: 280px; padding: 12px 16px 16px; font-weight: 400; }
+.ga-fai .campo { box-sizing: border-box; width: 100%; }
+.ga-fai .scegli-nodo .trovati { position: static; min-width: 0; max-height: 240px; margin-top: 6px; padding: 0; border: 0; background: none; }
+.ga-due { display: grid; grid-template-columns: 1fr auto; gap: 8px; min-width: 0; }
+.ga-due .principale { overflow: hidden; text-overflow: ellipsis; }
+.ga-voce + .ga-voce { margin-top: -10px; }
+
+.ga-misura { position: fixed; left: 24px; bottom: 20px; z-index: 5; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--laterale); box-shadow: var(--ombra); color: var(--attenuato); opacity: 0; transform: translateY(14px) scale(.96); transition: opacity var(--scelta) var(--uscita), transform var(--scelta) var(--uscita); }
+.ga-misura:is(:hover, :focus-within) { opacity: 1; transform: none; }
+.ga-misura input { width: 150px; accent-color: var(--accento); cursor: ew-resize; }
+
+@media (max-width: 1340px) {
+    .ga-senza, .ga-azioni summary > .icona, .ga-azioni .ba-t > .icona { display: none; }
+}
+@media (max-width: 1180px) {
+    .ga-conto { display: none; }
+    .al-posto .ga-filtri .tendina-filtro > summary { padding: 0 9px; }
+    .al-posto .ga-azioni .tendina-filtro > summary, .ga-azioni > .ba-t:not(details) { padding: 0 8px; }
+}
+.senza-movimento :is(.ga-selezione, .ga-filtri, .ga-misura) { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .ga-selezione, .ga-filtri, .ga-misura { animation: none; transition: none; } }
+.al-posto .tendina-dentro { text-align: left; }
+.al-posto .tendina-dentro.ga-larga { left: -300px; right: auto; }
+.ga-scelto { display: inline-block; }
+.ga-scelto::first-letter { text-transform: uppercase; }
+.galleria-larga .riga-griglia { gap: 8px; margin-bottom: 8px; }

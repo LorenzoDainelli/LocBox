@@ -7,7 +7,7 @@ usaZona("galleria");
 
 const QUANTE_IN_ONDA = 24;
 
-const SPAZIO = 12;
+const SPAZIO = Number(document.getElementById("griglia")?.dataset.spazio) || 12;
 const ULTIMA_RIGA_MASSIMA = 2.4;
 
 const SPUNTA_SCELTA = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">'
@@ -509,6 +509,7 @@ export class Griglia {
             return;
         }
         if (evento.key === "Escape") {
+            if (evento.defaultPrevented) return;
             if (document.querySelector(".anteprima")) this._chiudiAnteprima();
             else this.deseleziona();
             return;

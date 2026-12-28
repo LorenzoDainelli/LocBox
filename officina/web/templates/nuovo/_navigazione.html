@@ -12,7 +12,7 @@
         {{ fotina_sbuca() }}<b>{{ qui_ora.nome }}</b>{% if chiama %}<span class="al-segnale"></span>{% endif %}
         <span class="al-due" aria-hidden="true">{{ icona('menu', 20) }}{{ icona('x', 20) }}</span>
     </button>
-    <div class="al-posto" id="al-posto">{% if e_natale() %}<div class="al-palco" data-natale="{{ statico('/statici/js/natale_operaio.js') }}"></div>{% endif %}</div>
+    <div class="al-posto" id="al-posto">{% if posto_pagina|trim %}{{ posto_pagina }}{% elif e_natale() %}<div class="al-palco" data-natale="{{ statico('/statici/js/natale_operaio.js') }}"></div>{% endif %}</div>
     <form class="campo cerca-a-parole al-cerca" id="apri-lente" action="/" method="get" role="search" data-cerca>
         <span class="cerca-segno" aria-hidden="true">{{ icona('cerca', 18) }}</span>
         <input class="cerca-frase" name="parole" type="search" autocomplete="off" spellcheck="false" placeholder="Cerca" aria-label="Cerca a parole">
@@ -45,6 +45,7 @@
     </p>
 </nav>
 <script type="module" src="{{ statico('/statici/js/barra_alta.js') }}"></script>
-{% if e_natale() %}
+<script type="module" src="{{ statico('/statici/js/barra_animata.js') }}"></script>
+{% if e_natale() and not posto_pagina|trim %}
 <script type="module" src="{{ statico('/statici/js/natale.js') }}"></script>
 {% endif %}

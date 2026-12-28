@@ -207,7 +207,7 @@ def _annulla(salvataggio_id: int) -> dict:
     if not ritocchi:
         return tagli.annulla(archivio, salvataggio_id)
     with archivio.lettura() as connessione:
-        adesso = any(lavoro["stato"] == coda.IN_LAVORO
+        adesso = any(lavoro["stato"] in (coda.IN_CODA, coda.IN_LAVORO)
                      for lavoro in coda.lavori_dei_ritocchi(connessione, ritocchi))
     if adesso:
         coda_ritocco.ferma_la_coda(ASPETTA_LA_CODA)

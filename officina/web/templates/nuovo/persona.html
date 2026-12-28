@@ -1,0 +1,72 @@
+{% extends "vecchia/persona.html" %}
+{% from "_icone.html" import icona %}
+{% from "_volti.html" import da_spuntare, finestra_del_volto %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/persone.css') }}">{% endblock %}
+
+{% block posto %}
+<div class="sc-riga pn-riga">
+    <a class="al-ic" id="ps-indietro" href="/persone" aria-label="Indietro a Persone">{{ icona('indietro', 20) }}</a>
+    <b class="sc-quando">{{ chi.nome or 'Senza nome' }}</b>
+    <div class="pn-azioni ba" data-barra-animata>
+        <a class="ba-t" id="ps-in-galleria" href="{{ dove_vederli }}">{{ icona('foto', 18) }}Vedi in Galleria</a>
+        {% if chi.scatti %}<button class="ba-t" type="button" id="mostra-scatti-persona" data-persona="{{ chi.id }}" aria-haspopup="dialog">{{ icona('quadretti', 18) }}Tutti gli scatti</button>{% endif %}
+        <button class="ba-t" type="button" data-apri-finestra="insegna">{{ icona('volto', 18) }}Aiuta a riconoscerla</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block corpo %}
+<div class="corpo">
+<main class="zona-principale">
+<div class="pagina pagina-persona pn-persona">
+    <aside class="pn-lato">
+        {% include "_foto_profilo_tasto.html" %}
+        <h1>{{ chi.nome or 'Senza nome' }}</h1>
+        <p class="pn-dati"><span class="numeri">{{ chi.scatti|numero }}</span> {{ 'scatto' if chi.scatti == 1 else 'scatti' }}{% if numeri.prima %}<br>{{ numeri.prima }}{% if numeri.ultima != numeri.prima %} – {{ numeri.ultima }}{% endif %}{% endif %}{% if fascicolo.dal_corpo %}<br><span class="numeri">{{ fascicolo.dal_corpo|numero }}</span> {{ 'riconosciuto' if fascicolo.dal_corpo == 1 else 'riconosciuti' }} dal corpo{% endif %}{% if dove.fuori_archivio %}<br><span class="numeri">{{ dove.fuori_archivio|numero }}</span> fuori archivio{% endif %}{% if dove.messi_da_parte %}<br><span class="numeri">{{ dove.messi_da_parte|numero }}</span> {{ 'messo' if dove.messi_da_parte == 1 else 'messi' }} da parte{% endif %}</p>
+        {% include "_foto_profilo_avviso.html" %}
+        {% if fascicolo.compagni %}
+        <section><h2>Insieme a</h2>
+            <div class="pn-compagni">{% for c in fascicolo.compagni %}<a href="/persone/{{ c.id }}"><span class="pe-tondo">{% if c.faccia %}<img src="{{ c.faccia }}?lato=120" alt="" loading="lazy">{% endif %}</span><span>{{ c.nome }}</span></a>{% endfor %}</div>
+        </section>
+        {% endif %}
+        {% if coppie %}
+        <section><h2>Scatti in due</h2>
+            {% set piu = coppie|map(attribute='volte')|max %}
+            {% for c in coppie %}<a class="pn-voce" href="{{ in_galleria(con=c.id) }}"><span>{{ c.nome }}</span><i style="--q: {{ c.volte / piu }}"></i><b class="numeri">{{ c.volte|numero }}</b></a>{% endfor %}
+        </section>
+        {% endif %}
+        {% if numeri.anni %}
+        <section><h2>Anni</h2>{% for a in numeri.anni|reverse %}<a class="pn-voce" href="{{ in_galleria(anno=a.anno) }}"><span class="numeri">{{ a.anno }}</span><i style="--q: {{ a.parte / 100 }}"></i><b class="numeri">{{ a.quanti|numero }}</b></a>{% endfor %}</section>
+        {% endif %}
+        {% if fascicolo.luoghi %}
+        <section><h2>Luoghi</h2>{% for l in fascicolo.luoghi %}<a class="pn-voce" href="{{ in_galleria(luogo=l.id) }}"><span>{{ l.nome }}</span><i style="--q: {{ l.parte / 100 }}"></i><b class="numeri">{{ l.volte|numero }}</b></a>{% endfor %}</section>
+        {% endif %}
+        {% if numeri.nodi %}
+        <section><h2>Nodi</h2>{% set piu = numeri.nodi|map(attribute='volte')|max %}{% for n in numeri.nodi %}<a class="pn-voce" href="{{ in_galleria(nodo=n.id) }}"><span>{{ n.nome }}</span><i style="--q: {{ n.volte / piu }}"></i><b class="numeri">{{ n.volte|numero }}</b></a>{% endfor %}</section>
+        {% endif %}
+    </aside>
+    <div class="pn-resto">
+        <div class="pn-schede" role="tablist" aria-label="Che cosa guardare">
+            <button type="button" role="tab" aria-controls="pn-scatti" aria-selected="true">Scatti <span class="numeri">{{ chi.scatti|numero }}</span></button>
+            {% if chi.volti %}<button type="button" role="tab" aria-controls="pn-volti" aria-selected="false">Volti</button>{% endif %}
+            {% if fascicolo.corpi or fascicolo.quanti_corpi %}<button type="button" role="tab" aria-controls="pn-corpo" aria-selected="false">Corpo e vestiti</button>{% endif %}
+            <button type="button" role="tab" aria-controls="pn-come" aria-selected="false">Come la riconosco</button>
+        </div>
+        <div role="tabpanel" id="pn-scatti">
+            {% set suoi = scatti_di(chi.id, 60) %}
+            <div class="pn-scatti">{% for s in suoi if s.file_id %}<a href="/scatto/{{ s.id }}?persona={{ chi.id }}&amp;da_persona={{ chi.id }}" style="--p: {{ s.proporzione }}" aria-label="Apri lo scatto"><img src="/miniatura/{{ s.file_id }}" alt="" loading="lazy">{% if s.genere == 'live' %}<em>◎ LIVE</em>{% elif s.durata_ms %}<em>{{ (s.durata_ms // 60000) }}:{{ '%02d' % ((s.durata_ms // 1000) % 60) }}</em>{% endif %}</a>{% else %}<p class="tenue">Nessuno scatto da mostrare qui.</p>{% endfor %}</div>
+            {% if chi.scatti > suoi|length %}<p><a class="tasto-comando" href="{{ dove_vederli }}">Vedi tutti in Galleria</a></p>{% endif %}
+        </div>
+        <div role="tabpanel" id="pn-volti" hidden>{{ self.facce() }}</div>
+        <div role="tabpanel" id="pn-corpo" hidden>{{ self.corpo_e_vestiti() }}</div>
+        <div role="tabpanel" id="pn-come" hidden><p class="prosa">{{ fascicolo.come|join(' ') }}</p></div>
+    </div>
+    {{ self.insegna() }}
+    {% include "_foto_profilo.html" %}
+</div>
+</main>
+</div>
+{% endblock %}
+{% block coda %}{{ super() }}
+<script type="module" src="{{ statico('/statici/js/schede.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_spiega.html" import spiega %}
+{% import "nuovo/_benvenuto.html" as bv with context %}
+{% set guida = true %}
+{% block titolo %}I modelli — LocBox{% endblock %}
+
+{% block corpo %}
+{% set mancanti = modelli|rejectattr("in_casa")|list %}
+{% set lavora = scaricamento.sta_lavorando %}
+<main class="bv">
+    {{ bv.testa(3, "Sto scaricando i modelli" if lavora else ("Alcuni modelli non sono arrivati" if scaricamento.guasto else ("Scarica i modelli" if mancanti else "I modelli ci sono tutti"))) }}
+    <section>
+        {% if mancanti %}
+        <p>Facoltativi: rendono le proposte più precise.{% call spiega("Senza modelli") %}
+            <p>Il programma funziona tutto lo stesso: usa un conto sui colori e sui bordi, che non è intelligenza artificiale.</p>
+            <p>Si possono scaricare anche fra un mese, o mai.</p>
+        {% endcall %}</p>
+        {% endif %}
+        <div id="corso-modelli" data-lavorava="{{ 1 if lavora else 0 }}" class="bv-corso {{ 'nascosto' if not lavora and not scaricamento.righe }}">
+            <p id="stato-modelli"></p>
+            <div id="barra-modelli-zona" hidden>
+                <div class="avanzamento"><div class="fatto" id="barra-modelli" style="width:0%"></div></div>
+                <p class="numeri" id="quanti-modelli"></p>
+            </div>
+            <div class="righe-lavoro" id="righe-modelli" hidden>{{ scaricamento.righe|join("\n") }}</div>
+            <div class="avviso" id="guasto-modelli" style="white-space:pre-line" {% if not scaricamento.guasto %}hidden{% endif %}>{{ scaricamento.guasto }}</div>
+        </div>
+        {% if mancanti and not lavora %}
+        <form method="post" action="/modelli/scarica-quel-che-manca">
+            <input type="hidden" name="dove_torno" value="/benvenuto/modelli">
+            <button class="tasto-comando principale" type="submit">{{ "Scarica tutto" if mancanti|length == modelli|length else ("Scarica quello che manca" if mancanti|length == 1 else "Scarica gli altri " ~ mancanti|length) }}</button>
+        </form>
+        {% endif %}
+        <details class="bv-apre">
+            <summary class="bv-linea">{{ "Scelgo io" if mancanti else "Vedi quali" }}</summary>
+            <ul class="bv-modelli">
+                {% for modello in modelli %}
+                <li>
+                    <span><b>{{ modello.titolo }}{% call spiega(modello.titolo) %}
+                            <p>{{ modello.a_cosa_serve }}</p>
+                            <p>Licenza: {{ modello.licenza }}</p>
+                            {% if modello.codice_di_terzi %}<p>Per funzionare scarica ed esegue su questo computer del codice scritto da altri. Gli altri modelli sono soltanto numeri.</p>{% endif %}
+                        {% endcall %}</b><small>{{ "" if modello.pesa_davvero else "circa " }}{{ modello.peso }}{% if modello.codice_di_terzi %} · esegue codice di altri{% endif %}</small></span>
+                    {% if modello.in_casa %}<em>In casa</em>
+                    {% else %}
+                    <form method="post" action="/modelli/scarica">
+                        <input type="hidden" name="quale" value="{{ modello.quale }}">
+                        <input type="hidden" name="dove_torno" value="/benvenuto/modelli">
+                        <button class="tasto-comando" type="submit" aria-label="Scarica {{ modello.titolo }}">Scarica</button>
+                    </form>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </details>
+    </section>
+    {{ bv.piede("/benvenuto/chiave", "/benvenuto/cartella", forte=lavora or not mancanti) }}
+</main>
+{% endblock %}
+
+{% block coda %}
+{% include "_stato_salute_coda.html" %}
+{% endblock %}

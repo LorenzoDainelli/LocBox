@@ -1,0 +1,26 @@
+{% from "_icone.html" import icona %}
+{% from "nuovo/_fotina_viva.html" import fotina_viva %}
+{% set PASSI = [("Il computer", "/benvenuto"), ("La chiave", "/benvenuto/chiave"), ("I modelli", "/benvenuto/modelli"),
+                ("La cartella", "/benvenuto/cartella"), ("Le foto", "/benvenuto/lavoro")] %}
+
+{% macro testa(passo, titolo) -%}
+<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/fotina_viva.css') }}">
+<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/benvenuto.css') }}">
+<header class="bv-alto">
+    <b>LocBox</b>
+    <nav aria-label="Passi">
+        {% for nome, dove in PASSI %}<a href="{{ dove }}" {% if loop.index == passo %}aria-current="step"{% endif %}>{{ nome }}</a>{% endfor %}
+    </nav>
+    <a class="bv-linea" href="/">Salta</a>
+</header>
+{{ fotina_viva('bv-fotina') }}
+<h1 id="bv-titolo">{{ titolo }}</h1>
+<script type="module" src="{{ statico('/statici/js/benvenuto_nuovo.js') }}"></script>
+{%- endmacro %}
+
+{% macro piede(prima, dopo, testo='Avanti', forte=True) -%}
+<footer class="bv-piede">
+    {% if prima %}<a class="bv-linea" href="{{ prima }}">Indietro</a>{% endif %}
+    <a class="tasto-comando {{ 'principale' if forte }}" href="{{ dopo }}">{{ testo }} {{ icona('avanti', 16) }}</a>
+</footer>
+{%- endmacro %}

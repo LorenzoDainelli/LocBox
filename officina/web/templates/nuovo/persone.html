@@ -1,0 +1,74 @@
+{% extends "vecchia/persone.html" %}
+{% from "_icone.html" import icona %}
+{% from "nuovo/_persone_barra.html" import barra_persone %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/persone.css') }}">{% endblock %}
+
+{% block posto %}
+{% call barra_persone('persone', resta, ignorate, non_volti, persone|selectattr('nome')|list) %}
+{% if persone or ignorate|length > 1 %}<button class="pn-tasto" type="button" data-unisci-via>{{ icona('spunta', 18) }}Scegli</button>{% endif %}
+{% endcall %}
+{% if persone or ignorate|length > 1 %}
+<div class="ga-selezione pn-selezione" id="pe-barra-unisci" hidden>
+    <button class="al-ic" type="button" data-unisci-annulla aria-label="Annulla">{{ icona('x', 20) }}</button>
+    <b class="ga-quanti" data-unisci-testo></b>
+    <div class="ga-azioni">
+        <button class="tasto-comando" type="button" data-ignora-scelti disabled>Non m'interessa</button>
+        <button class="tasto-comando principale" type="button" data-unisci-avanti disabled>Unisci a una persona</button>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block corpo %}
+{% set con_nome = persone | selectattr('nome') | list %}
+{% set senza = persone | rejectattr('nome') | list %}
+<div class="corpo">
+<main class="zona-principale">
+<div class="pagina pagina-persone pn-pagina">
+    {{ nessuno_trovato() }}
+    {% if passata.sta_lavorando %}<p class="pn-lavora"><a href="/intelligenza">Sto cercando i volti: le persone nuove compaiono qui man mano.</a></p>{% endif %}
+    {% if persone or ignorate or non_volti %}
+    <div class="pe-pannello" role="tabpanel" id="pe-persone" aria-labelledby="pe-linguetta-persone">
+        {% if not persone %}<p class="prosa tenue">Tutti i gruppi trovati finora sono fra gli ignorati.</p>{% endif %}
+        {% if con_nome %}<div class="pe-griglia grande">{% for voce in con_nome %}{{ faccia(voce, True) }}{% endfor %}</div>{% endif %}
+        {% if senza %}
+        <section class="pn-senza">
+            <h2>Senza nome</h2>
+            <div class="pe-griglia piccola">{% for voce in senza %}{{ faccia(voce, False) }}{% endfor %}</div>
+        </section>
+        {% endif %}
+    </div>
+    <div class="pe-pannello" role="tabpanel" id="pe-ignorati" aria-labelledby="pe-linguetta-ignorati" hidden>
+        {% if ignorate %}
+        <section class="pn-spente">
+            <h2>Non m'interessa</h2>
+            <div class="pe-griglia piccola">
+                {% for voce in ignorate %}
+                <div class="pe-ignorata">{{ faccia(voce, False, True) }}
+                    <button class="pn-rimetti" type="button" data-riprendi="{{ voce.id }}">Rimetti</button></div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        {% if non_volti %}
+        <section class="pn-spente vo-tolti">
+            <h2>Non sono volti</h2>
+            <div class="pe-griglia piccola">
+                {% for voce in non_volti %}
+                <div class="pe-ignorata"><span class="pe-tondo"><img src="/non-volto/{{ voce.id }}?lato=180" alt="" loading="lazy"></span>
+                    <button class="pn-rimetti" type="button" data-rimetti-volto="{{ voce.id }}">Rimetti</button></div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+    {% elif not passata.sta_lavorando %}
+    {{ vuota() }}
+    {% endif %}
+</div>
+</main>
+</div>
+{% endblock %}
+{% block coda %}{{ super() }}
+<script type="module">if (location.hash === "#ignorati") document.getElementById("pe-linguetta-ignorati")?.click();</script>
+{% endblock %}

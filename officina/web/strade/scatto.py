@@ -92,6 +92,7 @@ def _lato_dal_biscotto(richiesta: Request) -> int | None:
 
 
 QUANTE_IN_ANTICIPO = 3
+INTORNO = 14
 
 
 def _foto_vicine(connessione, intorno: dict, lato: int | None) -> list[str]:
@@ -124,6 +125,20 @@ def foto_in_anticipo(richiesta: Request, scatto_id: int, verso: int = 1):
         filtro = scatti.risolvi_simili(connessione, filtro)
         quali = scatti.prossimi(connessione, filtro, scatto_id, verso > 0, QUANTE_IN_ANTICIPO)
         return {"foto": _foto_di(connessione, quali[1:], _lato_dal_biscotto(richiesta))}
+
+
+@strada.get("/api/scatto/{scatto_id}/intorno")
+def scatti_intorno(richiesta: Request, scatto_id: int):
+    filtro = vista.filtro_da_parametri(richiesta.query_params)
+    with accesso.aperto().lettura() as connessione:
+        filtro = scatti.risolvi_simili(connessione, filtro)
+        posizione = scatti.vicini(connessione, filtro, scatto_id)["posizione"]
+        if posizione is None:
+            return {"scatti": []}
+        da = max(0, posizione - 1 - INTORNO)
+        return {"scatti": [
+            {"id": uno_["id"], "file": uno_["file_id"], "genere": uno_["genere"]}
+            for uno_ in scatti.pagina(connessione, filtro, da, posizione - da + INTORNO)]}
 
 
 def _da_persona(connessione, scritto) -> dict | None:

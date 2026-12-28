@@ -1,0 +1,27 @@
+.fi { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 72px; background: var(--fondo); user-select: none; }
+.fi:not(.desta) { cursor: none; }
+.fi-fotina { width: min(360px, 28vw); aspect-ratio: 1; }
+.fi-lato { width: min(620px, 48vw); }
+.fi h1 { margin: 0; font-size: min(52px, 3.8vw); font-weight: 650; line-height: 1.12; letter-spacing: -.025em; white-space: nowrap; }
+.fi-lavori { width: min(480px, 40vw); margin: 24px 0 20px; padding: 0; list-style: none; }
+.fi-lavori li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 14px; padding-bottom: 14px; font-size: 24px; line-height: 36px; white-space: nowrap; }
+.fi-lavori span { overflow: hidden; text-overflow: ellipsis; }
+.fi-lavori em { font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fi-lavori i { grid-column: 1 / -1; height: 4px; margin-top: 2px; overflow: hidden; border-radius: 2px; background: var(--linea); }
+.fi-lavori s { display: block; height: 100%; background: var(--accento); transform: scaleX(0); transform-origin: 0 0; transition: transform 2s linear; }
+.fi-lavori .senza i { visibility: hidden; }
+.fi-lavori .senza em { max-width: 260px; overflow: hidden; color: var(--tenue); font-weight: 400; text-overflow: ellipsis; }
+.fi-lavori .fi-vuoto { display: block; color: var(--attenuato); }
+.fi-chi { margin: 0; color: var(--tenue); font-size: 18px; line-height: 26px; }
+.fi-chiudi { height: 48px; margin-top: 20px; padding: 0 20px; border: 1px solid var(--altre); border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity 420ms, transform 560ms var(--molla), background 180ms; }
+.fi-chiudi:hover { background: var(--superficie-alta); }
+.fi-chiudi:active { transform: scale(.96); }
+.fi:not(.desta) .fi-chiudi:not(:focus-visible) { opacity: 0; transform: translateY(16px); }
+@media (min-width: 1700px) and (min-height: 850px) {
+    .fi-fotina { width: 500px; }
+    .fi-lato { width: 870px; }
+    .fi h1 { font-size: 72px; }
+    .fi-lavori { width: 670px; }
+}
+.senza-movimento .fi * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .fi * { transition: none !important; } }

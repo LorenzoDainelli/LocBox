@@ -1,0 +1,19 @@
+{% from "_icone.html" import icona %}
+{% macro barra_persone(qui, resta, ignorate=none, non_volti=none, con_nome=none) %}
+<div class="pn-barra">
+    <div class="pn-prima">{% if con_nome %}
+        <label class="campo-cerca pe-cerca">{{ icona('cerca', 16) }}<input type="search" id="pe-cerca" placeholder="Cerca una persona" autocomplete="off" aria-label="Cerca una persona"></label>{% endif %}
+    </div>
+    <nav class="ba pe-linguette" data-barra-animata aria-label="Le persone" {% if qui == 'persone' %}role="tablist"{% endif %}>
+        {% if qui == 'persone' %}
+        <button class="ba-t" type="button" role="tab" id="pe-linguetta-persone" aria-controls="pe-persone" aria-selected="true">Persone</button>
+        {% else %}<a class="ba-t" href="/persone">Persone</a>{% endif %}
+        <a class="ba-t" href="/persone/mazzo" {% if qui == 'mazzo' %}aria-current="page"{% endif %}>Da nominare{% if resta.senza_nome %}<em>{{ resta.senza_nome|numero }}</em>{% endif %}</a>
+        <a class="ba-t" href="/persone/cassetto" {% if qui == 'cassetto' %}aria-current="page"{% endif %}>Forse la stessa{% if resta.forse %}<em>{{ resta.forse|numero }}</em>{% endif %}</a>
+        {% if qui == 'persone' %}
+        {% if ignorate or non_volti %}<button class="ba-t" type="button" role="tab" id="pe-linguetta-ignorati" aria-controls="pe-ignorati" aria-selected="false">Ignorati</button>{% endif %}
+        {% else %}<a class="ba-t" href="/persone#ignorati">Ignorati</a>{% endif %}
+    </nav>
+    <div class="pn-dopo">{{ caller() if caller }}</div>
+</div>
+{% endmacro %}

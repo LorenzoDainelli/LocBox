@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="{{ statico('/statici/css/telaio.css') }}">
     <link rel="stylesheet" href="{{ statico('/statici/css/movimenti.css') }}">
     <link rel="stylesheet" href="{{ statico('/statici/css/gesti.css') }}">
-    {% if nuova('_navigazione.html') %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/barra_alta.css') }}">{% endif %}
+    {% if nuova('_navigazione.html') %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/barra_alta.css') }}"><link rel="stylesheet" href="{{ statico('/statici/css/nuovo/barra_animata.css') }}">{% endif %}
     {% block fogli %}{% endblock %}
     <script src="{{ statico('/statici/js/da_programma.js') }}"></script>
     <script type="application/json" id="dati-tasti">{{ tasti_di_qui()|tojson }}</script>
@@ -45,6 +45,7 @@
       {% if forziere_acceso and impostazioni.blocco_dopo_minuti %}
       data-blocco-dopo="{{ impostazioni.blocco_dopo_minuti }}"{% endif %}>
 {% from "_icone.html" import fotina %}
+{% set posto_pagina %}{% block posto %}{% endblock %}{% endset %}
 <div class="guscio {{ 'guscio-guida' if guida or pieno else ('guscio-alto' if nuova('_navigazione.html') else 'guscio-A') }}">
     {% if not guida and not pieno %}{% include "_navigazione.html" %}{% endif %}
     <div class="colonna-app">

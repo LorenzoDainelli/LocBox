@@ -1,0 +1,31 @@
+.bl { position: fixed; inset: 0; display: grid; align-content: center; justify-content: center; grid-template-columns: 340px; gap: 12px; padding-bottom: 12px; background: var(--fondo); text-align: center; user-select: none; }
+.bl-fotina { justify-self: center; width: 232px; height: 232px; margin-bottom: 14px; }
+.bl > p { margin: 0; }
+.bl-notte { margin-bottom: 4px; color: var(--attenuato); font-size: 15.5px; line-height: 1.5; text-wrap: balance; }
+.bl-hello { display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--accento); color: var(--su-accento); font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.bl-hello[hidden] { display: none; }
+.bl-hello:hover { filter: brightness(1.06); }
+.bl-hello, .bl-campo button { transition: transform 320ms var(--molla), background 150ms, opacity 200ms; }
+.bl-hello:active, .bl-campo button:active { transform: scale(.96); }
+.bl-hello .icona { transition: transform 420ms var(--molla); }
+.bl-hello:hover .icona { transform: rotate(-12deg) scale(1.18); }
+.bl-campo { position: relative; display: flex; transition: opacity 300ms; }
+.bl-campo input { width: 100%; height: 48px; padding: 0 92px 0 16px; border: 1px solid var(--altre); border-radius: 10px; background: var(--superficie); color: var(--ink); font: inherit; font-size: 16px; outline: none; transition: border-color 200ms; }
+.bl-campo input:focus { border-color: var(--ink); }
+.bl-campo input::placeholder { color: var(--tenue); opacity: 1; }
+.bl-campo button { position: absolute; top: 5px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--attenuato); cursor: pointer; }
+.bl-campo button:hover { background: var(--superficie-alta); color: var(--ink); }
+.bl-occhio { right: 45px; }
+.bl-campo .bl-va { right: 5px; background: var(--accento); color: var(--su-accento); }
+.bl-campo input:placeholder-shown ~ .bl-va { opacity: 0; transform: translateX(-10px) scale(.7); pointer-events: none; }
+.bl-campo input:placeholder-shown ~ .bl-occhio { opacity: 0; transform: translateX(40px); pointer-events: none; }
+.bl-occhio[aria-pressed="true"] { color: var(--ink); }
+.bl-detto { min-height: 44px; font-size: 15px; line-height: 22px; text-wrap: balance; }
+.bl-detto:not(:empty)::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--male); vertical-align: 2px; }
+.bl-detto.nota:not(:empty)::before { background: var(--altre); }
+.bl-lavoro { color: var(--tenue); font-size: 14px; font-variant-numeric: tabular-nums; }
+.bl.aspetta :is(.bl-campo, .bl-hello) { opacity: .45; pointer-events: none; }
+.bl.via > :not(.bl-fotina) { opacity: 0; transform: translateY(16px); transition: opacity 240ms, transform 240ms; }
+.bl.via .bl-fotina { transform: scale(1.4); opacity: 0; transition: opacity 420ms 420ms, transform 600ms 380ms var(--uscita); }
+.senza-movimento .bl * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .bl * { transition: none !important; } }

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_icone.html" import icona %}
+{% macro azione(nome, segno, chiave) -%}
+<details class="tendina-filtro ba-t" data-gruppo="az-{{ chiave }}">
+    <summary>{{ icona(segno, 18) }}<span>{{ nome }}</span></summary>
+    <div class="tendina-dentro ga-fai a-destra">{{ caller() }}</div>
+</details>
+{%- endmacro %}
+{% block titolo %}Galleria — LocBox{% endblock %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/galleria.css') }}">{% endblock %}
+
+{% block posto %}
+{% include "_galleria_testa.html" %}
+<div class="ga-selezione" id="barra-selezione" data-corta="1" role="toolbar" aria-label="Che cosa fare con gli scatti scelti" hidden>
+    <button class="al-ic" type="button" data-lascia aria-label="Lascia la selezione">{{ icona('x', 20) }}</button>
+    <b data-conto class="ga-quanti"></b>
+    <button class="ga-tutti" type="button" data-tutti hidden></button>
+    <div class="ga-azioni ba" data-barra-animata>
+        {% call azione('Nodi', 'etichetta', 'nodi') %}
+            <span class="scegli-nodo">
+                <input class="campo" type="text" data-nodo-cerca data-cerca-voci autocomplete="off" spellcheck="false" placeholder="Cerca un nodo" aria-label="Il nodo da aggiungere o togliere">
+                <span class="trovati" data-nodo-trovati hidden></span>
+            </span>
+            <span class="ga-due"><button class="tasto-comando principale" type="button" data-metti-nodo disabled>Aggiungi</button>
+            <button class="tasto-comando" type="button" data-togli-nodo disabled>Togli</button></span>
+            <button class="ga-voce" type="button" data-copia-nodi>{{ icona('copia', 18) }}Copia i nodi</button>
+            <button class="ga-voce" type="button" data-incolla-nodi disabled>{{ icona('incolla', 18) }}Incolla i nodi<span class="tenue" data-appunti hidden></span></button>
+        {% endcall %}
+        {% call azione('Preferiti', 'cuore', 'cuore') %}
+            <button class="ga-voce" type="button" data-cuore>Metti fra i preferiti</button>
+            <button class="ga-voce" type="button" data-scuore>Togli dai preferiti</button>
+        {% endcall %}
+        {% call azione('Data', 'calendario', 'data') %}
+            <input class="campo" type="date" data-giorno aria-label="Il giorno da dare">
+            <button class="tasto-comando principale" type="button" data-data>Dai questa data</button>
+        {% endcall %}
+        {% call azione('Luogo', 'luoghi', 'luogo') %}
+            <span class="scegli-nodo">
+                <input class="campo" type="text" data-luogo-cerca data-cerca-voci autocomplete="off" spellcheck="false" placeholder="Cerca un luogo" aria-label="Il luogo da dare">
+                <span class="trovati" data-luogo-trovati hidden></span>
+            </span>
+            <button class="tasto-comando principale" type="button" data-metti-luogo disabled>Metti in questo luogo</button>
+        {% endcall %}
+        {% call azione('Da parte', 'mucchi', 'parte') %}
+            <button class="ga-voce" type="button" data-stella>Metti da parte</button>
+            <button class="ga-voce" type="button" data-sstella>Rimetti in Galleria</button>
+        {% endcall %}
+        <button class="ba-t" type="button" data-migliora>{{ icona('scintilla', 18) }}<span>Migliora</span></button>
+        {% call azione('Archivio', 'disco', 'archivio') %}
+            <button class="ga-voce" type="button" data-fuori>Metti fuori archivio</button>
+            <button class="ga-voce" type="button" data-rimetti>Rimetti in archivio</button>
+        {% endcall %}
+    </div>
+    <p id="avviso-blocco" class="ga-avviso" role="status" hidden></p>
+</div>
+{% endblock %}
+
+{% block corpo %}
+<div class="corpo galleria galleria-larga">
+    <main class="zona-principale">
+        {% if di_chi and di_chi.altrove %}
+        <p class="nota-a-margine sotto-soglia" id="altrove-persona">
+            Qui non ce n'è, ma {{ di_chi.detto }} compare in altri scatti:
+            {% for voce in di_chi.altrove %}<a href="{{ voce.collegamento }}"><span class="numeri">{{ voce.trovati|numero }}</span> {{ voce.dove }}</a>{{ ', ' if not loop.last else '.' }}{% endfor %}
+        </p>
+        {% endif %}
+
+        {% if oltre_la_soglia and (oltre_la_soglia.vuoto or oltre_la_soglia.larghi) %}
+        <p class="nota-a-margine sotto-soglia">
+            {% if oltre_la_soglia.larghi %}
+            Questi sono i più vicini che ho, non delle risposte: quasi
+            certamente non è quello che cerchi.
+            <a href="{{ oltre_la_soglia.dove }}">Torna a quelli che somigliano</a>
+            {% else %}
+            Nessuno scatto somiglia abbastanza a questo.
+            <a href="{{ oltre_la_soglia.dove }}">Mostra lo stesso i più vicini</a>
+            {% endif %}
+        </p>
+        {% endif %}
+
+        <div class="griglia" id="griglia" data-spazio="8"></div>
+        <label class="ga-misura">{{ icona('quadretti', 14) }}<input type="range" id="misura-griglia" value="{{ impostazioni.griglia_altezza_riga }}" aria-label="Quanto sono grandi gli scatti">{{ icona('quadretti', 20) }}</label>
+    </main>
+</div>
+
+<script type="application/json" id="dati-griglia">{{ dati_griglia | safe }}</script>
+{% endblock %}
+{% block coda %}
+
+<script type="module" src="{{ statico('/statici/js/filtri.js') }}"></script>
+<script type="module">
+    import { avviaGalleria } from "/statici/js/galleria.js";
+    import { avviaConteggi } from "/statici/js/conteggi.js";
+
+    avviaGalleria({{ quanti }});
+    avviaConteggi();
+</script>
+{% endblock %}

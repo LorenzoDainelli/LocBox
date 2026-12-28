@@ -1,0 +1,77 @@
+.sc-riga { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
+.sc-quando { overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sc-conto { color: var(--tenue); font-size: 14px; white-space: nowrap; }
+.sc-nota { padding: 4px 8px; border: 0; border-radius: 6px; background: var(--carta-sopra); color: var(--attenuato); font-size: 13px; white-space: nowrap; }
+:is(a, button).sc-nota { cursor: pointer; }
+:is(a, button).sc-nota:hover { color: var(--ink); text-decoration: none; }
+.sc-azioni { height: 60px; margin-left: auto; }
+.sc-azioni > .ba-pillola { top: 12px; bottom: 12px; }
+.sc-azioni > .ba-t { padding: 0 11px; font-weight: 400; }
+.sc-azioni > .ba-t[aria-expanded="true"] { color: var(--ink); background: var(--carta-sopra); }
+.sc-azioni em:empty { display: none; }
+.sc-cuore[aria-pressed="true"] { color: var(--accento-scritto); }
+.sc-cuore .icona { transition: transform var(--scelta) var(--molla), fill var(--gesto); }
+.sc-cuore[aria-pressed="true"] .icona { fill: currentColor; transform: scale(1.1); }
+.sc-azioni .ft-live[aria-pressed="true"] { background: var(--accento); color: var(--su-accento); }
+.sc-piena { color: var(--ink); }
+.sc-modifica { height: 38px; border-color: transparent; border-radius: 8px; background: var(--accento); color: var(--su-accento); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.sc-modifica:hover { background: var(--accento); color: var(--su-accento); filter: brightness(1.06); }
+.sc-menu { position: absolute; top: 60px; right: 0; z-index: 6; display: grid; min-width: 300px; padding: 8px 16px 10px; border-radius: 0 0 14px 14px; background: var(--laterale); box-shadow: var(--ombra); animation: scende var(--scelta) var(--uscita); clip-path: inset(0 -50px -60px); }
+.sc-menu[hidden] { display: none; }
+.sc-menu form { display: contents; }
+.sc-menu .ga-voce .tenue { margin-left: auto; font-size: 13px; }
+.sc-menu .ga-voce:hover { text-decoration: none; }
+.sc-menu [aria-pressed="false"] .sc-si, .sc-menu [aria-pressed="true"] .sc-no { display: none; }
+.sc-menu .ferma { pointer-events: none; color: var(--tenue); }
+.sc-menu [data-mostra-corpi][aria-pressed="true"] { background: var(--carta-sopra); color: var(--ink); }
+
+.zona-principale:has(> .pagina-foto) { overflow: hidden; }
+.zona-principale > .pagina.pagina-foto { --sotto: 76px; max-width: none; height: calc(100vh - 60px); padding: 0; overflow: hidden; }
+.pagina-foto .ft-palco { display: block; height: 100%; }
+.pagina-foto .ft-sinistra { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 0; padding: 14px 0 0; transition: right var(--scena) var(--uscita); }
+.pagina-foto:has(.ft-scheda:not([hidden])) .ft-sinistra { right: 360px; }
+.pagina-foto { position: relative; }
+.pagina-foto .ft-con-frecce { flex: 1; min-height: 0; }
+.pagina-foto .visore { display: flex; flex-direction: column; height: 100%; }
+.pagina-foto .visore .lastra { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; margin: 0; border: 0; border-radius: 0; background: none; }
+.pagina-foto .visore .lastra :is(img, video):not(.live-al-passaggio) { max-width: calc(100% - 140px); max-height: 100%; border-radius: 10px; }
+.pagina-foto .visore .lastra.ingrandita :is(img, video) { border-radius: 0; }
+.pagina-foto .visore .lastra img.in-arrivo { width: calc(100% - 140px); height: 100%; }
+.pagina-foto .lastra video.live-al-passaggio { left: 70px; width: calc(100% - 140px); }
+.ft-freccia { width: 48px; height: 48px; margin-top: -24px; border: 0; background: none; color: var(--attenuato); opacity: 1; }
+.ft-freccia:hover { color: var(--ink); }
+.pagina-foto .ft-striscia { flex: none; padding: 8px 70px 0; }
+.pagina-foto .ft-striscia .etichetta { display: none; }
+.pagina-foto .ft-striscia > p { margin: 0; text-align: center; }
+.striscia-fotogrammi { justify-content: safe center; gap: 4px; padding: 0; scrollbar-width: none; }
+.striscia-fotogrammi .fotogramma { width: 78px; border: 0; border-radius: 6px; opacity: .6; transition: opacity var(--gesto); }
+.striscia-fotogrammi .fotogramma:is(:hover, .scelto) { opacity: 1; }
+.striscia-fotogrammi .fotogramma.scelto { box-shadow: inset 0 0 0 2px var(--ink); }
+.striscia-fotogrammi .fotogramma img { height: 44px; aspect-ratio: auto; }
+.striscia-fotogrammi .quando { right: 3px; bottom: 3px; padding: 0 5px; border-radius: 4px; font-size: 11px; }
+
+.sc-fila { position: relative; flex: none; height: var(--sotto); overflow: hidden; }
+.sc-nastro { position: absolute; top: 14px; left: 50%; height: 48px; }
+.sc-nastro a { position: absolute; top: 2px; width: 44px; height: 44px; margin-left: -22px; border-radius: 6px; overflow: hidden; background: var(--carta-sopra); opacity: .55; transition: opacity var(--gesto); }
+.sc-nastro a:hover, .sc-nastro a[aria-current] { opacity: 1; }
+.sc-nastro a[aria-current] { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--ink); }
+.sc-nastro img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.pagina-foto .ft-scheda { position: absolute; inset: 0 0 0 auto; width: 360px; max-height: none; box-sizing: border-box; padding: 16px 20px 40px; border: 0; border-radius: 0; background: var(--superficie); overflow: auto; scrollbar-width: none; animation: sc-entra var(--scena) var(--uscita); }
+@keyframes sc-entra { from { transform: translateX(100%); } }
+.pagina-foto .ft-scheda .ft-quando { font-size: 24px; font-weight: 650; }
+.pagina-foto .ft-dati { font-size: 14px; }
+
+.sc-esci { display: none; }
+.ft-pieno .guscio-alto { grid-template-rows: minmax(0, 1fr); }
+.ft-pieno :is(.alta, .sc-fila, .ft-scheda, .ft-striscia) { display: none !important; }
+.ft-pieno :is(body, .zona-principale) { background: var(--palco); }
+.ft-pieno .zona-principale > .pagina.pagina-foto { height: 100vh; }
+.ft-pieno .pagina-foto .ft-sinistra { right: 0 !important; padding: 0; }
+.ft-pieno .pagina-foto .visore .lastra :is(img, video) { max-width: 100%; border-radius: 0; }
+.ft-pieno .ft-freccia, .ft-pieno .sc-esci { background: rgba(18, 19, 20, .55); color: #FFF; }
+.ft-pieno .sc-esci { position: absolute; top: 16px; right: 16px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; }
+
+@media (max-width: 1240px) { .sc-azioni > .ba-t > .icona + span { display: none; } }
+.senza-movimento :is(.sc-menu, .ft-scheda, .ft-sinistra) { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .sc-menu, .pagina-foto .ft-scheda, .pagina-foto .ft-sinistra { animation: none; transition: none; } }

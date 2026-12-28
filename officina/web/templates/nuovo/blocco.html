@@ -1,0 +1,37 @@
+<!doctype html>
+{% from "_icone.html" import icona %}
+{% from "nuovo/_fotina_viva.html" import fotina_viva %}
+<html lang="it" {{ attributi_aspetto|safe }}>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>LocBox</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3CclipPath id='c'%3E%3Crect width='200' height='200' rx='44'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='200' height='200' fill='%23D97757'/%3E%3Crect x='34' y='114' width='132' height='132' rx='20' fill='%23FAF9F5' stroke='%23141413' stroke-width='5'/%3E%3Ccircle cx='140' cy='142' r='11' fill='%23D97757'/%3E%3Cellipse cx='78' cy='170' rx='8.8' ry='11' fill='%23141413'/%3E%3Cellipse cx='112' cy='170' rx='8.8' ry='11' fill='%23141413'/%3E%3C/g%3E%3C/svg%3E">
+    {{ mappa_dei_moduli() }}
+    <link rel="stylesheet" href="{{ statico('/statici/css/fondamenta.css') }}">
+    <link rel="stylesheet" href="{{ statico('/statici/css/componenti.css') }}">
+    <link rel="stylesheet" href="{{ statico('/statici/css/nuovo/fotina_viva.css') }}">
+    <link rel="stylesheet" href="{{ statico('/statici/css/nuovo/blocco.css') }}">
+    <script src="{{ statico('/statici/js/da_programma.js') }}"></script>
+</head>
+<body class="{% if not impostazioni.movimento %}senza-movimento{% endif %}"
+      style="--gesto: {{ impostazioni.durata_gesto_ms }}ms; --scena: {{ impostazioni.durata_scena_ms }}ms">
+<main class="bl" id="bl" data-attesa="{{ attesa_secondi or 0 }}" {% if dorme %}data-dorme{% endif %} {% if sbagliata %}data-sbagliata{% endif %}>
+    <h1 class="solo-lettori">Il programma è chiuso a chiave</h1>
+    {{ fotina_viva('bl-fotina') }}
+    {% if dorme %}<p class="bl-notte">{{ testo_dorme }}</p>{% endif %}
+    {% if con_windows %}
+    <button class="bl-hello" type="button" id="bl-windows" hidden>{{ icona('volto', 20) }}Rientra con Windows Hello</button>
+    {% endif %}
+    <form class="bl-campo" id="bl-modulo" method="post" action="/blocco/apri">
+        <input type="password" name="password" autocomplete="current-password" autofocus required
+               aria-label="La password del forziere" placeholder="{{ 'Oppure la password' if con_windows else 'Password del forziere' }}">
+        <button class="bl-occhio" type="button" id="bl-occhio" aria-label="Mostra la password" aria-pressed="false">{{ icona('occhio', 19) }}</button>
+        <button class="bl-va" type="submit" aria-label="Rientra">{{ icona('avanti', 19) }}</button>
+    </form>
+    <p class="bl-detto" id="bl-detto" role="alert">{% if aspetta %}{{ aspetta }}{% elif occupato %}{{ occupato }}{% elif sbagliata %}Non è quella. Riprova.{% endif %}</p>
+    {% if not dorme %}<p class="bl-lavoro" id="bl-lavoro">Il lavoro sotto non si è fermato.</p>{% endif %}
+</main>
+<script type="module" src="{{ statico('/statici/js/blocco_nuovo.js') }}"></script>
+</body>
+</html>

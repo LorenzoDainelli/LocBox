@@ -56,14 +56,28 @@ def pagina_persone(richiesta: Request):
     })
 
 
+QUANTE_IN_FILA = 14
+
+
+def _prime_facce(gruppi) -> list[dict]:
+    with accesso.aperto().lettura() as connessione:
+        return [{"id": g["id"], "copertina": persone.copertina(connessione, g["id"])}
+                for g in gruppi]
+
+
+def _scatti_di(persona_id: int, quanti: int) -> list[dict]:
+    with accesso.aperto().lettura() as connessione:
+        return scatti.pagina(connessione, scatti.Filtro(persone=[persona_id]), 0, quanti)
+
+
 @strada.get("/persone/mazzo", response_class=HTMLResponse)
-def pagina_mazzo(richiesta: Request):
+def pagina_mazzo(richiesta: Request, gruppo: str = ""):
     archivio = accesso.aperto()
     with archivio.lettura() as connessione:
         fila = persone.mazzo(connessione)
         primo = None
         if fila:
-            primo = dict(fila[0])
+            primo = dict(next((g for g in fila if str(g["id"]) == gruppo), fila[0]))
             primo["volti"] = persone.volti_di(connessione, primo["id"])
         resta = persone.quanti_da_guardare(connessione)
         con_nome = uno(connessione,
@@ -72,6 +86,8 @@ def pagina_mazzo(richiesta: Request):
     return base.pagine.TemplateResponse(richiesta, "mazzo.html", {
         **base.comune(richiesta, "persone"),
         "gruppo": primo,
+        "fila": lambda: _prime_facce(fila[:QUANTE_IN_FILA]),
+        "scatti_di": _scatti_di,
         "quanti_nel_mazzo": len(fila),
         "con_nome": con_nome,
         "resta": resta,
@@ -83,6 +99,7 @@ def pagina_cassetto(richiesta: Request):
     archivio = accesso.aperto()
     with archivio.lettura() as connessione:
         coppie = persone.cassetto(connessione)
+        resta = persone.quanti_da_guardare(connessione)
         prima = None
         if coppie:
             prima = dict(coppie[0])
@@ -91,6 +108,7 @@ def pagina_cassetto(richiesta: Request):
     return base.pagine.TemplateResponse(richiesta, "cassetto.html", {
         **base.comune(richiesta, "persone"),
         "coppia": prima,
+        "resta": resta,
         "quante": len(coppie),
     })
 
@@ -514,6 +532,7 @@ def pagina_persona(richiesta: Request, persona_id: int):
         "chi": chi,
         "fascicolo": suo,
         "numeri": numeri,
+        "scatti_di": _scatti_di,
         "coppie": coppie,
         "in_galleria": lambda **cosa: _in_galleria(persona_id, **cosa),
         "dove": dove,

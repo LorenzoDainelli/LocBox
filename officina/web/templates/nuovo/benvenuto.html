@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_spiega.html" import spiega %}
+{% import "nuovo/_benvenuto.html" as bv with context %}
+{% set guida = true %}
+{% block titolo %}La prima volta — LocBox{% endblock %}
+{% macro riga_del_controllo(riga) -%}
+<li class="{{ 'si' if riga.va is true }}{{ 'no' if riga.va is false }}"><b>{{ riga.nome }}</b><span>{{ riga.detto }}</span>{% if riga.cosa_fare %}<em>{{ riga.cosa_fare }}</em>{% endif %}</li>
+{%- endmacro %}
+
+{% block corpo %}
+<main class="bv">
+    {{ bv.testa(1, "Questo computer va bene" if prova.tutto_bene else ("Una cosa non va" if prova.quante_rosse == 1 else prova.quante_rosse ~ " cose non vanno")) }}
+    <section>
+        {% if prova.tutto_bene %}
+        <p>Le foto restano dove sono, e niente esce di qui.{% call spiega("Le foto restano intatte") %}
+            <p>Quello che nasce è un archivio a parte, fatto di numeri e miniature. Se lo cancelli, le foto sono ancora tutte lì.</p>
+            <p>Il programma funziona anche senza rete. Si può fermare e riprendere quando vuoi.</p>
+        {% endcall %}</p>
+        {% else %}
+        <ul class="bv-controlli">{% for riga in prova.righe if riga.va is false %}{{ riga_del_controllo(riga) }}{% endfor %}</ul>
+        <a class="tasto-comando" href="/benvenuto">Riprova</a>
+        {% endif %}
+        <details class="bv-apre">
+            <summary class="bv-linea">Guarda i {{ prova.righe|length }} controlli</summary>
+            <ul class="bv-controlli tre">{% for riga in prova.righe %}{{ riga_del_controllo(riga) }}{% endfor %}</ul>
+        </details>
+    </section>
+    <section class="bv-password">
+        {% if not da_questo_computer %}
+        <p>La password si mette dal computer dove gira il programma.</p>
+        {% elif forziere_acceso %}
+        <p>L'archivio è protetto: è cifrato anche mentre lo usi.</p>
+        {% if bitlocker_spento %}<p role="alert">{{ avviso_bitlocker }}</p>{% endif %}
+        <details class="bv-apre" data-solo-nel-programma hidden>
+            <summary class="bv-linea">Togli la password</summary>
+            <form class="bv-riga" id="modulo-spegni-forziere">
+                <input class="campo" type="password" name="password" required autocomplete="current-password" placeholder="La password di adesso" aria-label="La password di adesso">
+                <button class="tasto-comando" type="submit">Togli</button>
+            </form>
+        </details>
+        {% else %}
+        <details class="bv-apre">
+            <summary class="tasto-comando">Metti una password all'archivio</summary>
+            <form method="post" action="/forziere/accendi" id="modulo-forziere">
+                <input type="hidden" name="dove_torno" value="/benvenuto">
+                <p>Senza, l'archivio è una cartella in chiaro.{% call spiega("Cosa cambia con la password") %}
+                    <p>Il database e le miniature vengono cifrati sul disco, anche mentre il programma è aperto. Serve spazio libero quanto pesa l'archivio.</p>
+                    <p>BitLocker protegge solo a computer spento.</p>
+                    <p>Si può fare anche dopo, dalle Impostazioni.</p>
+                {% endcall %}</p>
+                <div class="bv-due">
+                    <label><span>Password{% call spiega("Come sceglierla") %}
+                        <p>Tre parole che ricordi valgono più di otto caratteri strani. Almeno 12 caratteri.</p>
+                        <p>Se la lasci vuota ne creo una lunga a caso, la lego a Windows e te la mostro finché non dici che l'hai scritta.</p>
+                    {% endcall %}</span>
+                        <input class="campo" type="password" name="password" minlength="12" autocomplete="new-password" placeholder="Vuota: la creo io" data-misura-forza>
+                    </label>
+                    <label><span>Di nuovo</span><input class="campo" type="password" name="ancora" minlength="12" autocomplete="new-password"></label>
+                </div>
+                <span class="forza-password" data-forza hidden>
+                    <span class="forza-barra" aria-hidden="true"><i data-forza-riempie></i></span>
+                    <span class="minuscolo" data-forza-parola aria-live="polite"></span>
+                </span>
+                <label class="bv-scelta"><input type="checkbox" name="su_carta" value="1" required>
+                    <span>La scrivo fuori da questo computer. Se la perdo, l'archivio non si apre più e perdo anche le foto arrivate dal portatile. Quelle nelle mie cartelle restano.</span></label>
+                <button class="tasto-comando principale" type="submit">Proteggi l'archivio</button>
+                <dialog class="finestra" data-password-avanza aria-label="Sto mettendo la password">
+                    <div class="in-colonna" role="status" style="gap:var(--s3);padding:var(--s5)">
+                        <b>Sto mettendo la password. Non chiudere il programma.</b>
+                        <div class="avanzamento"><div class="fatto" style="width:0%"></div></div>
+                        <span class="piccolo"><span data-password-cosa></span> · <span class="numeri" data-password-numeri></span></span>
+                        <span class="minuscolo tenue">L'archivio di prima resta al suo posto finché quello cifrato non è pronto e controllato.</span>
+                    </div>
+                </dialog>
+            </form>
+        </details>
+        {% endif %}
+    </section>
+    {{ bv.piede("", "/benvenuto/chiave", forte=prova.tutto_bene) }}
+</main>
+{% endblock %}

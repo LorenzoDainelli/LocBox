@@ -92,13 +92,15 @@ def test_cifre_finte_non_rompono_i_tasti(cliente):
     assert rotti == []
 
 
-def test_i_tasti_non_fanno_partire_le_gare_che_aprono_la_rete(cliente):
+def test_i_tasti_non_fanno_partire_le_gare_che_aprono_la_rete(cliente, monkeypatch):
     from officina.descrittori import torcia
 
+    aperte = []
+    monkeypatch.setattr(torcia, "con_la_rete_accesa", lambda: aperte.append(1) or {})
     corpo = {c: "²" for c in CAMPI_NUMERICI}
     for via in ("/api/gara-pelle/avvia",):
         assert cliente.post(via, data=corpo).status_code < 500
-    assert torcia._rete_accesa["quanti"] == 0
+    assert aperte == []
 
 
 def test_lunghezza_finta_non_rompe(cliente):

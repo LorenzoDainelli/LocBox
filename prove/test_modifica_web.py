@@ -144,3 +144,19 @@ def test_la_pagina_dice_cosa_non_si_puo_fare(apri, importato, monkeypatch):
     monkeypatch.setattr(taglio, "si_puo_tagliare", lambda riga: False)
     pagina = cliente.get(f"/taglio/{scatto}")
     assert pagina.status_code == 200 and "qui puoi solo coprire" in pagina.text
+
+
+def test_annulla_ferma_la_coda_anche_se_il_lavoro_sta_per_partire(apri, importato, cartella, monkeypatch):
+    cliente = apri()
+    scatto, file_id = _scatto(importato), _file_di(importato, "IMG_0200.MP4")
+    _pronto(cliente, file_id)
+    seguito = _scegli(cliente, file_id)["seguito"]["id"]
+    assert _seguito_tutto(cliente, seguito)
+    monkeypatch.setattr(coda_ritocco, "avvia", lambda _archivio: False)
+    esito = cliente.post(f"/api/taglio/{scatto}", json={
+        "pezzi": PEZZI, "come": "separati", "parti": _parti(seguito)}).json()
+    fermate = []
+    monkeypatch.setattr(coda_ritocco, "ferma_la_coda", lambda aspetta=0.0: fermate.append(aspetta))
+    annullato = cliente.post(f"/api/taglio/salvataggi/{esito['salvataggio']}/annulla", json={})
+    assert annullato.status_code == 200, annullato.text
+    assert fermate

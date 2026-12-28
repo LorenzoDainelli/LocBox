@@ -37,7 +37,8 @@
     </dl>
     {% endif %}
 
-    {% if fascicolo.compagni %}
+    {% block compagni %}
+{% if fascicolo.compagni %}
     <section class="carta ag-fascia ps-insieme">
         <div class="ag-fascia-testa"><h2>Spesso insieme a</h2><span class="minuscolo tenue">clicca per aprire</span></div>
         <div class="ps-fila-volti">
@@ -51,8 +52,10 @@
         </div>
     </section>
     {% endif %}
+    {% endblock %}
 
-    {% if numeri.anni|length > 1 %}
+    {% block anni %}
+{% if numeri.anni|length > 1 %}
     <section class="carta ag-fascia ps-anni">
         <div class="ag-fascia-testa"><h2>Negli anni</h2><span class="minuscolo tenue">clicca un anno per vedere i suoi scatti di quell'anno</span></div>
         <div class="ps-barre" style="--quanti: {{ numeri.anni|length }}">
@@ -66,8 +69,10 @@
         </div>
     </section>
     {% endif %}
+    {% endblock %}
 
-    {% if fascicolo.luoghi or numeri.nodi %}
+    {% block luoghi_e_nodi %}
+{% if fascicolo.luoghi or numeri.nodi %}
     <div class="ps-due">
         {% if fascicolo.luoghi %}
         <section class="carta ag-fascia">
@@ -99,8 +104,10 @@
         {% endif %}
     </div>
     {% endif %}
+    {% endblock %}
 
-    {% if coppie %}
+    {% block in_due %}
+{% if coppie %}
     <section class="carta ag-fascia">
         <div class="ag-fascia-testa"><h2>Insieme, in due</h2><span class="minuscolo tenue">gli scatti dove ci sono tutti e due</span></div>
         <div class="ps-righe">
@@ -118,8 +125,10 @@
         </div>
     </section>
     {% endif %}
+    {% endblock %}
 
-    {% if chi.volti %}
+    {% block facce %}
+{% if chi.volti %}
     <section class="carta ag-fascia ps-sezione">
         <div class="ag-fascia-testa"><h2>Le sue facce</h2><span class="minuscolo tenue">le più diverse fra loro</span></div>
         <div class="ps-facce">
@@ -133,8 +142,10 @@
         {{ finestra_del_volto() }}
     </section>
     {% endif %}
+    {% endblock %}
 
-    {% if fascicolo.corpi %}
+    {% block corpo_e_vestiti %}
+{% if fascicolo.corpi %}
     <section class="carta ag-fascia ps-sezione">
         <div class="ag-fascia-testa"><h2>Il suo corpo</h2><span class="minuscolo tenue">{{ 'ritagli presi in anni diversi' if fascicolo.anni > 1 else 'ritagli presi in momenti diversi' }}</span></div>
         <div class="ps-corpi">
@@ -168,11 +179,14 @@
         {% endif %}
     </section>
     {% endif %}
+    {% endblock %}
 
-    <div class="carta ps-come">
+    {% block come %}
+<div class="carta ps-come">
         <span class="ps-riga-icona">{{ icona('info', 20) }}</span>
         <p><b>Come la riconosco.</b> {{ fascicolo.come|join(' ') }}</p>
     </div>
+    {% endblock %}
 
     <div class="carta ps-riga">
         <span class="ps-riga-icona">{{ icona('volto', 20) }}</span>
@@ -180,7 +194,8 @@
         <button class="tasto-comando" type="button" data-apri-finestra="insegna">Aiuta a riconoscerla</button>
     </div>
 
-    <dialog class="finestra" id="insegna" aria-label="Aiuta a riconoscerla" data-persona="{{ chi.id }}"{% if lavoro.sta_lavorando %} data-lavora="1"{% endif %}>
+    {% block insegna %}
+<dialog class="finestra" id="insegna" aria-label="Aiuta a riconoscerla" data-persona="{{ chi.id }}"{% if lavoro.sta_lavorando %} data-lavora="1"{% endif %}>
         <header>
             <h2>Aiuta a riconoscere {{ chi.nome or 'questa persona' }}</h2>
             <button class="tasto-comando nudo piccolo" type="button" data-chiudi-finestra aria-label="Chiudi">{{ icona('x', 18) }}</button>
@@ -230,6 +245,7 @@
             </div>
         </div>
     </dialog>
+    {% endblock %}
 
     {% include "_foto_profilo.html" %}
 </div>

@@ -1,0 +1,49 @@
+{% extends "vecchia/mazzo.html" %}
+{% from "_icone.html" import icona, fotina %}
+{% from "_volti.html" import da_spuntare, finestra_del_volto %}
+{% from "nuovo/_persone_barra.html" import barra_persone %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/persone.css') }}">{% endblock %}
+{% block posto %}{{ barra_persone('mazzo', resta) }}{% endblock %}
+{% block corpo %}
+<div class="corpo">
+<main class="zona-principale">
+<div class="pagina pagina-mazzo pn-mazzo">
+{% if not gruppo %}
+    <div class="pn-vuoto">{{ fotina('grande') }}<h1>Nessun nome da dare</h1><p>Tutti i gruppi hanno un nome, oppure le facce non sono ancora state cercate.</p></div>
+{% else %}
+    <div class="mz-carta pn-chi" data-persona="{{ gruppo.id }}">
+        <div class="pn-volti">
+            {% if gruppo.volti %}<span class="pe-tondo pn-grande"><img src="/volto/{{ gruppo.volti[0].id }}?lato=420" alt=""></span>{% endif %}
+            <div class="mz-facce">{% for volto in gruppo.volti %}{{ da_spuntare(volto, "Non è lui") }}{% endfor %}</div>
+            <p class="pn-premi">Premi le facce sbagliate</p>
+            <div class="pn-sbagliate">
+                <button class="tasto-comando" id="non-e-lui" type="button" disabled>Non è lui<span data-quanti></span></button>
+                <button class="tasto-comando" id="non-e-un-volto" type="button" data-persona="{{ gruppo.id }}" disabled>Non è un volto<span data-quanti></span></button>
+            </div>
+        </div>
+        <div class="pn-domanda">
+            <h1>Chi è?</h1>
+            <p class="pn-dati"><span class="numeri">{{ gruppo.scatti|numero }}</span> {{ 'scatto' if gruppo.scatti == 1 else 'scatti' }}</p>
+            <div class="mz-nome">
+                <input class="campo" id="nome" type="text" autocomplete="off" placeholder="Scrivi il nome" aria-label="Il nome di questa persona">
+                <button class="tasto-comando principale" id="dai-il-nome" type="button">Salva</button>
+            </div>
+            <div id="domanda-omonimo" hidden></div>
+            <div class="pn-poi">
+                <button class="pn-tasto" id="salta" type="button">{{ icona('avanti', 18) }}Dopo</button>
+                <button class="pn-tasto" id="ignora" type="button">{{ icona('ferma', 18) }}Non m'interessa</button>
+            </div>
+            <div class="pn-scatti basse">
+                {% for s in scatti_di(gruppo.id, 6) if s.file_id %}<a href="/scatto/{{ s.id }}?persona={{ gruppo.id }}" style="--p: {{ s.proporzione }}" aria-label="Apri lo scatto"><img src="/miniatura/{{ s.file_id }}" alt="" loading="lazy"></a>{% endfor %}
+            </div>
+        </div>
+    </div>
+    <nav class="pn-coda" aria-label="Gli altri da nominare">
+        {% for g in fila() %}<a href="/persone/mazzo?gruppo={{ g.id }}" {% if g.id == gruppo.id %}aria-current="true"{% endif %} aria-label="Gruppo {{ loop.index }}"><span class="pe-tondo">{% if g.copertina %}<img src="{{ g.copertina.indirizzo }}?lato=120" alt="" loading="lazy">{% endif %}</span></a>{% endfor %}
+    </nav>
+    {{ finestra_del_volto() }}
+{% endif %}
+</div>
+</main>
+</div>
+{% endblock %}

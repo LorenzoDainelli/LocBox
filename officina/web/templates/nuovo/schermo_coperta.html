@@ -1,0 +1,30 @@
+<!doctype html>
+{% from "nuovo/_fotina_viva.html" import fotina_viva %}
+<html lang="it" {{ attributi_aspetto|safe }}>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>LocBox</title>
+    {{ mappa_dei_moduli() }}
+    <link rel="stylesheet" href="{{ statico('/statici/css/fondamenta.css') }}">
+    <link rel="stylesheet" href="{{ statico('/statici/css/componenti.css') }}">
+    <link rel="stylesheet" href="{{ statico('/statici/css/nuovo/fotina_viva.css') }}">
+    <link rel="stylesheet" href="{{ statico('/statici/css/nuovo/fisso.css') }}">
+    <script src="{{ statico('/statici/js/da_programma.js') }}"></script>
+</head>
+<body class="{% if not impostazioni.movimento %}senza-movimento{% endif %}"
+      style="--gesto: {{ impostazioni.durata_gesto_ms }}ms; --scena: {{ impostazioni.durata_scena_ms }}ms">
+<main class="fi" id="fi">
+    {{ fotina_viva('fi-fotina') }}
+    <div class="fi-lato">
+        <h1>Il fisso lavora,<br>lo schermo è il portatile</h1>
+        <ul id="fi-lavori" class="fi-lavori"><li class="fi-vuoto">Nessun lavoro in corso</li></ul>
+        <p class="fi-chi">{{ collegato.nome }}, collegamento cifrato</p>
+        <form method="post" action="/schermo/stacca">
+            <button class="fi-chiudi" type="submit">Chiudi il collegamento</button>
+        </form>
+    </div>
+</main>
+<script type="module" src="{{ statico('/statici/js/fisso_nuovo.js') }}"></script>
+</body>
+</html>

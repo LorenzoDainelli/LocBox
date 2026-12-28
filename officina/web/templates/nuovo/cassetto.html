@@ -1,0 +1,34 @@
+{% extends "vecchia/cassetto.html" %}
+{% from "_icone.html" import fotina %}
+{% from "_volti.html" import finestra_del_volto, tondo %}
+{% from "nuovo/_persone_barra.html" import barra_persone %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/persone.css') }}">{% endblock %}
+{% block posto %}{{ barra_persone('cassetto', resta) }}{% endblock %}
+{% block corpo %}
+<div class="corpo">
+<main class="zona-principale">
+<div class="pagina pagina-mazzo pn-mazzo">
+{% if not coppia %}
+    <div class="pn-vuoto">{{ fotina('grande') }}<h1>Nessun doppione da guardare</h1><p>Se due gruppi si somigliano molto, li trovi qui.</p></div>
+{% else %}
+    <h1 class="pn-stessa">È la stessa persona?</h1>
+    <div class="mz-coppia pn-coppia" data-coppia="{{ coppia.id }}">
+        {% for nome, volti in [(coppia.nome_una, coppia.volti_una), (coppia.nome_altra, coppia.volti_altra)] %}
+        <section class="mz-lato">
+            {% if volti %}<span class="pe-tondo pn-grande"><img src="/volto/{{ volti[0].id }}?lato=420" alt=""></span>{% endif %}
+            <h2>{{ nome or 'Senza nome' }}</h2>
+            <div class="mz-lato-facce">{% for volto in volti %}{{ tondo(volto) }}{% endfor %}</div>
+        </section>
+        {% endfor %}
+    </div>
+    {{ finestra_del_volto() }}
+    <div class="mz-giu pn-risposte">
+        <button class="tasto-comando principale" data-risposta="si" type="button">Sì, unisci</button>
+        <button class="tasto-comando" data-risposta="no" type="button">No, sono due</button>
+        <button class="tasto-comando nudo" data-risposta="non_so" type="button">Non so</button>
+    </div>
+{% endif %}
+</div>
+</main>
+</div>
+{% endblock %}

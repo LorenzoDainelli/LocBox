@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_spiega.html" import spiega %}
+{% import "nuovo/_benvenuto.html" as bv with context %}
+{% set guida = true %}
+{% block titolo %}La chiave — LocBox{% endblock %}
+
+{% block corpo %}
+<main class="bv">
+    {{ bv.testa(2, "La chiave di Hugging Face") }}
+    <section>
+        <p>Serve per cinque modelli. Comincia con hf_.{% call spiega("A cosa serve la chiave") %}
+            <p>Chi ha fatto DINOv3, SAM 3, SAM 3.1, SAM 3D Body e VGGT-Omega li dà solo a chi ha una chiave e accetta le condizioni.</p>
+            <p>Resta nel Gestore credenziali di Windows e non va a nessun altro sito.</p>
+        {% endcall %}</p>
+        <div data-solo-nel-programma hidden class="bv-chiave">
+            <p data-programma="chiave"></p>
+            <div class="bv-riga" data-programma="campo-chiave" hidden>
+                <input class="campo" type="password" autocomplete="off" spellcheck="false" placeholder="hf_..." aria-label="La chiave" data-programma="nuova-chiave">
+                <button class="tasto-comando principale" type="button" data-programma-fai="salva-chiave">Salva</button>
+            </div>
+            <button class="bv-linea" type="button" data-programma-fai="togli-chiave" hidden>Togli la chiave</button>
+        </div>
+        <details class="bv-apre">
+            <summary class="bv-linea">Come si crea</summary>
+            <ol>
+                <li>Entra su <b>huggingface.co</b>, oppure crea un account.</li>
+                <li>Vai su <b>huggingface.co/settings/tokens</b> e premi <b>Create new token</b>.</li>
+                <li>Scegli <b>Read</b>, dai un nome e premi <b>Create token</b>.{% call spiega("E «Fine-grained»?") %}
+                    <p>Va bene lo stesso, ma spunta <b>Read access to contents of all public gated repos you can access</b>.</p>
+                {% endcall %}</li>
+                <li>Copia la chiave e incollala qui.</li>
+            </ol>
+        </details>
+    </section>
+    <section>
+        <h2>Accetta le condizioni su queste pagine{% call spiega("Quanto ci vuole") %}
+            <p>Per SAM 3 e SAM 3.1 la conferma arriva per mail, di solito in pochi minuti, a volte in qualche ora. Finché manca, i corpi non si possono separare.</p>
+            <p>SAM 3D Body fa la figura in 3D delle persone, VGGT-Omega le stanze in 3D.</p>
+        {% endcall %}</h2>
+        <dl class="bv-pagine">
+            {% for nome, pagina in [("DINOv3", pagina_dinov3), ("SAM 3", pagina_sam3), ("SAM 3.1", pagina_sam31), ("SAM 3D Body", pagina_corpo3d), ("VGGT-Omega", pagina_vggt)] %}
+            <dt>{{ nome }}</dt><dd>{{ pagina|replace("https://", "") }}</dd>
+            {% endfor %}
+        </dl>
+    </section>
+    {{ bv.piede("/benvenuto", "/benvenuto/modelli") }}
+</main>
+{% endblock %}

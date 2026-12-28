@@ -9,6 +9,7 @@ from jinja2 import BaseLoader
 
 CARTELLA = Path(__file__).resolve().parent / "templates"
 DENTRO = "nuovo"
+PRIMA = "vecchia/"
 VARIABILE = "OFFICINA_ASPETTO_NUOVO"
 PRONTE: frozenset[str] = frozenset()
 
@@ -38,7 +39,10 @@ class Scelta(BaseLoader):
         self.nuove = nuove
 
     def get_source(self, environment, template):
-        dove = f"{DENTRO}/{template}" if template in self.nuove else template
+        if template.startswith(PRIMA):
+            dove = template.removeprefix(PRIMA)
+        else:
+            dove = f"{DENTRO}/{template}" if template in self.nuove else template
         return self.vero.get_source(environment, dove)
 
     def list_templates(self):

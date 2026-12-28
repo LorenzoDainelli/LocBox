@@ -193,58 +193,68 @@ def indirizzo(filtro: Filtro, base: str = "/") -> str:
 def pillole_attive(connessione: sqlite3.Connection, filtro: Filtro) -> list[dict]:
     pillole = []
 
-    def aggiungi(testo: str, senza: Filtro, miniatura: int | None = None) -> None:
+    def aggiungi(testo: str, senza: Filtro, miniatura: int | None = None,
+                 di: str = "") -> None:
         pillole.append({"testo": testo, "senza": indirizzo(senza),
-                        "miniatura": miniatura})
+                        "miniatura": miniatura, "di": di})
 
     for nodo_id in filtro.nodi_e:
         nuovo = filtro.copia_con()
         nuovo.nodi_e = [x for x in filtro.nodi_e if x != nodo_id]
-        aggiungi(nodi.percorso(connessione, nodo_id), nuovo)
+        aggiungi(nodi.percorso(connessione, nodo_id), nuovo, di="nodi")
 
     for nodo_id in filtro.nodi_o:
         nuovo = filtro.copia_con()
         nuovo.nodi_o = [x for x in filtro.nodi_o if x != nodo_id]
-        aggiungi("oppure " + nodi.percorso(connessione, nodo_id), nuovo)
+        aggiungi("oppure " + nodi.percorso(connessione, nodo_id), nuovo, di="nodi")
 
     for nodo_id in filtro.nodi_meno:
         nuovo = filtro.copia_con()
         nuovo.nodi_meno = [x for x in filtro.nodi_meno if x != nodo_id]
-        aggiungi("tranne " + nodi.percorso(connessione, nodo_id), nuovo)
+        aggiungi("tranne " + nodi.percorso(connessione, nodo_id), nuovo, di="nodi")
 
     if filtro.dal or filtro.al:
         periodo = "dal " + scatti.giorno_a_parole(filtro.dal) if filtro.dal else ""
         if filtro.al:
             periodo += (" al " if periodo else "fino al ") + scatti.giorno_a_parole(filtro.al)
-        aggiungi(periodo, filtro.copia_con(dal=None, al=None))
+        aggiungi(periodo, filtro.copia_con(dal=None, al=None), di="periodo")
 
     if filtro.genere:
-        aggiungi(TIPI.get(filtro.genere, filtro.genere), filtro.copia_con(genere=None))
+        aggiungi(TIPI.get(filtro.genere, filtro.genere), filtro.copia_con(genere=None),
+                 di="tipo")
     if filtro.fps in FPS:
         nome, quanti = FPS[filtro.fps]
-        aggiungi(f"FPS {nome.lower()} · {quanti}", filtro.copia_con(fps=None))
+        aggiungi(f"FPS {nome.lower()} · {quanti}", filtro.copia_con(fps=None),
+                 di="altro")
     if filtro.misura in MISURE:
         nome, quanti = MISURE[filtro.misura]
-        aggiungi(f"Risoluzione {nome} · {quanti}", filtro.copia_con(misura=None))
+        aggiungi(f"Risoluzione {nome} · {quanti}", filtro.copia_con(misura=None),
+                 di="altro")
     if filtro.senza_etichetta:
-        aggiungi("senza etichetta", filtro.copia_con(senza_etichetta=False))
+        aggiungi("senza etichetta", filtro.copia_con(senza_etichetta=False),
+                 di="senza")
     if filtro.senza_data:
-        aggiungi("senza data", filtro.copia_con(senza_data=False))
+        aggiungi("senza data", filtro.copia_con(senza_data=False),
+                 di="altro")
     if filtro.solo_schermate:
-        aggiungi("schermate", filtro.copia_con(solo_schermate=False))
+        aggiungi("schermate", filtro.copia_con(solo_schermate=False),
+                 di="altro")
     if filtro.fuori_archivio:
-        aggiungi("fuori archivio", filtro.copia_con(fuori_archivio=False))
+        aggiungi("fuori archivio", filtro.copia_con(fuori_archivio=False),
+                 di="altro")
     if filtro.col_cuore:
-        aggiungi("preferiti", filtro.copia_con(col_cuore=False))
+        aggiungi("preferiti", filtro.copia_con(col_cuore=False),
+                 di="altro")
     if filtro.evidenziati:
-        aggiungi("messi da parte", filtro.copia_con(evidenziati=False))
+        aggiungi("messi da parte", filtro.copia_con(evidenziati=False),
+                 di="altro")
 
     for persona_id in filtro.persone:
         nuovo = filtro.copia_con()
         nuovo.persone = [x for x in filtro.persone if x != persona_id]
         riga = persone.per_id(connessione, persona_id)
         aggiungi(riga["nome"] if riga and riga["nome"] else "persona senza nome",
-                 nuovo)
+                 nuovo, di="persone")
 
     for parte_id in filtro.parti:
         nuovo = filtro.copia_con()
@@ -256,7 +266,8 @@ def pillole_attive(connessione: sqlite3.Connection, filtro: Filtro) -> list[dict
         nuovo = filtro.copia_con()
         nuovo.oggetti = [x for x in filtro.oggetti if x != oggetto_id]
         oggetto = oggetti.uno_solo(connessione, oggetto_id)
-        aggiungi("con " + oggetto["nome"].lower() if oggetto else "un oggetto tolto", nuovo)
+        aggiungi("con " + oggetto["nome"].lower() if oggetto else "un oggetto tolto", nuovo,
+                 di="oggetti")
 
     if filtro.importazione:
         riga = uno(connessione, "SELECT nome FROM importazioni WHERE id = ?",
@@ -269,22 +280,26 @@ def pillole_attive(connessione: sqlite3.Connection, filtro: Filtro) -> list[dict
     if filtro.gruppo:
         riga = uno(connessione, "SELECT nome FROM gruppi WHERE id = ?", filtro.gruppo)
         aggiungi(f"Gruppo {riga['nome']}" if riga else "un gruppo",
-                 filtro.copia_con(gruppo=None))
+                 filtro.copia_con(gruppo=None),
+                 di="altro")
 
     if filtro.luogo:
         riga = posti.per_id(connessione, filtro.luogo)
         aggiungi(riga["nome"] if riga else "un luogo",
-                 filtro.copia_con(luogo=None))
+                 filtro.copia_con(luogo=None),
+                 di="luoghi")
 
     if filtro.zona:
         aggiungi("in una zona della mappa", filtro.copia_con(zona=None))
 
     if filtro.fotocamera:
         aggiungi("con " + (fotocamere.la_fotocamera(connessione, filtro.fotocamera)
-                           or "una macchina tolta"), filtro.copia_con(fotocamera=None))
+                           or "una macchina tolta"), filtro.copia_con(fotocamera=None),
+                 di="altro")
     if filtro.obiettivo:
         aggiungi("obiettivo " + (fotocamere.l_obiettivo(connessione, filtro.obiettivo)
-                                 or "tolto"), filtro.copia_con(obiettivo=None))
+                                 or "tolto"), filtro.copia_con(obiettivo=None),
+                 di="altro")
 
     if filtro.parole:
         aggiungi(f"«{filtro.parole}»",

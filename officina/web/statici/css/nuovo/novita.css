@@ -1,0 +1,5 @@
+.velo-novita.nv-viva { backdrop-filter: none; animation: none; }
+.nv-tocca { flex: none; padding: 0; border: 0; background: none; cursor: pointer; }
+.nv-entra.attende { opacity: 0; }
+.nv-viva .nv-parola { animation: none; }
+.nv-viva .nv-torna { align-self: flex-start; }

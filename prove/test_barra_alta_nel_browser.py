@@ -12,15 +12,19 @@ PAGINE = ("/", "/persone", "/luoghi", "/tempo", "/sistemare", "/importazione",
           "/miglioramento", "/fuori", "/impostazioni", "/banco-prove", "/lavoro")
 
 
-@pytest.fixture
-def barra_nuova(monkeypatch):
-    nuove = frozenset({"_navigazione.html"})
+def accendi(monkeypatch, *nomi):
+    nuove = frozenset(nomi)
     ambiente = base.pagine.env
     monkeypatch.setattr(ambiente.loader, "nuove", nuove)
     monkeypatch.setitem(ambiente.globals, "nuova", nuove.__contains__)
     ambiente.cache.clear()
     yield
     ambiente.cache.clear()
+
+
+@pytest.fixture
+def barra_nuova(monkeypatch):
+    yield from accendi(monkeypatch, "_navigazione.html")
 
 
 @pytest.fixture
