@@ -126,20 +126,21 @@ def test_da_sistemare_si_misura_a_pezzi_dal_fisso_e_dallo_schermo(cliente):
         assert pezzo in testo, pezzo
 
 
-def test_la_galleria_e_il_lavoro_si_misurano_a_pezzi(cliente):
+def test_la_galleria_e_etichetta_si_misurano_a_pezzi(cliente):
     from officina.web import tempi
 
     tempi.azzera()
     assert cliente.get("/?ordine=data_giu", headers={"accept": "text/html"}).status_code == 200
-    assert cliente.get("/intelligenza", headers={"accept": "text/html"}).status_code == 200
+    assert cliente.get("/officina", headers={"accept": "text/html"}).status_code == 200
     testo = tempi.resoconto("prova", quante=99)
     for pezzo in ("dentro galleria: conta degli scatti", "dentro galleria: primi scatti e doppioni",
                   "dentro galleria: voci dei nodi", "dentro galleria: voci delle persone",
                   "dentro galleria: gruppi", "dentro galleria: parti comuni",
                   "dentro galleria: pagina scritta",
-                  "dentro lavoro: parti comuni", "dentro lavoro: conti della barra",
-                  "dentro lavoro: quanti mancano all'intelligenza", "dentro lavoro: modelli in casa",
-                  "dentro lavoro: tappe", "dentro lavoro: pagina scritta"):
+                  "dentro etichetta: filtro", "dentro etichetta: conta",
+                  "dentro etichetta: primo scatto", "dentro etichetta: albero intero",
+                  "dentro etichetta: parti comuni", "dentro etichetta: dati della pagina",
+                  "dentro etichetta: pagina scritta"):
         assert pezzo in testo, pezzo
 
 
