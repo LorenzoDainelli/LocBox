@@ -9,6 +9,7 @@ import sqlite3
 import time
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -646,7 +647,7 @@ def test_ogni_file_finito_salva_i_suoi_secondi_e_i_fattori(importato):
 def test_misura_tutto_il_file_dall_inizio_alla_fine(importato, monkeypatch):
     _metti_davvero(importato, "piccola.jpg")
     orologio = iter([1000.0, 1250.5, 99999.0])
-    monkeypatch.setattr(lavoro.time, "monotonic", lambda: next(orologio))
+    monkeypatch.setattr(lavoro, "time", SimpleNamespace(**{**vars(time), "monotonic": lambda: next(orologio)}))
     _gira(importato, _fatta())
     assert [riga["secondi"] for riga in _misure(importato)] == [250.5]
 

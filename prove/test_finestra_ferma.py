@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -80,7 +81,7 @@ def test_se_si_ferma_tutto_il_programma_si_segna_ma_non_se_il_computer_dormiva(
     guardia = finestra_ferma.Guardia(lambda: None, ferma_da=2, occhiata=0.5)
     ore, giri = iter([100.0, 100.0 + salto]), iter([False, True])
     with monkeypatch.context() as finto:
-        finto.setattr(finestra_ferma.time, "monotonic", lambda: next(ore))
+        finto.setattr(finestra_ferma, "time", SimpleNamespace(**{**vars(time), "monotonic": lambda: next(ore)}))
         finto.setattr(guardia._fermo, "wait", lambda _quanto: next(giri))
         guardia._guarda()
     assert len(finestra_ferma.lette()) == segnate
