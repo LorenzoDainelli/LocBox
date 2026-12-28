@@ -70,9 +70,10 @@ def _percorsi(archivio, file_id: int) -> list[tuple[str, int]]:
                 for riga in file_media.percorsi_di(connessione, file_id)]
 
 
-def _estrai(pronta, dove: Path) -> dict[str, bytes]:
+def _estrai(pronta, dove: Path, quando: float | None = None) -> dict[str, bytes]:
     radice, = pronta.casa.radici()
-    assert pronta.casa.archivio.estrai([{"radice": radice["id"], "dove": str(dove)}])
+    assert pronta.casa.archivio.estrai([{"radice": radice["id"], "dove": str(dove),
+                                         "quando": quando}])
     estrazione = pronta.casa.aperto.estrazione
     assert estrazione.aspetta_fine(ATTESA)
     assert estrazione.stato == FINITO, estrazione.istantanea()
@@ -209,8 +210,9 @@ def _niente_toccato(pronta, riga, copia: bytes) -> None:
         (riga["percorso_originale"], 1)]
 
 
-def _com_era_nell_archivio(pronta, tmp_path, relativo: str = FOTO) -> None:
-    estratti = _estrai(pronta, tmp_path / "fuori")
+def _com_era_nell_archivio(pronta, tmp_path, relativo: str = FOTO,
+                           quando: float | None = None) -> None:
+    estratti = _estrai(pronta, tmp_path / "fuori", quando)
     assert estratti[f"foto/{relativo}"] == pronta.dati[relativo]
     assert not [nome for nome in estratti if f"/{attesa.ORIGINALI}/" in nome]
 
@@ -283,6 +285,7 @@ def test_se_l_archivio_si_chiude_appena_prima_torna_da_rivedere(pronta, tmp_path
     monkeypatch.setattr(archivio_sicuro, "per_le_foto",
                         lambda: (TROVATA, pronta.casa.archivio))
     spia = _Accoglie(pronta, monkeypatch)
+    prima_di_chiudere = time.time()
     spia.prima = lambda richiesta: pronta.casa.archivio.chiudi(ATTESA)
     errore = _fermato(lambda: scambio.approva(pronta.archivio, riga["id"]))
     assert errore.codice == scambio.SICURO_CHIUSO
@@ -291,7 +294,7 @@ def test_se_l_archivio_si_chiude_appena_prima_torna_da_rivedere(pronta, tmp_path
     assert adesso["guasto"] == scambio.CHIUSO_ORA
     pronta.casa.archivio.apri(PAROLA)
     spia.prima = None
-    _com_era_nell_archivio(pronta, tmp_path)
+    _com_era_nell_archivio(pronta, tmp_path, quando=prima_di_chiudere)
     assert scambio.approva(pronta.archivio, riga["id"]) == pronta.casa.foto / FOTO
     assert _di(pronta.archivio, riga["id"])["stato"] == coda.APPROVATA
 

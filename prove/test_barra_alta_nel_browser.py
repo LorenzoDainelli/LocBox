@@ -10,7 +10,7 @@ from prove.test_luoghi_nel_browser import apri, prepara
 from .test_web import cliente as cliente_web  # noqa: F401
 
 PAGINE = ("/", "/persone", "/luoghi", "/sistemare", "/importazione",
-          "/miglioramento", "/fuori", "/impostazioni", "/banco-prove", "/lavoro")
+          "/miglioramento", "/fuori", "/impostazioni", "/banco-prove", "/intelligenza")
 
 
 def accendi(monkeypatch, *nomi):

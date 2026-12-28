@@ -116,6 +116,10 @@ def test_nella_foto_aperta_volti_e_pennello_si_salvano(cliente, importato):
         assert pagina.locator(".rt-scelta.qui").count() == 0
         pagina.keyboard.press("Control+z")
         assert pagina.locator(".rt-scelta").count() == 1
+        pagina.keyboard.press("Control+y")
+        assert pagina.locator(".rt-scelta").count() == 2
+        pagina.keyboard.press("Control+z")
+        assert pagina.locator(".rt-scelta").count() == 1
         _pennellata(pagina, (0.7, 0.6), (0.85, 0.8))
         assert pagina.locator(".rt-scelta").count() == 2
         pagina.keyboard.press("Escape")

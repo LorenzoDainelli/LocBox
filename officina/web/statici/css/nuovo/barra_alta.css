@@ -22,6 +22,14 @@
 .al-ic { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--attenuato); }
 .al-ic .icona { transition: transform var(--scelta) var(--molla); }
 .al-ic:hover .icona, .al-v:hover .icona { transform: rotate(-8deg) scale(1.12); }
+.alta > .al-ic[href="/impostazioni"] { position: relative; overflow: hidden; box-shadow: inset 0 0 0 2px transparent; transition: background var(--gesto), transform var(--gesto) var(--uscita), box-shadow var(--scelta) var(--uscita); }
+.alta > .al-ic[href="/impostazioni"] > .icona { transition: transform var(--scelta) var(--uscita); }
+.al-copiati { position: absolute; inset: 0; display: grid; place-items: center; color: var(--bene); transform: translateY(100%); transition: transform var(--scelta) var(--uscita); }
+.al-copiati .icona { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset var(--scelta) var(--uscita) 160ms; }
+.alta > .al-ic.copiato { box-shadow: inset 0 0 0 2px var(--bene); }
+.alta > .al-ic.copiato > .icona { transform: translateY(-160%); }
+.al-ic.copiato .al-copiati { transform: none; }
+.al-ic.copiato .al-copiati .icona { stroke-dashoffset: 0; transform: none; }
 .cerca-a-parole.al-cerca { flex: none; width: 108px; height: 38px; margin: 0 8px 0 0; border: 1px solid var(--altre); border-radius: 8px; transition: width var(--scelta) var(--uscita); }
 .cerca-a-parole.al-cerca:focus-within { width: 280px; }
 
@@ -46,6 +54,9 @@
 .al-fondo { display: flex; flex-wrap: wrap; gap: 8px 24px; max-width: 1000px; margin: 40px auto 0; padding: 0 10px; color: var(--tenue); font-size: 14px; }
 .al-fondo > * { display: flex; align-items: center; gap: 8px; color: inherit; }
 .al-fondo a:hover { color: var(--ink); }
+.al-senza { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 8px 10px; border-radius: 8px; color: var(--tenue); font-size: 14px; }
+.al-senza .icona { flex: none; width: 20px; }
+.al-senza:hover { background: var(--carta-sopra); color: var(--ink); text-decoration: none; }
 .al-nome { position: relative; overflow: clip; }
 .al-prima { position: absolute; pointer-events: none; }
 .al-tiene { position: absolute; inset: auto 10px 3px; height: 2px; overflow: hidden; border-radius: 1px; pointer-events: none; }

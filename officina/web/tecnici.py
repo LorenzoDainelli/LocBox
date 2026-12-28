@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import re
 
-from officina import VERSIONE
 from officina.archivio import accesso
 from officina.errori import ErroreOfficina
+from officina.programma.aggiornamenti import versione_attuale
 from officina.web import tempi
 
 QUANTE_RICHIESTE = 400
@@ -72,7 +72,7 @@ def _prova_sul_video() -> str:
 
 
 def _tempi() -> str:
-    return tempi.resoconto(VERSIONE)
+    return tempi.resoconto(versione_attuale())
 
 
 def _confronto() -> str:
@@ -160,7 +160,6 @@ FONTI = {
     "/albero": (_albero,),
     "/intelligenza/perche-mancano": (_perche_mancano,),
     "/intelligenza": (_intelligenza,),
-    "/lavoro": (_intelligenza, _importazione, _dispositivi),
     "/miglioramento/rivedi": (_miglioramento,),
     "/importazione": (_importazione,),
     "/stampa": (_stampa,),
@@ -183,7 +182,7 @@ def resoconto(pagina: str, parte: str = "", richieste=(), errori=(), finestra=(0
     if modello == "/banco-prove" and parte == "gare":
         modello = "/banco-prove#gare"
     larga, alta, scala = finestra
-    righe = [f"dettagli tecnici · {modello} · {VERSIONE}",
+    righe = [f"dettagli tecnici · {modello} · {versione_attuale()}",
              f"finestra {int(larga)}x{int(alta)} · scala {float(scala):g}"]
     fonti = list(FONTI.get(modello, ()))
     if modello in CONTI:

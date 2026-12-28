@@ -91,7 +91,8 @@ def test_il_tasto_destro_copia_la_pagina_in_cui_sei(aperta):
         pagina.locator('header.alta a[href="/impostazioni"]').click(button="right")
         pagina.wait_for_function("() => window.copiati.length === 1")
         assert pagina.evaluate("() => window.copiati[0]").startswith(f"dettagli tecnici · {attesa} · ")
-        pagina.locator("#tecnici-copiati").wait_for()
+        pagina.locator("header.alta .al-ic.copiato .al-copiati").wait_for()
+        assert pagina.locator(".mv-avviso").count() == 0
         assert pagina.evaluate("() => location.pathname") == dove
     assert not errori
 
@@ -104,7 +105,7 @@ def test_se_la_copia_non_riesce_il_testo_resta_selezionato(aperta):
     pagina.locator('header.alta a[href="/impostazioni"]').click(button="right")
     pagina.locator("#tecnici-a-mano").wait_for()
     assert pagina.evaluate("() => getSelection().toString()").startswith("dettagli tecnici · /persone")
-    assert pagina.locator("#tecnici-copiati").count() == 0
+    assert pagina.locator(".al-ic.copiato").count() == 0
     pagina.keyboard.press("Escape")
     assert pagina.locator("#tecnici-a-mano").count() == 0
     assert not errori

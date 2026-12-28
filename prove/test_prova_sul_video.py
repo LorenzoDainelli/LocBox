@@ -163,7 +163,8 @@ def pronto(archivio_pieno, monkeypatch):
         for f in NON_C_E:
             sagome.segna_assente(connessione, scatto_id=file["scatto_id"], file_id=file["id"],
                                  nodo_id=-oggetto, fotogramma=f)
-    preparato = {"quanti": QUANTI, "istanti": [f * 33 for f in range(QUANTI)], "inizio": 0}
+    preparato = {"quanti": QUANTI, "istanti": [f * 33 for f in range(QUANTI)], "inizio": 0,
+                 "larghezza": 100, "altezza": 100}
     return {"archivio": archivio_pieno, "file_id": file["id"], "chiave": -oggetto,
             "video": (Path("cartella"), Path("video"), "chiave-video", preparato)}
 
@@ -283,7 +284,7 @@ def test_confronta_vecchio_1_2_e_1_piu_2_e_accende_solo_chi_batte_su_tutti_e_due
     assert 0 < esito["difficili"] < len(nascoste)
     assert set(esito["cause"]) == {"buia", "mossa", "piccola"}
     assert max(esito["cause"].values()) <= esito["difficili"] <= sum(esito["cause"].values())
-    assert 0 < esito["lontane"] < len(nascoste) and esito["versione"] == "18"
+    assert 0 < esito["lontane"] < len(nascoste) and esito["versione"] == "19"
     risultati = esito["risultati"]
     assert risultati["lontane"]["motivo"] == "batte"
     assert risultati["impara"]["motivo"] == "non_batte_sui_difficili"
@@ -358,7 +359,7 @@ def test_i_dettagli_tecnici_hanno_solo_numeri(pronto, monkeypatch):
     for riga in ("totale vecchia:", "difficili lontane:", "lontane lontane:", "troppo 0.0",
                  f"una tenuta ogni {4 * FINESTRA_DI_PROVA}", "riallena ogni 8",
                  "video per accendere 2", "lontane: esito batte · acceso si",
-                 "confronti (solo misura) · versione 18",
+                 "confronti (solo misura) · versione 19",
                  "  futuro: futuro contro vecchia · esito batte",
                  "  insieme_e_lontane: lontane_futuro contro lontane", "totale avanti:", "difficili lontane_futuro:",
                  "pause della prova", "nessuna da quando il programma è aperto", "in mano niente"):

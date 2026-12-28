@@ -6,6 +6,19 @@
 
 {% block ia_testa %}<h1 class="solo-lettori">Intelligenza artificiale</h1>{% endblock %}
 
+{% block ia_quanti %}{{ fatti|numero }} di {{ totale|numero }} {{ 'scatto' if totale == 1 else 'scatti' }}, {{ L.con.rsplit(', ', 1)|join(' e ') if k == 'impronte' else L.con }}.{% endblock %}
+
+{% block ia_carta_piede %}
+{% set lente = {"impronte": ("impronte_a_griglia", "Guarda le foto anche a pezzi", "Trova le cose piccole e lontane. Richiede notti, invece di ore."), "volti": ("volti_piccoli", "Cerca i volti piccoli nelle foto già viste", "I volti, le persone e i nomi di prima restano. Tiene la scheda occupata a lungo.")}.get(k) %}
+{% if lente %}
+<div class="in-lente">
+    <p>{{ lente[1] }}<small>{{ lente[2] }}</small></p>
+    <button class="commuta {{ 'acceso' if impostazioni[lente[0]] }}" type="button" role="switch" aria-label="{{ lente[1] }}" aria-checked="{{ 'true' if impostazioni[lente[0]] else 'false' }}" data-in-lente="{{ lente[0] }}"><i></i></button>
+    <p class="in-lente-errore" data-in-lente-errore role="alert" hidden></p>
+</div>
+{% endif %}
+{% endblock %}
+
 {% block ia_centro %}
 {% set corre = fila.sta_lavorando %}
 {% set totale = mancano.totale %}
@@ -13,14 +26,16 @@
     <div class="in-anello">
         <svg viewBox="0 0 100 100" aria-hidden="true">
             {% for k in ("impronte", "volti", "corpi", "scritte") %}
+            {% set giro = (3, 2, 0, 1)[loop.index0] %}
             {% set manca = [(mancano.corpi_da_guardare or 0) if k == "corpi" else mancano[k], totale]|min %}
             {% set vivo = (corre and fila.adesso == k) or (not corre and fila.impronte_da_sole and k == "impronte") %}
-            {% set quota = (fila.lavori[k].percento or 0) if vivo else (((totale - manca) * 100 / totale)|round(1, "floor") if totale else 0) %}
-            <circle cx="50" cy="50" r="48" pathLength="100" stroke-dasharray="23.4 100" stroke-dashoffset="{{ -(loop.index0 * 25 + 0.8) }}"></circle>
-            <circle class="in-fatto" data-arco="{{ k }}" data-quota="{{ quota }}" cx="50" cy="50" r="48" pathLength="100" stroke-dasharray="{{ (quota * 0.234)|round(2) }} 100" stroke-dashoffset="{{ -(loop.index0 * 25 + 0.8) }}"></circle>
+            {% set resto = [mancano.corpi - (mancano.corpi_da_guardare or 0), 0]|max if k == "corpi" else ((mancano.pezzi or 0) if k == "impronte" else 0) %}
+            {% set quota = (fila.lavori[k].percento or 0) if vivo else (((totale - manca) * 100 / (totale + resto))|round(1, "floor") if totale else 0) %}
+            <circle cx="50" cy="50" r="48.5" pathLength="100" stroke-dasharray="24.02 100" stroke-dashoffset="{{ -(giro * 25 + 0.49) }}"></circle>
+            <circle class="in-fatto" data-arco="{{ k }}" data-quota="{{ quota }}" cx="50" cy="50" r="48.5" pathLength="100" stroke-dasharray="{{ (quota * 0.2402)|round(2) }} 100" stroke-dashoffset="{{ -(giro * 25 + 0.49) }}"></circle>
             {% endfor %}
         </svg>
-        {% if foto_al_centro %}<img src="/miniatura/{{ foto_al_centro }}" alt="">{% endif %}
+        {% if foto_al_centro %}<a class="in-foto" href="/scatto/{{ foto_al_centro.scatto_id }}" aria-label="Apri lo scatto"><img src="/miniatura/{{ foto_al_centro.file_id }}" alt=""></a>{% endif %}
     </div>
     <p class="in-quanto numeri" data-in-quanto></p>
     <p class="tenue" data-in-nome></p>
@@ -29,16 +44,16 @@
         <span class="piccolo tenue" data-aspetta-scritta>Aspetto la scheda video: la sta usando {{ fila.aspetta_la_scheda }}.</span>
         {% elif fila.impronte_da_sole %}
         <span class="piccolo tenue" data-da-sole-nota>Le impronte sono partite da sole. Se avvii, si fermano e ripartono nella tua fila.</span>
-        <button class="tasto-comando" type="submit" formaction="/misura/impronte/ferma" data-ferma-da-sole>{{ icona('ferma', 14) }} Ferma le impronte</button>
+        <button class="tasto-comando" type="submit" formaction="/misura/impronte/ferma" data-ferma-da-sole>Ferma le impronte</button>
         {% endif %}
         <div>
         {% if corre %}
         <span class="ia-fermando piccolo tenue" {% if not fila.sta_fermando %}hidden{% endif %} data-fermando><span class="gira-poco"></span> Mi sto fermando…</span>
-        <button class="tasto-comando" type="submit" formaction="/intelligenza/ferma" {% if fila.sta_fermando %}hidden{% endif %} data-ferma>{{ icona('ferma', 14) }} Ferma</button>
+        <button class="tasto-comando" type="submit" formaction="/intelligenza/ferma" {% if fila.sta_fermando %}hidden{% endif %} data-ferma>Ferma</button>
         {% else %}
-        <button class="tasto-comando accento" type="submit" data-avvia>Avvia</button>
+        <button class="tasto-comando accento" type="submit" data-avvia="Avvia">Avvia</button>
         {% endif %}
-        {% call spiega("Se chiudo il programma?") %}Partono sempre in quest'ordine: impronte, volti, corpi, scritte. Puoi chiudere il programma quando vuoi: la volta dopo riprende da dove era. Mentre lavora, i lavori ancora in fila si possono spegnere.{% endcall %}
+        {% call spiega("Come lavora") %}I lavori accesi partono uno dopo l'altro, sempre in quest'ordine: impronte, volti, corpi, scritte. Mentre lavora puoi ancora spegnere quelli in fila. Puoi chiudere il programma quando vuoi: la volta dopo riprende da dove era.{% endcall %}
         </div>
     </div>
 </div>
@@ -50,13 +65,6 @@
 <div class="in-sotto">
     {{ ambito('intelligenza', gruppi_ambito|default([]), gruppo_ambito|default(none), '/intelligenza') }}
     <a href="/intelligenza/parti">Oggetti e parti del corpo</a>
-</div>
-<div class="in-lente">
-    {% for chiave, nome, nota in [("impronte_a_griglia", "Guarda le foto anche a pezzi", "Trova le cose piccole e lontane. Richiede notti, invece di ore."), ("volti_piccoli", "Cerca i volti piccoli nelle foto già viste", "I volti, le persone e i nomi di prima restano. Tiene la scheda occupata a lungo.")] %}
-    <div><p>{{ nome }}<small>{{ nota }}</small></p>
-        <button class="commuta {{ 'acceso' if impostazioni[chiave] }}" type="button" role="switch" aria-label="{{ nome }}" aria-checked="{{ 'true' if impostazioni[chiave] else 'false' }}" data-in-lente="{{ chiave }}"><i></i></button></div>
-    {% endfor %}
-    <p class="in-lente-errore" data-in-lente-errore role="alert" hidden></p>
 </div>
 <script type="module" src="{{ statico('/statici/js/intelligenza_anello.js') }}"></script>
 <script type="module" src="{{ statico('/statici/js/lavoro_vivo.js') }}"></script>

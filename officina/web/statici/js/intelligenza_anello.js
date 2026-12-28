@@ -10,7 +10,10 @@ function scrivi() {
     if (!scelta) return;
     const testo = `${Math.floor(Number(arco(scelta.dataset.lavoro).dataset.quota))}%`;
     if (quanto.textContent !== testo) quanto.textContent = testo;
-    nome.textContent = scelta.querySelector("h2").textContent;
+    const titolo = scelta.querySelector("h2").textContent;
+    const fatti = scelta.querySelector("[data-fatti]"), resta = scelta.querySelector("[data-manca]");
+    nome.textContent = !fatti ? titolo
+        : `${titolo}, ${fatti.textContent} di ${scelta.querySelector("[data-totale]").textContent} scatti${resta?.textContent.replace(/^ · /, ", ") || ""}`;
 }
 
 function scegli(carta) {
@@ -44,15 +47,38 @@ carte.forEach((carta) => {
     new MutationObserver(() => {
         const quota = parseFloat(barra.style.width) || 0;
         arco(chiave).dataset.quota = quota;
-        arco(chiave).setAttribute("stroke-dasharray", `${(quota * .234).toFixed(2)} 100`);
+        arco(chiave).setAttribute("stroke-dasharray", `${(quota * .2402).toFixed(2)} 100`);
         scrivi();
     }).observe(barra, { attributes: true, attributeFilter: ["style"] });
 });
 scegli(pagina.querySelector(".ia-carta.attiva") || carte.find((carta) => carta.querySelector("[data-scelta]").checked) || carte[0]);
 
+async function rileggiQuantoManca() {
+    if (pagina.dataset.corre === "1" || pagina.dataset.daSole === "1") return;
+    const risposta = await fetch(location.href).catch(() => null);
+    if (!risposta?.ok) return;
+    const nuova = new DOMParser().parseFromString(await risposta.text(), "text/html");
+    carte.forEach((carta) => {
+        const chiave = carta.dataset.lavoro;
+        const sua = nuova.querySelector(`[data-lavoro="${chiave}"]`), suo = nuova.querySelector(`[data-arco="${chiave}"]`);
+        if (!sua || !suo) return;
+        carta.querySelector(".ia-stato")?.replaceChildren(...sua.querySelector(".ia-stato").childNodes);
+        carta.querySelector(".ia-num")?.replaceChildren(...sua.querySelector(".ia-num").childNodes);
+        arco(chiave).dataset.quota = suo.dataset.quota;
+        arco(chiave).setAttribute("stroke-dasharray", suo.getAttribute("stroke-dasharray"));
+        const casella = carta.querySelector("[data-scelta]"), voluta = sua.querySelector("[data-scelta]");
+        if (casella.disabled !== voluta.disabled) {
+            casella.disabled = voluta.disabled;
+            casella.checked = voluta.checked;
+            casella.dispatchEvent(new Event("change"));
+        }
+    });
+    scrivi();
+}
+
 document.querySelectorAll("[data-in-lente]").forEach((tasto) => tasto.addEventListener("click", async () => {
     const acceso = !tasto.classList.contains("acceso");
-    const errore = document.querySelector("[data-in-lente-errore]");
+    const errore = tasto.parentElement.querySelector("[data-in-lente-errore]");
     const segna = (si) => {
         tasto.classList.toggle("acceso", si);
         tasto.setAttribute("aria-checked", String(si));
@@ -61,6 +87,7 @@ document.querySelectorAll("[data-in-lente]").forEach((tasto) => tasto.addEventLi
     errore.hidden = true;
     try {
         await mandaModulo("/api/impostazione", { chiave: tasto.dataset.inLente, valore: acceso ? "1" : "" });
+        await rileggiQuantoManca();
     } catch (guasto) {
         segna(!acceso);
         errore.textContent = guasto.message;

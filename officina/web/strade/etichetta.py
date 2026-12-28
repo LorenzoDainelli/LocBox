@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import time
 
 from fastapi import APIRouter, Form, Request
@@ -8,11 +9,10 @@ from fastapi.responses import HTMLResponse
 from officina.archivio import accesso
 from officina.corpi import chi_e
 from officina.errori import ErroreOfficina
-from officina.modello import etichette, nodi, oggetti, persone, scatti
+from officina.modello import etichette, nodi, oggetti, persone, scatti, storia
 from officina.modello import posti as posti_mod
 from officina.ritocco import tagli
 from officina.web import etichettatura, lavori, sosta, tempi, vista
-
 from officina.web.strade import albero, base, comune
 
 strada = APIRouter()
@@ -169,10 +169,26 @@ def _ultimo_nodo(stato: dict) -> int | None:
     return None
 
 
+@contextlib.contextmanager
+def _un_gesto(scatto_id: int | None):
+    archivio = accesso.aperto()
+    with archivio.scrittura() as connessione:
+        with storia.ricorda(archivio, connessione, storia.ETICHETTA, storia.UNO_SCATTO,
+                            [] if scatto_id is None else [scatto_id]):
+            yield connessione
+
+
+def _scatto_del(tavola: str, numero: int) -> int | None:
+    with accesso.aperto().lettura() as connessione:
+        riga = connessione.execute(
+            f"SELECT scatto_id FROM {tavola} WHERE id = ?", (numero,)).fetchone()
+    return None if riga is None else riga[0]
+
+
 @strada.post("/api/etichetta")
 def api_etichetta(scatto_id: int = Form(...), nodo_id: int = Form(...),
                   stato: str = Form("si")):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         if stato == "togli":
             etichette.togli(connessione, scatto_id, nodo_id)
         else:
@@ -192,7 +208,7 @@ def api_etichette_incolla(scatto_id: int = Form(...), nodi: str = Form(""),
     if not (scelti or gente or luoghi):
         raise ErroreOfficina("Non c'è niente da incollare.")
     messe = 0
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         if scelti:
             tagli.segna_rivisto(connessione, scatto_id)
         if scelti and modo == "sostituisci":
@@ -225,7 +241,7 @@ def api_etichette_incolla(scatto_id: int = Form(...), nodi: str = Form(""),
 
 @strada.post("/api/cuore")
 def api_cuore(scatto_id: int = Form(...), acceso: int = Form(1)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         scatti.metti_cuore(connessione, scatto_id, bool(acceso))
         acceso_ora = scatti.ha_cuore(connessione, scatto_id)
     return {"fatto": True, "cuore": acceso_ora}
@@ -233,16 +249,25 @@ def api_cuore(scatto_id: int = Form(...), acceso: int = Form(1)):
 
 @strada.post("/api/stella")
 def api_stella(scatto_id: int = Form(...), acceso: int = Form(1)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         scatti.metti_stella(connessione, scatto_id, bool(acceso))
     return {"fatto": True, "stella": bool(acceso)}
 
 
+def _com_e_andata(esito: dict) -> dict:
+    if esito.pop("corpi", False):
+        _rifai_chi_e_con_calma()
+    return esito
+
+
 @strada.post("/api/annulla")
-def api_annulla():
-    with accesso.aperto().scrittura() as connessione:
-        tornato = etichette.annulla_ultima(connessione)
-    return {"fatto": tornato}
+def api_annulla(zona: str = Form(storia.ETICHETTA)):
+    return _com_e_andata(storia.annulla(accesso.aperto(), zona))
+
+
+@strada.post("/api/rifai")
+def api_rifai(zona: str = Form(storia.ETICHETTA)):
+    return _com_e_andata(storia.rifai(accesso.aperto(), zona))
 
 
 @strada.get("/api/persone/cerca")
@@ -261,7 +286,7 @@ def api_persone_cerca(cerca: str = ""):
 
 
 def _metti_o_togli_la_persona(scatto_id: int, persona_id: int, stato: str) -> None:
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         if stato == "togli":
             persone.togli_a_mano(connessione, scatto_id, persona_id)
             if chi_e.dimentica_nello_scatto(connessione, scatto_id, persona_id):
@@ -323,7 +348,7 @@ def api_persona_conferma(scatto_id: int = Form(...), persona_id: int = Form(...)
 @strada.post("/api/persona-volto")
 def api_persona_volto(scatto_id: int = Form(...), persona_id: int = Form(...),
                       volto_id: int = Form(...)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         persone.e_il_suo_volto(connessione, scatto_id, persona_id, volto_id)
         posti_mod.nessuna_persona(connessione, scatto_id, False)
     with accesso.aperto().lettura() as connessione:
@@ -339,7 +364,7 @@ def api_corpo_risposta(corpo_id: int = Form(...), persona_id: int = Form(...),
                        risposta: str = Form("si")):
     if risposta not in ("si", "no"):
         raise ErroreOfficina("La risposta per una persona dal corpo è «sì» o «no».")
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(_scatto_del("corpi", corpo_id)) as connessione:
         scatto_id = chi_e.rispondi(connessione, corpo_id, persona_id, risposta)
         if scatto_id is None:
             raise ErroreOfficina("Questa persona non c'è più nello scatto.")
@@ -390,7 +415,7 @@ def ferma_chi_e(aspetta: float = lavori.ATTESA_DOPO_FERMA) -> None:
 
 @strada.post("/api/nessuna-persona")
 def api_nessuna_persona(scatto_id: int = Form(...), acceso: int = Form(1)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         posti_mod.nessuna_persona(connessione, scatto_id, bool(acceso))
     return _le_tre(scatto_id)
 
@@ -399,7 +424,7 @@ def api_nessuna_persona(scatto_id: int = Form(...), acceso: int = Form(1)):
 def api_luogo(scatto_id: int = Form(...), posto_id: int = Form(...),
               stato: str = Form("metti")):
     tolti: list[int] = []
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         if stato == "togli":
             posti_mod.togli(connessione, scatto_id, posto_id)
             posti_mod.ricalcola_coordinate(connessione, posto_id)
@@ -417,7 +442,7 @@ def _oggetti_qui(connessione, scatto_id: int) -> dict:
 @strada.post("/api/oggetto")
 def api_oggetto(scatto_id: int = Form(...), oggetto_id: int = Form(...),
                 stato: str = Form("metti")):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         if scatti.per_id(connessione, scatto_id) is None:
             raise ErroreOfficina("Questo scatto non c'è più.")
         if stato == "togli":
@@ -429,7 +454,7 @@ def api_oggetto(scatto_id: int = Form(...), oggetto_id: int = Form(...),
 
 @strada.post("/api/oggetto-trovato")
 def api_oggetto_trovato(trovato_id: int = Form(...), stato: str = Form(...)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(_scatto_del("oggetti_trovati", trovato_id)) as connessione:
         voce = oggetti.trovato(connessione, trovato_id)
         if voce is None:
             raise ErroreOfficina("Questo oggetto trovato non c'è più.")
@@ -444,7 +469,7 @@ def api_oggetto_trovato(trovato_id: int = Form(...), stato: str = Form(...)):
 
 @strada.post("/api/oggetto-trovato-figlio")
 def api_oggetto_trovato_figlio(trovato_id: int = Form(...), figlio_id: int = Form(...)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(_scatto_del("oggetti_trovati", trovato_id)) as connessione:
         voce = oggetti.trovato(connessione, trovato_id)
         if voce is None:
             raise ErroreOfficina("Questo oggetto trovato non c'è più.")
@@ -454,7 +479,7 @@ def api_oggetto_trovato_figlio(trovato_id: int = Form(...), figlio_id: int = For
 
 @strada.post("/api/non-so-dove")
 def api_non_so_dove(scatto_id: int = Form(...), acceso: int = Form(1)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(scatto_id) as connessione:
         posti_mod.non_so(connessione, scatto_id, bool(acceso))
     return _le_tre(scatto_id)
 

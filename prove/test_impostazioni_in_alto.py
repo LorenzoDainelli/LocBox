@@ -147,6 +147,7 @@ def test_la_tastiera_mostra_chi_usa_un_tasto(pagina):
 
 def test_le_due_ricerche_lente_stanno_in_intelligenza(archivio_pieno, pagina):
     pagina.goto("http://prova/intelligenza")
-    pagina.locator('[data-in-lente="volti_piccoli"]').click()
-    pagina.wait_for_load_state("networkidle")
+    pagina.locator('[data-lavoro="volti"] h2').click()
+    with pagina.expect_response(lambda risposta: risposta.request.method == "POST"):
+        pagina.locator('[data-in-lente="volti_piccoli"]').click()
     assert archivio_pieno.impostazione("volti_piccoli") is True

@@ -80,22 +80,6 @@ def test_il_punto_vecchio_mischiato_con_la_foto_aperta_non_conta(cliente, archiv
     assert _partenza(cliente) == primo
 
 
-def test_la_carta_del_lavoro_riparte_dal_punto_di_etichetta(cliente, archivio_pieno):
-    from officina.modello import scatti
-
-    numeri = _in_fila(archivio_pieno)
-    with archivio_pieno.lettura() as connessione:
-        giorni = {n: str(scatti.per_id(connessione, n)["data_locale"] or "")[:10] for n in numeri}
-    qui = next(n for n in numeri if giorni[n])
-    altro = next(n for n in reversed(numeri) if giorni[n] and giorni[n] != giorni[qui])
-    cliente.post(f"/api/officina/{qui}/qui", data={"gruppo": ""})
-    cliente.get(f"/scatto/{altro}")
-
-    pagina = cliente.get("/lavoro").text
-    assert "Ripartivi da qui, in Etichetta" in pagina
-    assert f"dal {scatti.giorno_a_parole(giorni[qui])}." in pagina
-
-
 def test_i_punti_di_etichetta_non_fanno_rifare_la_copia(archivio_pieno):
     prima = archivio_pieno._solo_ricordi
     archivio_pieno.salva_stato("ultimo_scatto_etichetta", 5)

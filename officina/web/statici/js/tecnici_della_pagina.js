@@ -2,6 +2,32 @@ const QUANTI_ERRORI = 50;
 const errori = [];
 const tasto = document.querySelector('header.alta a[href="/impostazioni"]');
 let occupato = false;
+let fine = 0;
+
+const FATTO = '<svg class="icona" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="24" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const voce = document.createElement("div");
+voce.className = "solo-lettori";
+voce.setAttribute("role", "status");
+voce.style.top = "0";
+document.body.append(voce);
+
+function copiati() {
+    if (!tasto.querySelector(".al-copiati")) {
+        const segno = document.createElement("span");
+        segno.className = "al-copiati";
+        segno.setAttribute("aria-hidden", "true");
+        segno.innerHTML = FATTO;
+        tasto.append(segno);
+        void segno.offsetWidth;
+    }
+    tasto.classList.add("copiato");
+    voce.textContent = "Dettagli tecnici copiati";
+    clearTimeout(fine);
+    fine = setTimeout(() => {
+        tasto.classList.remove("copiato");
+        voce.textContent = "";
+    }, 3000);
+}
 
 function segna(guasto, file, riga) {
     if (errori.length >= QUANTI_ERRORI) return;
@@ -79,10 +105,10 @@ async function copia() {
     const altri = corpo.pagina === "/banco-prove" && corpo.parte === "tempi" ? tempiDelPortatile() : "";
     const preso = manda("/api/dettagli-tecnici", corpo).then(async (esito) => esito.testo + await altri);
     try {
-        if (await copiaNegliAppunti(preso)) avviso("Copiati!", { sotto: "Dettagli tecnici di questa pagina", id: "tecnici-copiati" });
+        if (await copiaNegliAppunti(preso)) copiati();
         else aMano(await preso, seleziona);
     } catch (errore) {
-        avviso(errore.message || "Non sono riuscito a preparare i dettagli tecnici.", { id: "tecnici-copiati" });
+        avviso(errore.message || "Non sono riuscito a preparare i dettagli tecnici.", { id: "tecnici-non-pronti" });
     } finally {
         occupato = false;
     }

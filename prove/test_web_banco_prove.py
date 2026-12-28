@@ -131,7 +131,7 @@ def test_la_galleria_e_il_lavoro_si_misurano_a_pezzi(cliente):
 
     tempi.azzera()
     assert cliente.get("/?ordine=data_giu", headers={"accept": "text/html"}).status_code == 200
-    assert cliente.get("/lavoro", headers={"accept": "text/html"}).status_code == 200
+    assert cliente.get("/intelligenza", headers={"accept": "text/html"}).status_code == 200
     testo = tempi.resoconto("prova", quante=99)
     for pezzo in ("dentro galleria: conta degli scatti", "dentro galleria: primi scatti e doppioni",
                   "dentro galleria: voci dei nodi", "dentro galleria: voci delle persone",

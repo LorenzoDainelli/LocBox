@@ -5,7 +5,7 @@ from bisect import bisect_left
 from itertools import pairwise
 
 from officina.ritocco import segui
-from officina.web import due_sensi, limite_delle_risposte
+from officina.web import due_sensi, limite_delle_risposte, prove_da_vicino
 
 DOPPIE = "doppie"
 QUADRUPLE = "quadruple"
@@ -29,9 +29,13 @@ NEI_DUE_SENSI = tuple(f"{cosa}, {verso}" for cosa in ("controprova", "due sensi"
 QUATTRO_USCITE = "quadruple, uscite"
 QUATTRO_SENZA = "quadruple, senza taglio"
 CON_LE_QUADRUPLE = (QUATTRO_USCITE, QUATTRO_SENZA, *(f"quadruple, {t}" for t in TAGLI))
+CON_LE_ALTRE = tuple(f"{chi}, {cosa}, {verso}" for chi in prove_da_vicino.CHI
+                     for cosa in ("controprova", "due sensi", *TAGLI)
+                     for verso in (AVANTI_, INDIETRO_))
+DA_VICINO = (prove_da_vicino.PRIMO_GIRO, *CON_LE_ALTRE)
 PASSAGGI = (DOPPIE, USCITE, GIUDICE, ANDATA, RITORNO, SCELTE, QUADRUPLE)
 TUTTI = (*PASSAGGI[:2], DUE_FOTO, *I_DUE_PEZZI, DUE_TUTTO, DI_NUOVO, *NEI_DUE_SENSI,
-         *CON_LE_QUADRUPLE, *PASSAGGI[2:], DA_SAM)
+         *CON_LE_QUADRUPLE, *DA_VICINO, *PASSAGGI[2:], DA_SAM)
 ERRORE_BASSO = 0.05
 VICINANZA = segui.DISTANZA_GUIDE
 SPAZIO_FRA_SCELTE = 25
@@ -119,7 +123,7 @@ def segnale(esiti: dict[int, dict], accordo: dict[int, float]) -> dict | None:
             "al_massimo": round(sum(migliori) / tutto, 4)}
 
 
-def _aree(risposte: dict[int, bytes]) -> dict[int, tuple[float, float]]:
+def le_aree(risposte: dict[int, bytes]) -> dict[int, tuple[float, float]]:
     from officina.ritocco import maschere
 
     fuori = {}
@@ -134,7 +138,7 @@ def _aree(risposte: dict[int, bytes]) -> dict[int, tuple[float, float]]:
 
 
 def salti(risposte: dict[int, bytes], aree: dict | None = None) -> dict | None:
-    aree = _aree(risposte) if aree is None else aree
+    aree = le_aree(risposte) if aree is None else aree
     ordine = sorted(aree)
     coppie = []
     for prima, dopo in pairwise(ordine):
@@ -210,7 +214,7 @@ def _rapporti(tue: set[int], aree: dict) -> dict[int, float]:
 
 
 def le_strette(tue: set[int], risposte: dict[int, bytes]) -> set[int]:
-    return {f for f, quanto in _rapporti(tue, _aree(risposte)).items() if quanto < STRETTA}
+    return {f for f, quanto in _rapporti(tue, le_aree(risposte)).items() if quanto < STRETTA}
 
 
 def partenze_di_sam(tue: set[int], risposte: dict[int, bytes],
@@ -298,7 +302,7 @@ def _righe_del_taglio(taglio: dict | None) -> list[str]:
 def senza_scheda(risposte: dict[int, bytes], tenute: dict[int, bytes],
                  esiti: dict[int, dict], tue: set[int] | None = None,
                  dei_modi: dict[str, dict[int, dict]] | None = None) -> dict:
-    aree = _aree(risposte)
+    aree = le_aree(risposte)
     return {"di_chi": di_chi_sono(tue or set(), risposte, tenute, dei_modi or {}, aree),
             "salti": salti(risposte, aree), "distanze": per_distanza(esiti, tenute),
             "sagome": per_sagoma(esiti, tenute), "peggiori": peggiori(esiti, tenute)}
@@ -358,6 +362,7 @@ def dettagli(causa: dict) -> list[str]:
     righe.extend(due_sensi.righe(causa.get(due_sensi.DUE_SENSI), _numeri))
     righe.extend(limite_delle_risposte.righe(
         causa.get("limite"), causa.get(limite_delle_risposte.QUADRUPLE_TAGLIO), _numeri))
+    righe.extend(prove_da_vicino.righe(causa, _numeri))
     righe.extend(_righe_di_chi(causa.get("di_chi")))
     righe.extend(f"    {modo}, {quali}: {_numeri(conto)}"
                  for quali, modi in (causa.get("senza") or {}).items()

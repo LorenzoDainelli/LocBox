@@ -95,7 +95,7 @@ def gira(programma, entrata):
     esito["pagine"] = {{s: chiedi(s)[0] for s in (
         "/", "/persone", "/luoghi", "/tempo", "/officina", "/sistemare", "/stato",
         "/impostazioni", "/intelligenza", "/miglioramento", "/ritocco", "/fuori", "/telefono",
-        "/importazione", "/albero", "/lavoro", "/prova/autori")}}
+        "/importazione", "/albero", "/prova/autori")}}
     esito["chiusi"] = {{s: chiedi(s, b"") for s in {chiusi!r}}}
     esito["aggiungi"] = chiedi("/importazione/cartella", ("percorso=" + {foto!r}).encode())
     esito["butta"] = chiedi("/prova/butta", b"parola=no")

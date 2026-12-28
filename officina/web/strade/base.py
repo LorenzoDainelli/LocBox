@@ -50,7 +50,6 @@ FOGLI_DELLE_SCHERMATE = (
     "schermo",
     "doppioni",
     "aspetto",
-    "lavoro",
     "sistemare",
     "senza_data",
     "intelligenza",
@@ -129,7 +128,6 @@ _DOVE_STA = {
     "persone": "foto",
     "luoghi": "foto",
     "scatto": "foto",
-    "lavoro": "officina",
     "officina": "officina",
     "importazione": "officina",
     "intelligenza": "officina",
@@ -217,7 +215,7 @@ def barra_di_navigazione(qui: str, totale_scatti: int, conti: dict) -> list[dict
     ]
     return [
         sezione("foto", "Foto", "foto", "/", foto),
-        sezione("officina", "Lavoro", "etichetta", "/lavoro", lavoro_stanze),
+        sezione("officina", "Lavoro", "etichetta", "/importazione", lavoro_stanze),
         sezione("archivio", "Archivio", "albero", "/albero", archivio_stanze),
         sezione("collegamenti", "Collegamenti", "collega", "/fuori", collegamenti),
         sezione("impostazioni", "Impostazioni", "impostazioni", "/impostazioni", []),
@@ -240,7 +238,6 @@ DOVE_SI_PUO_TORNARE = (
     "/impostazioni#da-scaricare",
     "/impostazioni#salute", "/persone", "/stato", "/stato#salute", "/banco-prove",
     "/sistemare", "/sistemare#doppioni", "/intelligenza", "/miglioramento", "/ritocco",
-    "/lavoro",
 )
 
 

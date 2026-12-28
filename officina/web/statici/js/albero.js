@@ -627,10 +627,10 @@ function finitoTrascino(evento) {
     chiediConferma(chi, bersaglio, evento.clientX, evento.clientY);
 }
 
-function chiediConferma(chi, bersaglio, x, y) {
+function chiediConferma(chi, bersaglio, x, y, conLoro = true) {
     chiudiConferma();
     const sotto = discendenti(chi).length;
-    let portaIFigli = true;
+    let portaIFigli = conLoro;
 
     let destinazione = "";
     let nota = "";
@@ -656,9 +656,9 @@ function chiediConferma(chi, bersaglio, x, y) {
     scatola.className = "conferma";
     scatola.innerHTML =
         `<p>${destinazione}</p>` +
-        (sotto ? `<button type="button" class="con-i-figli si" id="${P}con-figli">` +
-                 `<span class="casella">✓</span><span id="${P}testo-figli">` +
-                 `porta con sé i ${sotto} ${PAROLE.molti} sotto</span></button>` : "") +
+        (sotto ? `<button type="button" class="con-i-figli${portaIFigli ? " si" : ""}" id="${P}con-figli">` +
+                 `<span class="casella">${portaIFigli ? "✓" : ""}</span><span id="${P}testo-figli">` +
+                 `${portaIFigli ? "porta con sé" : "lascia indietro"} i ${sotto} ${PAROLE.molti} sotto</span></button>` : "") +
         (nota ? `<p class="minuscolo tenue">${nota}</p>` : "") +
         (LUOGHI
             ? `<p class="minuscolo tenue">Gli scatti restano nel loro luogo: ` +
@@ -779,21 +779,26 @@ async function rifaiUno() {
     } catch (errore) { avvisa(errore.message); }
 }
 
+let letture = 0;
+
 async function apriPannello(id, dalNodo = false) {
     if (LUOGHI) return apriPannelloDelLuogo(id, dalNodo);
     if (OGGETTI) return apriPannelloDellOggetto(id, dalNodo);
     const pannello = $("pannello");
     const nodoCliccato = dalNodo && mv() ? $("albero-mondo").querySelector(`.nodo[data-nodo="${id}"]`) : null;
     const partenza = nodoCliccato ? nodoCliccato.getBoundingClientRect() : null;
-    pannello.innerHTML = '<p class="tenue minuscolo" style="padding:var(--s5)">Guardo…</p>';
+    const questa = ++letture;
+    if (!viste?.scheda) pannello.innerHTML = '<p class="tenue minuscolo" style="padding:var(--s5)">Guardo…</p>';
     let dati;
     try {
         dati = await chiedi(`/api/albero/nodo/${id}`);
     } catch (errore) {
+        if (viste?.scheda) { avvisa(errore.message); return; }
         pannello.innerHTML = `<p class="tenue minuscolo" style="padding:var(--s5)">${
             scampa(errore.message)}</p>`;
         return;
     }
+    if (questa !== letture) return;
 
     const voto = dati.voto;
     const confusi = (voto && voto.confusi) || [];
@@ -807,7 +812,7 @@ async function apriPannello(id, dalNodo = false) {
         : confusi.length
             ? `Lo scambia spesso con «${scampa(confusi[0].nome)}»: etichettare scatti in cui ci sono tutti e due lo migliora più di tutto.`
             : "";
-    pannello.innerHTML =
+    pannello.innerHTML = viste?.scheda ? viste.scheda(dati) :
         `<p class="pn-cammino minuscolo tenue">Tutto${dati.percorso ? ` › ${scampa(dati.percorso)}` : ""} ›</p>` +
         `<h2>${scampa(dati.nome)}</h2>` +
         `<div class="pn-linguette" role="tablist">` +
@@ -858,7 +863,7 @@ async function apriPannello(id, dalNodo = false) {
             if (linguetta === "parole") disegnaLeParole(pannello.querySelector(".pn-parole"), dati);
         });
     });
-    if (linguetta === "parole") disegnaLeParole(pannello.querySelector(".pn-parole"), dati);
+    if (viste?.scheda || linguetta === "parole") disegnaLeParole(pannello.querySelector(".pn-parole"), dati);
     pannello.querySelectorAll("[data-fa]").forEach((bottone) => {
         bottone.addEventListener("click", () => azione(bottone.dataset.fa, dati));
     });
@@ -871,7 +876,7 @@ async function disegnaLeParole(box, dati, gia = null) {
     if (!box) return;
     let frasi = gia;
     if (!frasi) {
-        box.innerHTML = '<p class="tenue minuscolo">Guardo…</p>';
+        if (!viste?.parole) box.innerHTML = '<p class="tenue minuscolo">Guardo…</p>';
         try { frasi = await chiedi(`/api/albero/nodo/${dati.nodo_id}/frasi`); } catch (errore) {
             box.innerHTML = `<p class="tenue minuscolo">${scampa(errore.message)}</p>`;
             return;
@@ -880,7 +885,7 @@ async function disegnaLeParole(box, dati, gia = null) {
     const fila = (voci) => voci.map((f) =>
         `<div class="pn-frase"><span>${scampa(f.testo)}</span><button type="button" data-togli-frase="${f.id}" aria-label="Togli la frase" title="Togli la frase">×</button></div>`).join("");
     const figli = frasi.figli || [];
-    box.innerHTML =
+    box.innerHTML = viste?.parole ? viste.parole(frasi, dati) :
         `<div class="pn-frasi">` +
         `<b>Come lo riconosci</b>` +
         `<span class="minuscolo tenue">Una frase per riga, come lo descriveresti a qualcuno. Più sono diverse fra loro, meglio è.</span>` +
@@ -912,7 +917,8 @@ async function disegnaLeParole(box, dati, gia = null) {
         campo.addEventListener("keydown", (evento) => {
             if (evento.key !== "Enter" || !campo.value.trim()) return;
             evento.preventDefault();
-            dopo(`/api/albero/nodo/${dati.nodo_id}/frasi`, { testo: campo.value.trim(), contro: campo.dataset.nuova });
+            dopo(`/api/albero/nodo/${dati.nodo_id}/frasi`, { testo: campo.value.trim(), contro: campo.dataset.nuova })
+                .then(() => box.querySelector(`[data-nuova="${campo.dataset.nuova}"]`)?.focus());
         });
     });
     box.querySelectorAll("[data-togli-frase]").forEach((b) => {
@@ -994,8 +1000,8 @@ async function azione(quale, dati) {
                 ? `Copiato in ${fatti}; saltati: ${esito.saltati.map((x) => x.nome).join(", ")}`
                 : `Copiato in ${fatti} ${fatti === 1 ? "nodo" : "nodi"}`);
         } catch (errore) { avvisa(errore.message); }
-    } else if (quale === "sposta") {
-        cominciaSpostamentoAParole(dati.nodo_id);
+    } else if (quale === "sposta" || quale === "sposta-solo") {
+        cominciaSpostamentoAParole(dati.nodo_id, quale === "sposta-solo");
     } else if (quale === "unisci") {
         cominciaUnione(dati.nodo_id);
     } else if (quale === "cestina") {
@@ -1063,15 +1069,18 @@ async function apriPannelloDelLuogo(id, dalNodo = false) {
     const pannello = $("pannello");
     const cliccato = dalNodo && mv() ? $("albero-mondo").querySelector(`.nodo[data-nodo="${id}"]`) : null;
     const partenza = cliccato ? cliccato.getBoundingClientRect() : null;
-    pannello.innerHTML = '<p class="tenue minuscolo" style="padding:var(--s5)">Guardo…</p>';
+    const questa = ++letture;
+    if (!viste?.scheda) pannello.innerHTML = '<p class="tenue minuscolo" style="padding:var(--s5)">Guardo…</p>';
     let dati;
     try {
         dati = await chiedi(`${API}/luogo/${id}`);
     } catch (errore) {
+        if (viste?.scheda) { avvisa(errore.message); return; }
         pannello.innerHTML = `<p class="tenue minuscolo" style="padding:var(--s5)">${
             scampa(errore.message)}</p>`;
         return;
     }
+    if (questa !== letture) return;
     const dove = dati.coordinate;
     const coordinate = !dove ? "nessuna"
         : `${dove.latitudine.toFixed(5)}, ${dove.longitudine.toFixed(5)}`;
@@ -1079,7 +1088,8 @@ async function apriPannelloDelLuogo(id, dalNodo = false) {
         : dove.da === "padre" ? `prese da «${scampa(dove.padre)}»`
         : dove.da === "foto" ? "calcolate dalle foto"
         : dove.da === "scatto" ? "prese da uno scatto" : "scritte a mano";
-    pannello.innerHTML =
+    const stanza = dati.stanza ? riquadroDellaStanza(dati.stanza) : "";
+    pannello.innerHTML = viste?.scheda ? viste.scheda(dati, { stanza, daDove }) :
         `<p class="pn-cammino minuscolo tenue">Tutti i luoghi${dati.percorso ? ` › ${scampa(dati.percorso)}` : ""} ›</p>` +
         `<h2>${scampa(dati.nome)}</h2>` +
         `<span class="bollino ${dati.corsia === "salute" ? "bene" : dati.corsia === "nutrire" ? "attenzione" : ""}">${
@@ -1099,7 +1109,7 @@ async function apriPannelloDelLuogo(id, dalNodo = false) {
                   `<img src="/miniatura/${s.file_id}" alt="" loading="lazy"></a>`).join("") +
               `</div></div>`
             : "") +
-        (dati.stanza ? riquadroDellaStanza(dati.stanza) : "") +
+        stanza +
         `<div class="azioni-nodo">` +
         `<button class="tasto-comando piccolo" data-fa="rinomina">Rinomina</button>` +
         `<button class="tasto-comando piccolo" data-fa="sposta">Sposta${tastoScritto("albero.sposta")}</button>` +
@@ -1177,8 +1187,8 @@ async function azioneSulLuogo(quale, dati) {
             await ricarica(); disegna(); apriPannello(id);
             avvisa("Rinominato: gli scatti non si sono mossi");
         } catch (errore) { avvisa(errore.message); }
-    } else if (quale === "sposta") {
-        cominciaSpostamentoAParole(id);
+    } else if (quale === "sposta" || quale === "sposta-solo") {
+        cominciaSpostamentoAParole(id, quale === "sposta-solo");
     } else if (quale === "coordinate") {
         const scritte = await chiediUnNome({
             titolo: `Coordinate di «${dati.nome}»`,
@@ -1228,20 +1238,23 @@ async function apriPannelloDellOggetto(id, dalNodo = false) {
     const pannello = $("pannello");
     const cliccato = dalNodo && mv() ? $("albero-mondo").querySelector(`.nodo[data-nodo="${id}"]`) : null;
     const partenza = cliccato ? cliccato.getBoundingClientRect() : null;
-    pannello.innerHTML = '<p class="tenue minuscolo" style="padding:var(--s5)">Guardo…</p>';
+    const questa = ++letture;
+    if (!viste?.scheda) pannello.innerHTML = '<p class="tenue minuscolo" style="padding:var(--s5)">Guardo…</p>';
     let dati;
     try {
         dati = await chiedi(`${API}/oggetto/${id}`);
     } catch (errore) {
+        if (viste?.scheda) { avvisa(errore.message); return; }
         pannello.innerHTML = `<p class="tenue minuscolo" style="padding:var(--s5)">${
             scampa(errore.message)}</p>`;
         return;
     }
+    if (questa !== letture) return;
     const come = dati.parole.length
         ? scampa(dati.parole.join(", "))
         : dati.cercato_come ? `nessuna: si impara dai tuoi esempi fra i «${scampa(dati.cercato_come)}» trovati`
         : "nessuna";
-    pannello.innerHTML =
+    pannello.innerHTML = viste?.scheda ? viste.scheda(dati) :
         `<p class="pn-cammino minuscolo tenue">Tutti gli oggetti${dati.percorso ? ` › ${scampa(dati.percorso)}` : ""} ›</p>` +
         `<h2>${scampa(dati.nome)}</h2>` +
         `<span class="bollino ${dati.corsia === "salute" ? "bene" : dati.corsia === "nutrire" ? "attenzione" : ""}">${
@@ -1290,8 +1303,8 @@ async function azioneSullOggetto(quale, dati) {
             await ricarica(); disegna(); apriPannello(id);
             avvisa(esito.da_rifare ? "Parole salvate: la ricerca si rifà nella fila dell'IA" : "Parole salvate");
         } catch (errore) { avvisa(errore.message); }
-    } else if (quale === "sposta") {
-        cominciaSpostamentoAParole(id);
+    } else if (quale === "sposta" || quale === "sposta-solo") {
+        cominciaSpostamentoAParole(id, quale === "sposta-solo");
     } else if (quale === "cestina") {
         const sotto = dati.figli_sotto || 0;
         const si = await chiediSeSi({
@@ -1315,7 +1328,10 @@ async function azioneSullOggetto(quale, dati) {
 let modoRicerca = "cerca";
 let inMovimento = null;
 
-function cominciaSpostamentoAParole(id) {
+let daSolo = false;
+
+function cominciaSpostamentoAParole(id, solo = false) {
+    daSolo = solo;
     modoRicerca = "sposta";
     inMovimento = id;
     const campo = $("cerca-mappa");
@@ -1392,6 +1408,7 @@ $("cerca-mappa").addEventListener("keydown", async (evento) => {
     }
     if (evento.key !== "Enter" || modoRicerca === "cerca") return;
     evento.preventDefault();
+    evento.stopPropagation();
     const cercato = evento.target.value.trim();
     if (!cercato) return;
     const chi = nodo(inMovimento);
@@ -1401,7 +1418,7 @@ $("cerca-mappa").addEventListener("keydown", async (evento) => {
             const tela = $("albero-tela").getBoundingClientRect();
             fineRicercaSpeciale();
             chiediConferma(chi, { tipo: "quadratino", id: 0 },
-                           tela.left + tela.width / 2, tela.top + tela.height / 3);
+                           tela.left + tela.width / 2, tela.top + tela.height / 3, !daSolo);
             return;
         }
         const dove = ilMigliore(cercato, inMovimento);
@@ -1413,7 +1430,7 @@ $("cerca-mappa").addEventListener("keydown", async (evento) => {
         const tela = $("albero-tela").getBoundingClientRect();
         fineRicercaSpeciale();
         chiediConferma(chi, { tipo: "quadratino", id: dove.id },
-                       tela.left + tela.width / 2, tela.top + tela.height / 3);
+                       tela.left + tela.width / 2, tela.top + tela.height / 3, !daSolo);
         return;
     }
 

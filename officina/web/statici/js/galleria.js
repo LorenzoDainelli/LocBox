@@ -358,6 +358,7 @@ export function avviaGalleria(totaleRisultati) {
                 const esito = await manda("/api/luoghi/scatti", {
                     ...scelti(griglia, zona),
                     posto_id: voce.posto_id,
+                    zona: "galleria",
                 });
                 ricaricaDicendo(griglia, zona, `${scattiAParole(esito.messi)} ${esito.messi === 1 ? "messo" : "messi"} in «${esito.percorso}».`, esito.mossa);
             } catch (errore) {

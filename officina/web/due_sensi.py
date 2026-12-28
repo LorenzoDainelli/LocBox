@@ -223,18 +223,18 @@ def di_solito(voti: dict[tuple, dict[tuple, float]]) -> tuple:
     return max(quali, key=lambda q: sum(suoi[q] for suoi in voti.values()))
 
 
-def righe(dati: dict | None, numeri) -> list[str]:
+def righe(dati: dict | None, numeri, chi: str = "dai due sensi") -> list[str]:
     if not dati:
         return []
-    fuori = ["    dai due sensi, controprova (arrivo sulla sagoma nota): " + " · ".join(
+    fuori = [f"    {chi}, controprova (arrivo sulla sagoma nota): " + " · ".join(
         f"{una}-{altra} avanti {a} indietro {i}" for una, altra, a, i in dati["fiducia"])]
     misurati = dati.get("misurati") or []
     if misurati:
-        fuori.append("    dai due sensi, taglio misurato: " + " · ".join(
+        fuori.append(f"    {chi}, taglio misurato: " + " · ".join(
             f"{da} verso {arrivo} {nome} {quota} voto {prima} diventa {dopo}"
             for da, arrivo, nome, quota, prima, dopo in misurati))
     for nome, conti in dati["modi"].items():
-        fuori.append(f"    dai due sensi, {nome}: {numeri(conti['tutti'])}")
+        fuori.append(f"    {chi}, {nome}: {numeri(conti['tutti'])}")
         fuori.extend(f"      {quali}: {numeri(conto)}" for quali, conto in conti.items()
                      if quali != "tutti")
     return fuori

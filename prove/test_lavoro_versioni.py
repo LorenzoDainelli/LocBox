@@ -19,20 +19,6 @@ def cliente(archivio_misurabile):
     pulisci()
 
 
-def test_la_casa_del_lavoro_ha_le_cinque_tappe(cliente):
-    import re
-
-    pagina = cliente.get("/lavoro")
-    assert pagina.status_code == 200
-    tappe = re.findall(r'<h2><a href="([^"]+)">([^<]+)</a></h2>', pagina.text)
-    assert tappe == [("/importazione", "Aggiungi scatti"),
-                     ("/intelligenza", "Intelligenza artificiale"),
-                     ("/sistemare", "Da sistemare"), ("/officina", "Etichetta"),
-                     ("/miglioramento", "Miglioramento")]
-    assert pagina.text.count('class="pc-tondo') == 5
-    assert "pc-grande" in pagina.text
-
-
 def test_l_etichetta_ha_tutti_i_pezzi(cliente):
     import re
 

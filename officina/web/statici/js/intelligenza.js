@@ -13,8 +13,8 @@ function aggiornaAvvia() {
     if (!avvia) return;
     const quanti = scelte().filter((c) => c.checked && !c.disabled).length;
     avvia.disabled = quanti === 0;
-    avvia.textContent = quanti === 0 ? "Scegli almeno un lavoro"
-        : quanti === 1 ? "Avvia il lavoro" : `Avvia i ${quanti} lavori`;
+    avvia.textContent = avvia.dataset.avvia || (quanti === 0 ? "Scegli almeno un lavoro"
+        : quanti === 1 ? "Avvia il lavoro" : `Avvia i ${quanti} lavori`);
 }
 
 function segnaCarta(casella) {

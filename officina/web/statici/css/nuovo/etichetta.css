@@ -147,6 +147,9 @@ body.et-intero .et-scrivi :is(.en-cerca, .en-avanti) { display: none; }
 .sn-voto button:hover { background: var(--carta-sopra); }
 .sn-voto button:disabled { opacity: .4; pointer-events: none; }
 .sn-voto button.acceso, .sn-voto button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--fondo); font-weight: 600; }
+.sn-voto:has(> .sg-conta:not([hidden]))::before { flex: 1 1 0; content: ""; }
+.sn-voto .sg-conta { flex: 1 1 0; color: var(--ink); font-size: 16px; font-weight: 650; text-align: right; }
+.sn-voto .sg-conta[hidden] { display: none; }
 .sn-voto .sg-seguita { font-size: 13px; }
 .sn-voto .sg-seguita:empty { display: none; }
 .sn-voto kbd { display: none; }

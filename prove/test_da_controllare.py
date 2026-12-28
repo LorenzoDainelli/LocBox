@@ -206,9 +206,8 @@ def test_il_numero_del_menu_e_uguale_ai_riquadri_in_ogni_pagina(archivio, client
     pagina = cliente.get("/sistemare").text
     assert _riquadri(pagina) == ["senza-data", "copia", "non-importati"]
     assert "3 cose aspettano una tua risposta" in pagina
-    for dove in ("/sistemare", "/persone", "/lavoro"):
+    for dove in ("/sistemare", "/persone", "/intelligenza"):
         assert _numero_del_menu(cliente.get(dove).text) == 3, dove
-    assert "3 cose aspettano una tua risposta." in cliente.get("/lavoro").text
 
 
 def test_nessuna_copia_chiede_di_farla_e_dice_che_le_foto_non_ci_sono(archivio, cliente, computer):

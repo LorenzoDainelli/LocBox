@@ -50,7 +50,7 @@ def _premi(pagina):
     pagina.wait_for_selector("#tempi")
     with pagina.expect_response("**/api/dettagli-tecnici") as arrivato:
         pagina.click('header.alta a[href="/impostazioni"]', button="right")
-    pagina.wait_for_selector("#tecnici-a-mano, #tecnici-copiati")
+    pagina.wait_for_selector("#tecnici-a-mano, .al-ic.copiato, #tecnici-non-pronti")
     a_mano = pagina.locator("#tecnici-a-mano .tecnici-testo")
     if a_mano.count():
         return NON_COPIATO, a_mano.text_content()

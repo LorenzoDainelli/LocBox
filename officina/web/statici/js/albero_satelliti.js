@@ -1,12 +1,17 @@
 import { chiedi, numeroAParole, scattiAParole } from "/statici/js/comune.js";
 import { anima as animaLaBarra } from "/statici/js/barra_animata.js";
 import { usa } from "/statici/js/albero_viste.js";
+import { preparaScheda } from "/statici/js/albero_scheda.js";
 import "/statici/js/albero_vivo.js";
 
 const PIANO = matchMedia("(prefers-reduced-motion: reduce)");
 const fermo = () => PIANO.matches || document.body.classList.contains("senza-movimento");
 const CURVA = "cubic-bezier(.65, 0, .35, 1)";
 const LARGO_DEL_PANNELLO = 380;
+const RAGGIO_DELLA_FOGLIA = 14;
+const RIGA_DELLA_FOGLIA = 36;
+const ARIA = 14;
+const altoDelFusto = (quanti) => 102 + quanti * 92;
 const pennello = document.createElement("canvas").getContext("2d");
 const misure = new Map();
 
@@ -44,12 +49,6 @@ function copertineDi(albero, arrivate) {
 
 function pannelloSciolto(albero) {
     const corpo = albero.tela.parentElement;
-    const lascia = crea("button", "an-lascia al-ic");
-    lascia.type = "button";
-    lascia.setAttribute("aria-label", "Chiudi il pannello");
-    lascia.append(segno("x"));
-    lascia.addEventListener("click", () => albero.lascia());
-    corpo.append(lascia);
     return () => corpo.classList.toggle("an-scelto", Boolean(albero.stato.scelto && albero.nodo(albero.stato.scelto)));
 }
 
@@ -277,84 +276,152 @@ function satelliti(albero) {
         }), ...(centro ? [crea("b", "", centro.nome)] : []));
     }
 
-    function intero(w, h) {
-        const RAGGI = [21, 10, 8], tondi = [{ k: "tutto", x: 0, y: 0, r: 56, tipo: "tutto", fai: apriOChiudi }], linee = [];
-        const cammino = new Set(stato.scelto && nodo(stato.scelto) ? [stato.scelto, ...antenati(nodo(stato.scelto)).map((n) => n.id)] : []);
-        const altezza = (l) => l.reduce((a, x) => a + x.alto, 0);
-        const misura = (n, livello) => {
-            const figli = figliDi(n.id).map((x) => misura(x, livello + 1)), r = RAGGI[Math.min(livello, 2)];
-            return { nodo: n, livello, figli, r, largo: r * 2 + 14 + largo(n.nome, livello ? 500 : 650, livello ? 15 : 17) + largo(numeroAParole(n.esempi), 400, 14),
-                alto: Math.max(livello ? 18 : 44, altezza(figli)) + (livello ? 0 : 4) };
+    function larghezzaDi(n, r, livello) {
+        return Math.ceil(r * 2 + 14 + largo(n.nome, livello ? 500 : 650, livello ? 15 : 17) + largo(numeroAParole(n.esempi), 400, 14));
+    }
+
+    function disponi(w, h) {
+        const sotto = new Map();
+        const figli = (id) => {
+            if (!sotto.has(id)) sotto.set(id, figliDi(id));
+            return sotto.get(id);
         };
-        const primi = figliDi(null).map((n) => misura(n, 0)), aDestra = h - 24, aSinistra = h - 76;
-        let taglio = 0, minimo = Infinity;
-        for (let i = 0; i <= primi.length; i++) {
-            const quanto = Math.max(altezza(primi.slice(0, i)) / aDestra, altezza(primi.slice(i)) / aSinistra);
-            if (quanto < minimo) { minimo = quanto; taglio = i; }
-        }
-        let destra = primi.slice(0, taglio), sinistra = primi.slice(taglio).reverse();
-        const fusto = [];
-        if (minimo > 1 / .84 && primi.length) {
-            const bracci = [];
-            let su = tondi[0], livello = primi;
-            for (;;) {
-                const grande = livello.reduce((a, x) => (x.alto > a.alto ? x : a));
-                const fine = !grande.figli.length || grande.alto < altezza(livello) * .5 || fusto.length > 3;
-                for (const x of livello) if (fine || x !== grande) bracci.push({ ...misura(x.nodo, 0), padre: su });
-                if (fine) break;
-                su = { nodo: grande.nodo, r: 30, x: 0, tipo: "fusto", livello: fusto.length, da: tondi[0], fai: () => albero.scegli(grande.nodo.id) };
-                fusto.push(su);
-                livello = grande.figli;
+        const pieno = (n) => figli(n.id).length > 0;
+        const altezza = (l) => l.reduce((a, x) => a + x.alto, 0) + ARIA * Math.max(0, l.length - 1);
+        const conFigli = (figliSuoi, livello, colonne, teste) => {
+            const foglie = figliSuoi.filter((x) => !pieno(x)), rami = figliSuoi.filter(pieno).map((x) => blocco(x, livello + 1, colonne));
+            const quante = Math.min(colonne, foglie.length), righe = quante ? Math.ceil(foglie.length / quante) : 0, dove = [0];
+            for (let c = 0; c < quante; c++) {
+                const larga = Math.max(...foglie.filter((_, i) => i % quante === c).map((x) => larghezzaDi(x, RAGGIO_DELLA_FOGLIA, 2)));
+                dove.push(dove[c] + larga + (c < quante - 1 ? 20 : 0));
             }
-            destra = [];
-            sinistra = [];
-            for (const x of bracci) (altezza(destra) <= altezza(sinistra) ? destra : sinistra).push(x);
-            minimo = Math.max(altezza(destra), altezza(sinistra)) / aSinistra;
-            tondi[0].y = 56 - (102 + fusto.length * 92) / 2;
-            fusto.forEach((x, i) => {
-                x.y = tondi[0].y + 102 + i * 92;
-                tondi.push(x);
-                linee.push([`M0 ${i ? fusto[i - 1].y + 54 : tondi[0].y + 56}L0 ${x.y - 30}`, cammino.has(x.nodo.id) ? "via" : ""]);
-            });
+            const altoFigli = altezza(rami) + (rami.length && righe ? ARIA : 0) + righe * RIGA_DELLA_FOGLIA;
+            const altoTeste = teste.reduce((a, x) => a + x.riga, 0);
+            return { teste, rami, foglie, quante, righe, dove, altoFigli, altoTeste, alto: Math.max(altoFigli, altoTeste) };
+        };
+        const blocco = (n, livello, colonne) => {
+            const catena = [n];
+            for (let f = figli(n.id); f.length === 1 && pieno(f[0]); f = figli(f[0].id)) catena.push(f[0]);
+            return conFigli(figli(catena.at(-1).id), livello, colonne, catena.map((x, i) => {
+                const r = livello || i ? 16 : 22;
+                return { nodo: x, r, riga: r * 2 + 8, larga: larghezzaDi(x, r, livello || i ? 1 : 0) };
+            }));
+        };
+        const sfusi = (l, colonne, padre) => {
+            const pieni = l.filter(pieno).map((x) => blocco(x, 0, colonne)), vuoti = l.filter((x) => !pieno(x));
+            if (vuoti.length) pieni.push(conFigli(vuoti, 0, colonne, []));
+            return pieni.map((x) => ({ ...x, padre }));
+        };
+        const primi = figli(null), dorsale = [];
+        for (let l = primi; l.length && dorsale.length < 5; l = figli(dorsale.at(-1).id)) {
+            const pesi = l.map((n) => [blocco(n, 0, 1).alto, n]).sort((a, b) => b[0] - a[0]);
+            if (!pieno(pesi[0][1]) || pesi[0][0] < pesi.reduce((a, x) => a + x[0], 0) * .5) break;
+            dorsale.push(pesi[0][1]);
         }
-        const scala = Math.min(1 / minimo, 1.2), salto = fusto.length ? 0 : 13 / Math.max(.84, scala);
-        let ovest = -60, est = 60;
-        for (const [lato, verso] of [[destra, 1], [sinistra, -1]]) {
-            const tutta = altezza(lato), larghe = [], colonne = [150];
-            const conta = (x) => { larghe[x.livello] = Math.max(larghe[x.livello] || 0, x.largo); x.figli.forEach(conta); };
-            lato.forEach(conta);
-            larghe.forEach((x, i) => { colonne[i + 1] = colonne[i] + x + 44; });
-            const appendi = (x, alto, rientro, padre) => {
-                const parte = colonne[x.livello] + rientro, bordo = verso * parte, fine = verso * (parte + x.largo + 7);
-                const o = { nodo: x.nodo, x: verso * (parte + x.r), y: alto + x.alto / 2, r: x.r, tipo: `ramo livello${Math.min(x.livello, 2)}${verso < 0 ? " sinistra" : ""}`,
-                    livello: x.livello, da: padre?.nodo || padre, fine, fai: () => albero.scegli(x.nodo.id) };
-                tondi.push(o);
-                est = Math.max(est, fine);
-                ovest = Math.min(ovest, fine);
-                const a = padre ? padre.fine : 0, ya = padre ? padre.y : 0;
-                linee.push([`M${a} ${ya}C${(a + bordo) / 2} ${ya} ${(a + bordo) / 2} ${o.y} ${bordo} ${o.y}`, cammino.has(x.nodo.id) ? "via" : ""]);
-                let y = alto + (x.alto - altezza(x.figli)) / 2;
-                for (const z of x.figli) { appendi(z, y, rientro, o); y += z.alto; }
-            };
-            let y = -tutta / 2 + verso * salto;
-            for (const x of lato) {
-                const u = Math.min(1, Math.abs(y - verso * salto + x.alto / 2) / (tutta / 2 || 1));
-                appendi(x, y, fusto.length ? 0 : -64 * (1 - Math.sqrt(1 - u * u)), x.padre ? { ...x.padre, fine: verso * x.padre.r } : null);
-                y += x.alto;
+        let migliore = null;
+        for (let quanti = 0; quanti <= dorsale.length; quanti++) {
+            const fusto = dorsale.slice(0, quanti);
+            for (let colonne = 1; colonne <= 8; colonne++) {
+                const blocchi = [null, ...fusto].flatMap((padre, i) =>
+                    sfusi(figli(padre ? padre.id : null).filter((x) => x !== fusto[i]), colonne, padre ? padre.id : 0));
+                const lati = [1, -1].map((verso) => ({ verso, blocchi: [] }));
+                for (const x of blocchi) lati[altezza(lati[0].blocchi) <= altezza(lati[1].blocchi) ? 0 : 1].blocchi.push(x);
+                for (const lato of lati) {
+                    const teste = [];
+                    const conta = (x, livello) => {
+                        teste[livello] = Math.max(teste[livello] || 0, ...x.teste.map((t) => t.larga));
+                        x.rami.forEach((y) => conta(y, livello + 1));
+                    };
+                    lato.blocchi.forEach((x) => conta(x, 0));
+                    lato.colonne = [130];
+                    teste.forEach((x, i) => { lato.colonne[i + 1] = lato.colonne[i] + (x ? x + 46 : 0); });
+                    const fin = (x, livello) => Math.max(lato.colonne[livello] + Math.max(0, ...x.teste.map((t) => t.larga)),
+                        x.foglie.length ? lato.colonne[livello + (x.teste.length ? 1 : 0)] + x.dove.at(-1) : 0, ...x.rami.map((y) => fin(y, livello + 1)));
+                    lato.fino = Math.max(80, ...lato.blocchi.map((x) => fin(x, 0)));
+                    lato.alto = altezza(lato.blocchi);
+                }
+                const alto = Math.max(lati[0].alto, lati[1].alto, fusto.length ? altoDelFusto(fusto.length) + 24 : 112);
+                const scala = Math.min(1.15, (w - 48) / (lati[0].fino + lati[1].fino), (h - 84) / alto);
+                if (!migliore || scala > migliore.scala + .004) migliore = { primi: lati, fusto, alto, est: lati[0].fino, ovest: -lati[1].fino, scala };
+            }
+        }
+        return migliore;
+    }
+
+    function intero(w, h) {
+        const cammino = new Set(stato.scelto && nodo(stato.scelto) ? [stato.scelto, ...antenati(nodo(stato.scelto)).map((n) => n.id)] : []);
+        const { primi, fusto, alto, est, ovest, scala } = disponi(w, h);
+        const tondi = [{ k: "tutto", x: 0, y: 0, r: 56, tipo: "tutto", fai: apriOChiudi }], linee = [];
+        const via = (...chi) => (chi.some((n) => cammino.has(n.id)) ? "via" : "");
+        tondi[0].y = fusto.length ? 56 - altoDelFusto(fusto.length) / 2 : 0;
+        const madri = new Map([[0, tondi[0]]]);
+        fusto.forEach((n, i) => {
+            const su = tondi[i], o = { nodo: n, x: 0, y: tondi[0].y + 102 + i * 92, r: 30, tipo: "fusto", livello: i, da: tondi[0], fai: () => albero.scegli(n.id) };
+            linee.push([`M0 ${su.y + (i ? 54 : 56)}L0 ${o.y - 30}`, via(n)]);
+            tondi.push(o);
+            madri.set(n.id, o);
+        });
+        const curva = (xa, ya, xb, yb) => `M${xa} ${ya}C${(xa + xb) / 2} ${ya} ${(xa + xb) / 2} ${yb} ${xb} ${yb}`;
+        const posaIlNodo = (n, parte, y, r, larga, livello, verso, da) => {
+            const o = { nodo: n, x: verso * (parte + r), y, r, tipo: `ramo livello${livello}${verso < 0 ? " sinistra" : ""}`,
+                livello: da.livello + 1 || 0, da: da.nodo || da, fine: verso * (parte + larga), fai: () => albero.scegli(n.id) };
+            tondi.push(o);
+            return o;
+        };
+        const posaIlBlocco = (blocco, cima, colonne, livello, verso, padre, uscita) => {
+            const mezzo = cima + blocco.alto / 2, bordo = colonne[livello];
+            let chi = padre, fine = uscita, y = mezzo;
+            if (blocco.teste.length) {
+                y = mezzo - blocco.altoTeste / 2;
+                blocco.teste.forEach((testa, i) => {
+                    y += testa.riga / 2;
+                    const o = posaIlNodo(testa.nodo, bordo + blocco.teste[0].r - testa.r, y, testa.r, testa.larga, livello || i ? 1 : 0, verso, chi);
+                    linee.push([i ? `M${o.x} ${chi.y + chi.r}L${o.x} ${y - testa.r}` : curva(uscita, padre.y, verso * bordo, y), via(testa.nodo)]);
+                    chi = o;
+                    fine = o.fine + verso * 6;
+                    y += testa.riga / 2;
+                });
+            }
+            let sotto = mezzo - blocco.altoFigli / 2;
+            for (const ramo of blocco.rami) {
+                posaIlBlocco(ramo, sotto, colonne, livello + 1, verso, chi, fine);
+                sotto += ramo.alto + ARIA;
+            }
+            if (!blocco.foglie.length) return;
+            const parte = colonne[livello + (blocco.teste.length ? 1 : 0)], righe = blocco.righe;
+            const inizio = sotto + RIGA_DELLA_FOGLIA / 2, ultima = inizio + (righe - 1) * RIGA_DELLA_FOGLIA, graffa = verso * (parte - 12);
+            const acceso = via(...blocco.foglie);
+            linee.push([curva(fine, chi.y, graffa, (inizio + ultima) / 2), acceso]);
+            if (righe > 1) {
+                linee.push([`M${verso * (parte - 3)} ${inizio}Q${graffa} ${inizio} ${graffa} ${inizio + 9}L${graffa} ${ultima - 9}Q${graffa} ${ultima} ${verso * (parte - 3)} ${ultima}`, acceso]);
+            } else linee.push([`M${graffa} ${inizio}L${verso * (parte - 3)} ${inizio}`, acceso]);
+            blocco.foglie.forEach((n, i) => {
+                const colonna = i % blocco.quante;
+                posaIlNodo(n, parte + blocco.dove[colonna], inizio + Math.floor(i / blocco.quante) * RIGA_DELLA_FOGLIA, RAGGIO_DELLA_FOGLIA,
+                    larghezzaDi(n, RAGGIO_DELLA_FOGLIA, 2), 2, verso, chi);
+            });
+        };
+        for (const lato of primi) {
+            let y = -lato.alto / 2;
+            for (const blocco of lato.blocchi) {
+                const padre = madri.get(blocco.padre);
+                posaIlBlocco(blocco, y, lato.colonne, 0, lato.verso, padre, lato.verso * padre.r);
+                y += blocco.alto + ARIA;
             }
         }
         if (misurata !== `${w} ${h}`) {
             misurata = `${w} ${h}`;
-            vista.k = Math.max(.84, Math.min(scala, (w - 48) / (est - ovest)));
+            vista.k = Math.max(.84, scala);
             vista.x = w / 2 - vista.k * (est + ovest) / 2;
-            vista.y = (h - 26) / 2;
+            vista.y = alto * vista.k > h - 100 ? h / 2 : (h - 26) / 2;
             applica(true);
         }
         metti(tondi, linee, prima === stato.scelto ? 1 : 0);
         strada.replaceChildren();
         const scelto = prima !== stato.scelto && tondi.find((o) => o.nodo && o.nodo.id === stato.scelto);
         if (scelto) {
-            const bordi = [scelto.x - scelto.r, scelto.x + scelto.r, scelto.fine ?? scelto.x].map((x) => x * vista.k + vista.x);
+            const suoi = new Set([scelto.nodo.id, ...(scelto.tipo === "fusto" ? [] : albero.discendenti(scelto.nodo).map((n) => n.id))]);
+            const bordi = tondi.filter((o) => o.nodo && suoi.has(o.nodo.id)).flatMap((o) => [o.x - o.r, o.x + o.r, o.fine ?? o.x]).map((x) => x * vista.k + vista.x);
             const y = scelto.y * vista.k + vista.y, tetto = w - LARGO_DEL_PANNELLO - 24;
             let dx = Math.min(0, tetto - Math.max(...bordi));
             if (Math.min(...bordi) + dx < 20) dx = 20 - Math.min(...bordi);
@@ -496,9 +563,13 @@ function satelliti(albero) {
     new ResizeObserver(() => { if (albero.attiva()) albero.disegna(); }).observe(tela);
     document.addEventListener("albero-chiuso", () => { finisci(); });
 
-    return { disegna };
+    return { disegna, cima: () => entra(null) };
 }
 
-usa((albero, vista) => (vista === "satelliti" ? satelliti(albero) : vista === "rami" ? inRighe(albero)
-    : { disegna: pannelloSciolto(albero), copertina: () => "" }));
+usa((albero, vista) => {
+    const quale = vista === "satelliti" ? satelliti(albero) : vista === "rami" ? inRighe(albero)
+        : { disegna: pannelloSciolto(albero), copertina: () => "" };
+    albero.cima = quale.cima;
+    return Object.assign(quale, preparaScheda(albero));
+});
 document.querySelectorAll(".mappa-nuova [data-barra-animata]").forEach(animaLaBarra);

@@ -254,15 +254,11 @@ def test_le_copie_vecchie_si_puliscono(cliente, importato):  # noqa: F811
     assert sorted(copie.iterdir()) == [tenuta]
 
 
-def test_ritocco_e_nel_menu_e_nella_casa_del_lavoro(cliente, importato, monkeypatch):  # noqa: F811
+def test_ritocco_e_nel_menu(cliente, importato, monkeypatch):  # noqa: F811
     monkeypatch.setattr(coda_ritocco, "avvia", lambda archivio: None)
-    casa = _pagina(cliente, "/lavoro")
-    assert 'href="/ritocco"' in casa and "ritocco in coda" not in casa
+    casa = _pagina(cliente, "/intelligenza")
+    assert 'href="/ritocco"' in casa
     _in_coda(importato)
-
-    casa = _pagina(cliente, "/lavoro")
-
-    assert "1 ritocco in coda: premi Avvia." in casa
     _pagina(cliente, "/ritocco")
 
 

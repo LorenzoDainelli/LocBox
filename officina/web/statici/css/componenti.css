@@ -173,6 +173,8 @@ select.campo {
 select.campo:hover { border-color: var(--accento); }
 select.campo option { background: var(--superficie); color: var(--ink); }
 
+.ia-lato { display: contents; }
+
 .interruttore {
     display: inline-flex;
     align-items: center;

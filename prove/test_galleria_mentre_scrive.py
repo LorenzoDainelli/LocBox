@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 
-@pytest.mark.parametrize("pagina", ["/?persona=1&genere=foto", "/persone", "/stato", "/lavoro",
+@pytest.mark.parametrize("pagina", ["/?persona=1&genere=foto", "/persone", "/stato", "/intelligenza",
                                     "/impostazioni", "/novita", "/scatto/1", "/api/officina/1"])
 def test_le_pagine_non_aspettano_chi_scrive(archivio_pieno, pagina):
     from officina.web import server

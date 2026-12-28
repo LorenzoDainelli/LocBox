@@ -24,7 +24,7 @@ from officina.web import passaggio, statici_timbrati, tempi
 from officina.web.strade import (albero, aspetto, banco_prove, base, benvenuto, chiavi,
                                  copia_esterna,
                                  doppioni,
-                                 etichetta, galleria, generale, impostazioni, importazione, in3d, intelligenza, lavoro,
+                                 etichetta, galleria, generale, impostazioni, importazione, in3d, intelligenza,
                                  luoghi, miglioramento, misura, modelli, persone, ritocco,
                                  ritocco_pagina, ritocco_video, scatto, schermo,
                                  senza_data, sincronia, sistemare, stato, taglio, telefono,
@@ -367,7 +367,7 @@ def entra_dalla_finestra(richiesta: Request, t: str = "", vai: str = "/"):
 
 
 ZONE = (importazione, galleria, scatto, etichetta, sistemare, doppioni, albero, persone,
-        luoghi, stato, lavoro, aspetto, misura, schermo, impostazioni, modelli,
+        luoghi, stato, aspetto, misura, schermo, impostazioni, modelli,
         intelligenza, generale, senza_data, telefono, miglioramento, sincronia, benvenuto, in3d,
         tempo, copia_esterna, ritocco, ritocco_video, ritocco_pagina,
         stampa, gara_motori, chiavi, taglio,

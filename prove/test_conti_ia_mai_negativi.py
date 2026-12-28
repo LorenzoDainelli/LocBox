@@ -24,7 +24,7 @@ def test_i_lavori_del_corpo_piu_degli_scatti_non_danno_numeri_negativi(archivio_
     assert totale > 0
     carta = pagina.split('data-lavoro="corpi"', 1)[1].split("</section>", 1)[0]
     assert not re.search(r"ia-num numeri\">\s*-", carta)
-    numeri = re.search(r'ia-num numeri">\s*([\d.]+) <small>di ([\d.]+)', carta)
+    numeri = re.search(r'>\s*([\d.]+) di ([\d.]+) scatt', carta)
     assert numeri and numeri.group(1) == "0"
     trovato = re.search(r"Mancano ([\d.]+) scatt", carta)
     assert not trovato or int(trovato.group(1).replace(".", "")) <= totale
@@ -54,7 +54,7 @@ def _carta_dei_corpi(archivio_pieno, monkeypatch, stanze: int, altri: int,
 
 def test_le_stanze_da_aggiornare_non_si_contano_come_scatti(archivio_pieno, monkeypatch):
     carta, totale = _carta_dei_corpi(archivio_pieno, monkeypatch, stanze=3, altri=0)
-    numeri = re.search(r'ia-num numeri">\s*([\d.]+) <small>di ([\d.]+)', carta)
+    numeri = re.search(r'>\s*([\d.]+) di ([\d.]+) scatt', carta)
     assert numeri and numeri.group(1) == numeri.group(2) == str(totale)
     assert "3 stanze in 3D da aggiornare" in carta
     assert "Mancano" not in carta
@@ -68,7 +68,7 @@ def test_una_stanza_sola_si_dice_al_singolare(archivio_pieno, monkeypatch):
 
 def test_con_scatti_e_stanze_da_fare_si_contano_solo_gli_scatti(archivio_pieno, monkeypatch):
     carta, totale = _carta_dei_corpi(archivio_pieno, monkeypatch, stanze=3, altri=2)
-    numeri = re.search(r'ia-num numeri">\s*([\d.]+) <small>di ([\d.]+)', carta)
+    numeri = re.search(r'>\s*([\d.]+) di ([\d.]+) scatt', carta)
     assert numeri and int(numeri.group(1).replace(".", "")) == totale - 2
     assert "Mancano 2 scatti" in carta
 
@@ -104,7 +104,7 @@ def test_una_parola_nuova_non_fa_sembrare_mai_guardati_i_corpi(archivio_pieno, m
 
 def test_il_ripasso_si_dice_a_parte_e_il_lavoro_resta_acceso(archivio_pieno, monkeypatch):
     carta, totale = _carta_dei_corpi(archivio_pieno, monkeypatch, stanze=0, altri=0, ripasso=9)
-    numeri = re.search(r'ia-num numeri">\s*([\d.]+) <small>di ([\d.]+)', carta)
+    numeri = re.search(r'>\s*([\d.]+) di ([\d.]+) scatt', carta)
     assert numeri and numeri.group(1) == numeri.group(2) == str(totale)
     assert "da completare" in carta and "Mai guardati" not in carta
     assert re.search(r'value="corpi"\s+checked', carta)

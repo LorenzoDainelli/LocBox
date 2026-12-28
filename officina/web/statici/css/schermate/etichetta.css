@@ -78,25 +78,6 @@
 
 .ia-tondo { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--pozzo); color: var(--attenuato); font-size: 11.5px; font-weight: 600; }
 
-.pc { display: grid; gap: 22px; }
-.pc-testa { display: grid; gap: 6px; }
-.pc-grande { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px; align-items: center; padding: 22px 26px; }
-.pc-grande-dice { display: grid; gap: 6px; }
-
-.pc-tappe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.pc-tappa { display: grid; gap: 12px; align-content: start; padding: 0 7px; }
-
-.pc-segno { position: relative; display: flex; align-items: center; height: 30px; }
-
-.pc-tondo { position: relative; z-index: 1; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--pozzo); color: var(--attenuato); font-size: 13px; font-weight: 600; }
-
-.pc-carta { display: grid; gap: 10px; grid-template-rows: auto 1fr auto; padding: 16px; min-height: 190px; transition: box-shadow var(--gesto) var(--uscita), border-color var(--gesto) var(--uscita); }
-
-.pc-sotto-dice { display: grid; gap: 3px; flex: none; }
-
-.pc-strip { display: flex; gap: 6px; overflow: hidden; flex: 1; justify-content: flex-end; }
-.pc-strip img { width: 52px; height: 52px; flex: none; object-fit: cover; border-radius: 7px; background: var(--pozzo); }
-
 .et-pagina { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .et-principale { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden !important; }
 .et-su { display: flex; align-items: center; gap: 10px; padding: 6px 12px; min-height: 52px; border-bottom: 1px solid var(--linea); background: var(--laterale); font-size: 13px; flex: none; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }

@@ -772,7 +772,25 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
     vista.addEventListener("pointerup", finisci);
     vista.addEventListener("pointercancel", finisci);
 
+    function rifai() {
+        const ultimo = (s.rifatti || []).pop();
+        if (!ultimo) return;
+        if (ultimo.dove !== s.gesti || ultimo.dopo.length !== s.gesti.length
+            || ultimo.dopo.some((gesto, i) => gesto !== s.gesti[i])) {
+            s.rifatti = [];
+            return;
+        }
+        s.gesti.splice(0, s.gesti.length, ...ultimo.gesti);
+        s.punti = ultimo.punti;
+        s.sam = ultimo.sam;
+        s.chiedendo += 1;
+        s.cambiata = true;
+        if (s.punti.length && !s.sam) chiediASam();
+        ridisegna();
+    }
+
     function annulla() {
+        const comEra = { gesti: [...s.gesti], punti: [...s.punti], sam: s.sam };
         const ultimo = s.gesti.pop();
         if (!ultimo) return;
         if (ultimo.tipo === "pezzo") {
@@ -791,6 +809,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
                 s.chiedendo += 1;
             }
         }
+        s.rifatti = [...(s.rifatti || []), { ...comEra, dove: s.gesti, dopo: [...s.gesti] }];
         s.cambiata = true;
         ridisegna();
     }
@@ -1009,6 +1028,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
         evento.stopPropagation();
         if (evento.key === "Escape") { evento.preventDefault(); if (s.aggiunta) lasciaLAggiunta("Aggiunta annullata."); else if (sp.da !== null) chiudiLoSpostamento(); else chiudi(); return; }
         if (tastoDi(evento, "sagome.annulla")) { evento.preventDefault(); annulla(); return; }
+        if (tastoDi(evento, "sagome.rifai")) { evento.preventDefault(); rifai(); return; }
         if (evento.target.tagName === "INPUT" && evento.target.type !== "range") return;
         if (tastoVeloce(evento)) return;
         if (tastoDi(evento, "sagome.salva")) { evento.preventDefault(); salva(); return; }
@@ -2330,7 +2350,7 @@ export function apriSagoma({ scatto, nodo, nome, sagoma, foto, quandoCambia, vid
         if (giro.stato === "fermata") return "Seguito fermato.";
         if (giro.stato === "seguita" && giro.mancano > 0) return `Seguiti ${BLOCCO_DEL_SEGUITO} alla volta (${quanti} nodi): ne mancano ${giro.mancano}, partono da soli quando ti avvicini.`;
         if (giro.stato === "seguita") return `Fatto: l'IA ha seguito ${quanti} nodi nel video.`;
-        return `${s.multi.scelti.length} nodi scelti: «Segui» fa seguire solo quello scelto, ${nome}.`;
+        return "";
     }
 
     async function seguiQuestoInsieme(tutto = false) {

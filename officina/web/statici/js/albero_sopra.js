@@ -75,7 +75,7 @@ async function riempi(dove) {
         const chiudi = $("chiudi-albero");
         if (chiudi) chiudi.addEventListener("click", chiudi_albero);
         const da = document.querySelector(".voce[aria-current='page'] .voce-nome, .al-v[aria-current='page'] .al-n")?.textContent.trim()
-            || document.querySelector("#et-indietro") && "Etichetta";
+            || document.getElementById("et-pagina") && "Etichetta";
         if (da && $("albero-da")) {
             $("albero-da").textContent = `${da} ›`;
             chiudi?.setAttribute("aria-label", `Indietro a ${da}`);

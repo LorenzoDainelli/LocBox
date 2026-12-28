@@ -48,3 +48,43 @@ def test_l_anello_segue_il_lavoro_scelto(archivio_pieno, nuova):
     finally:
         browser.close()
         gestore.stop()
+
+
+def test_l_anello_non_dice_cento_se_restano_oggetti_o_parti(archivio_pieno, nuova, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from officina.web.server import app
+    from officina.web.strade import intelligenza
+
+    veri = intelligenza.quanti_mancano_ia(archivio_pieno)
+    monkeypatch.setattr(intelligenza, "quanti_mancano_ia", lambda archivio: {
+        **veri, "totale": 100, "impronte": 0, "pezzi": 25, "volti": 0, "scritte": 0,
+        "corpi": 300, "corpi_da_guardare": 0})
+    testo = TestClient(app, client=("127.0.0.1", 51000)).get("/intelligenza").text
+    quote = dict(re.findall(r'data-arco="(\w+)" data-quota="([\d.]+)"', testo))
+    assert {k: float(v) for k, v in quote.items()} == {
+        "impronte": 80.0, "volti": 100.0, "corpi": 25.0, "scritte": 100.0}
+
+
+def test_accendere_i_volti_piccoli_aggiorna_l_anello(archivio_pieno, nuova, monkeypatch):
+    from officina.web.strade import intelligenza
+
+    veri = intelligenza.quanti_mancano_ia(archivio_pieno)
+    monkeypatch.setattr(intelligenza, "quanti_mancano_ia", lambda archivio: {
+        **veri, "totale": 100, "volti": 60 if archivio.impostazione("volti_piccoli") else 0})
+    monkeypatch.setattr(intelligenza.volti_rilevatore, "cosa_manca", lambda *_: "")
+    gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
+    try:
+        pagina.goto("http://prova/intelligenza")
+        volti = pagina.locator('[data-lavoro="volti"]')
+        assert pagina.locator('[data-arco="volti"]').get_attribute("data-quota") == "100.0"
+        assert volti.locator("[data-scelta]").is_disabled()
+        volti.locator("h2").click()
+        pagina.locator('[data-in-lente="volti_piccoli"]').click()
+        pagina.locator('[data-arco="volti"][data-quota="40.0"]').wait_for(state="attached")
+        assert "Mancano 60 scatti" in volti.locator(".ia-stato").inner_text()
+        assert volti.locator("[data-scelta]").is_enabled()
+        assert not errori, errori
+    finally:
+        browser.close()
+        gestore.stop()

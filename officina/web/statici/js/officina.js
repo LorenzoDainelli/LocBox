@@ -1380,18 +1380,31 @@ function indietro() {
     }
 }
 
-async function annulla() {
+let staTornando = false;
+
+async function porta(indirizzo, fattoDetto, nienteDetto) {
+    if (staTornando) return;
+    staTornando = true;
     try {
-        const fatto = await mandaModulo("/api/annulla", {});
-        avviso(fatto.fatto ? "Annullato" : "Niente da annullare");
-        if (fatto.fatto && st.pezzo) {
-            giaPronti.clear();
-            await vaiA(st.pezzo.scatto.id, 0, true);
+        const esito = await mandaModulo(indirizzo, { zona: "etichetta" });
+        if (!esito.fatto) {
+            avviso(esito.rimasti ? "Nel frattempo è cambiato: resta com'è" : nienteDetto);
+            return;
         }
+        giaPronti.clear();
+        const dove = esito.scatti[0];
+        if (dove === undefined) return;
+        await vaiA(dove, 0, true);
+        avviso(esito.rimasti ? `${fattoDetto}, tranne quello che nel frattempo è cambiato` : fattoDetto);
     } catch (errore) {
         segnala(errore.message);
+    } finally {
+        staTornando = false;
     }
 }
+
+const annulla = () => porta("/api/annulla", "Annullato", "Niente da annullare");
+const rifai = () => porta("/api/rifai", "Rifatto", "Niente da rifare");
 
 function copia() {
     if (!st.pezzo) return;
@@ -1923,10 +1936,11 @@ document.addEventListener("keydown", (evento) => {
         if (st.tutte) { st.tutte = false; $("tutte").hidden = true; }
         else if (st.info) { st.info = false; disegnaInfo(); }
         else if (st.intero) intero(false);
-        else $("et-indietro").click();
+        else document.getElementById("et-indietro")?.click();
         return;
     }
     if (tastoDi(evento, "etichetta.annulla")) { evento.preventDefault(); annulla(); return; }
+    if (tastoDi(evento, "etichetta.rifai")) { evento.preventDefault(); rifai(); return; }
     if (tastoDi(evento, "etichetta.copia")) {
         if (String(window.getSelection() || "")) return;
         evento.preventDefault();

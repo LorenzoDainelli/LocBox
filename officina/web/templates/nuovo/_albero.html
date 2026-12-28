@@ -30,5 +30,6 @@
 <template id="an-segno-luoghi">{{ icona('luoghi', 20) }}</template>
 <template id="an-segno-oggetti">{{ icona('cubo', 20) }}</template>
 <template id="an-segno-piu">{{ icona('piu', 20) }}</template>
-<template id="an-segno-x">{{ icona('x', 18) }}</template>
+{% for nome, segno in [("matita", "matita"), ("avanti", "avanti"), ("su", "su"), ("unisci", "unisci"), ("copia", "copia"), ("archivio", "archivio"), ("cestino", "cestino"), ("puntini", "puntini"), ("foto", "foto")] %}<template id="an-segno-{{ nome }}">{{ icona(segno, 18) }}</template>
+{% endfor %}<template id="an-segno-x">{{ icona('x', 18) }}</template>
 {% endblock %}

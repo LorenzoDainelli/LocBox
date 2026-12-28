@@ -192,11 +192,12 @@ function lIntelligenza() {
         }
     };
     tutti(".in-fatto", anello).forEach((arco, k) => muovi(arco, [{ strokeDasharray: "0 100" }, { strokeDasharray: arco.getAttribute("stroke-dasharray") }], 900, 160 + k * 90));
-    muovi(uno("img", anello), [{ opacity: 0, transform: "scale(1.08)" }, {}], 520);
-    saleInFila([...tutti(".in-centro > :not(.in-anello)"), ...carte, ...tutti(".in-sotto, .in-lente > div")].filter(siVede));
+    muovi(uno(".in-foto", anello), [{ opacity: 0, transform: "scale(1.08)" }, {}], 520);
+    saleInFila([...tutti(".in-centro > :not(.in-anello)"), ...carte, ...tutti(".in-sotto")].filter(siVede));
     let numero = quanto.textContent;
+    let mio = true;
     rolla(quanto, null, 900);
-    let mio = false;
+    setTimeout(() => { mio = false; numero = quanto.textContent; }, 940);
     new MutationObserver(() => {
         if (mio || quanto.textContent === numero) return;
         const da = numero;

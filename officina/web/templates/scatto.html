@@ -102,6 +102,21 @@
         <video id="lastra-video" {% if si_vede %}src="/originale/{{ principale.id }}"{% else %}data-sorgente="/originale/{{ principale.id }}" hidden{% endif %}
                {% if copia_pronta and not si_riproduce %}data-vero="/originale/{{ principale.id }}?vero=1"{% endif %}
                poster="/miniatura/{{ principale.id }}" data-copertina="/immagine/{{ principale.id }}" controls playsinline autoplay muted preload="auto"></video>
+        {% if copia_pronta and not si_riproduce %}<script>
+(function () {
+    const video = document.getElementById("lastra-video");
+    if (!video || !video.dataset.vero) return;
+    if (!video.canPlayType('video/mp4; codecs="hvc1.2.4.L153.B0"')) return;
+    const copia = video.getAttribute("src");
+    const torna = () => {
+        if (video.getAttribute("src") === copia) return;
+        video.src = copia;
+        video.load();
+    };
+    video.addEventListener("error", torna, { once: true });
+    video.src = video.dataset.vero;
+})();
+</script>{% endif %}
         <img id="lastra-principale" fetchpriority="high" src="/miniatura/{{ principale.id }}" alt="" {% if si_vede %}hidden{% endif %}>
         {% elif lato_schermo %}
         <img id="lastra-principale" fetchpriority="high" src="/immagine/{{ principale.id }}?lato={{ lato_schermo }}&amp;luce=1" data-intera="/immagine/{{ principale.id }}?intera=1" alt="">
@@ -161,34 +176,6 @@
     </div>
     {% endif %}
 </div>
-{% endmacro %}
-
-{% macro la_striscia() %}
-{% if scatto.genere == 'video' %}
-<div class="ft-striscia">
-    {% if striscia %}
-    <div class="etichetta">I momenti in cui la scena cambia <span class="tenue numeri">{{ striscia|length|numero }}</span></div>
-    <div class="striscia-fotogrammi">
-        {% for momento in striscia %}
-        <button class="fotogramma {{ 'scelto' if loop.first }}"
-                data-numero="{{ momento.numero }}"
-                data-istante="{{ momento.istante }}"
-                data-file="{{ principale.id }}">
-            <img src="/fotogramma/{{ principale.id }}?numero={{ momento.numero }}&istante={{ momento.istante }}&lato=200"
-                 alt="" loading="lazy">
-            <span class="quando numeri">{{ momento.quando }}</span>
-        </button>
-        {% endfor %}
-    </div>
-    {% else %}
-    <p class="piccolo tenue">
-        La striscia dei fotogrammi compare quando sono state calcolate le
-        impronte: i momenti sono quelli, non se ne inventano altri. Si calcolano
-        da <a href="/intelligenza">Intelligenza artificiale</a>.
-    </p>
-    {% endif %}
-</div>
-{% endif %}
 {% endmacro %}
 
 {% macro lo_stato_del_miglioramento() %}
@@ -331,7 +318,6 @@
                     {% if vicini.prima %}<a class="ft-freccia ft-freccia-prima" href="/scatto/{{ vicini.prima }}{{ coda }}" data-sfoglia="-1" aria-label="Precedente" title="Precedente (freccia a sinistra)">{{ icona('indietro', 20) }}</a>{% endif %}
                     {% if vicini.dopo %}<a class="ft-freccia ft-freccia-dopo" href="/scatto/{{ vicini.dopo }}{{ coda }}" data-sfoglia="1" aria-label="Successivo" title="Successivo (freccia a destra)">{{ icona('avanti', 20) }}</a>{% endif %}
                 </div>
-                {{ la_striscia() }}
                 {% block sotto_la_foto %}{% endblock %}
             </div>
             <aside class="carta ft-scheda" id="ft-info" hidden>
@@ -543,21 +529,12 @@
         video.poster = grande.src;
         if (ferma) ferma.src = grande.src;
     }, { once: true });
-    grande.src = video.dataset.copertina;
-})();
-
-(function () {
-    const video = document.getElementById("lastra-video");
-    if (!video || !video.dataset.vero) return;
-    if (!video.canPlayType('video/mp4; codecs="hvc1.2.4.L153.B0"')) return;
-    const copia = video.getAttribute("src");
-    const torna = () => {
-        if (video.getAttribute("src") === copia) return;
-        video.src = copia;
-        video.load();
-    };
-    video.addEventListener("error", torna, { once: true });
-    video.src = video.dataset.vero;
+    const prendi = () => { if (video.hidden || video.error || video.readyState < 2) grande.src = video.dataset.copertina; };
+    if (video.hidden) prendi();
+    else {
+        setTimeout(prendi, 600);
+        video.addEventListener("error", prendi, { once: true });
+    }
 })();
 
 (function () {
@@ -829,27 +806,6 @@ document.querySelectorAll("[data-cuore], [data-stella]").forEach(function (tasto
             evento.preventDefault();
             if (window.torna) window.torna(indietro); else location.href = indietro;
         }
-    });
-})();
-
-(function () {
-    const lastra = document.getElementById("lastra-principale");
-    const video = document.getElementById("lastra-video");
-    const striscia = document.querySelectorAll(".fotogramma");
-    if (!lastra || !striscia.length) return;
-    striscia.forEach(function (tasto) {
-        tasto.addEventListener("click", function () {
-            striscia.forEach(function (altro) { altro.classList.remove("scelto"); });
-            tasto.classList.add("scelto");
-            if (video && !video.hidden) {
-                video.currentTime = Number(tasto.dataset.istante || 0) / 1000;
-                video.play().catch(function () {});
-                return;
-            }
-            lastra.src = "/fotogramma/" + tasto.dataset.file
-                       + "?numero=" + tasto.dataset.numero
-                       + "&istante=" + tasto.dataset.istante;
-        });
     });
 })();
 

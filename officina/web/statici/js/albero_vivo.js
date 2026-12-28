@@ -7,10 +7,10 @@ let titolo = "";
 function contenuto() {
     const nome = pannello.querySelector("h2")?.textContent || "";
     if (!nome) return;
-    const cose = [...pannello.children].filter((cosa) => !cosa.hidden).flatMap((cosa) => (cosa.matches(".pn-parte") ? [...cosa.children] : [cosa]));
+    const cose = [...pannello.children].filter((cosa) => !cosa.hidden).flatMap((cosa) => (cosa.matches(".pn-parte, .as-corpo") ? [...cosa.children] : cosa.matches("[popover]") ? [] : [cosa]));
     if (nome !== titolo) saleInFila(cose);
     titolo = nome;
-    pannello.querySelectorAll(".provini > *").forEach((foto, k) => muovi(foto, [{ opacity: 0, transform: "scale(.8)" }, {}], 380, 120 + k * 22, MOLLA));
+    pannello.querySelectorAll(".provini > *, .as-copertina > *").forEach((foto, k) => muovi(foto, [{ opacity: 0, transform: "scale(.8)" }, {}], 380, 120 + k * 22, MOLLA));
 }
 
 if (pannello) {

@@ -130,7 +130,7 @@ async function apri() {
     tasto.classList.remove("nuovo");
     try { localStorage.setItem(CHIAVE_VISTO, "1"); } catch (e) {  }
     if (avviso) avviso.classList.remove("su");
-    Object.assign(S, { fuoco: -1, ancora: -1, storia: [], cerca: "", tipo: "tutti", ordine: "peso" });
+    Object.assign(S, { fuoco: -1, ancora: -1, storia: [], rifatti: [], cerca: "", tipo: "tutti", ordine: "peso" });
     S.chiuse.clear();
     velo = document.createElement("div"); velo.className = "ms-velo";
     scatola = document.createElement("div");
@@ -350,6 +350,7 @@ function cambiato(prima, conAvviso) {
     const messi = [...S.scelti].filter((id) => !prima.has(id));
     if (!tolti.length && !messi.length) return;
     S.storia.push(prima);
+    S.rifatti = [];
     if (S.storia.length > 60) S.storia.shift();
     aggiornaSpunte();
     conti();
@@ -363,7 +364,15 @@ function cambiato(prima, conAvviso) {
 function indietro() {
     const p = S.storia.pop();
     if (!p) { avvisa("Niente da annullare", false); return; }
+    S.rifatti = [...(S.rifatti || []), S.scelti];
     S.scelti = p; aggiornaSpunte(); conti(); avvisa("Fatto: come prima", false);
+}
+
+function avantiDiUno() {
+    const p = (S.rifatti || []).pop();
+    if (!p) { avvisa("Niente da rifare", false); return; }
+    S.storia.push(S.scelti);
+    S.scelti = p; aggiornaSpunte(); conti(); avvisa("Rifatto", false);
 }
 
 function avvisa(testo, conAnnulla) {
@@ -727,6 +736,7 @@ document.addEventListener("keydown", (e) => {
     }
     if (!S.scatti.length) return;
     if (tastoDi(e, "pacchetto.annulla") && !scrive) { e.preventDefault(); indietro(); return; }
+    if (tastoDi(e, "pacchetto.rifai") && !scrive) { e.preventDefault(); avantiDiUno(); return; }
     if (tastoDi(e, "pacchetto.salva")) { e.preventDefault(); salva($('[data-fa="salva"]', scatola)); return; }
     if (tastoDi(e, "pacchetto.cerca") && !scrive) { e.preventDefault(); inp.focus(); inp.select(); return; }
     if (tastoDi(e, "pacchetto.tutti") && !scrive) {

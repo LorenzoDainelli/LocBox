@@ -139,15 +139,15 @@ def test_una_misura_negativa_non_fa_cadere_le_immagini(archivio_misurabile, lato
         assert len(risposta.content) > 200, indirizzo
 
 
-def test_la_striscia_mostra_i_momenti_calcolati(archivio_misurabile):
+def test_aprire_un_video_non_chiede_i_fotogrammi_delle_scene(archivio_misurabile):
     from fastapi.testclient import TestClient
 
     from officina.web.server import app
 
-    scatto, _, quanti = _un_video(archivio_misurabile)
+    scatto, _, _ = _un_video(archivio_misurabile)
     cliente = TestClient(app, client=("127.0.0.1", 51000))
     pagina = cliente.get(f"/scatto/{scatto}").text
-    assert pagina.count('class="fotogramma') == quanti
+    assert 'id="lastra-video"' in pagina and "/fotogramma/" not in pagina.partition("<main")[2].partition("<script")[0]
 
 
 def test_nessun_fotogramma_finisce_su_disco(archivio_misurabile):

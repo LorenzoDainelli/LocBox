@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import threading
 from pathlib import Path
@@ -12,15 +13,22 @@ from officina import registro
 from officina.archivio import accesso
 from officina.archivio.database import uno
 from officina.corpi import aiuti_persona, fascicolo
-from officina.errori import ErroreOfficina
 from officina.corpi import rilevatore as corpi_rilevatore
+from officina.errori import ErroreOfficina
 from officina.immagini import consegna, lettura, ritagli
-from officina.modello import aiuti, file_media, foto_profilo, non_volti, persone, scatti
+from officina.modello import (
+    aiuti,
+    file_media,
+    foto_profilo,
+    non_volti,
+    persone,
+    scatti,
+    storia,
+)
 from officina.volti import gruppi as volti_gruppi
 from officina.volti import motore as volti_motore
-from officina.volti import rilevatore as volti_rilevatore
 from officina.volti import riferimento as volti_riferimento
-
+from officina.volti import rilevatore as volti_rilevatore
 from officina.web import in_disparte, lavori, sosta, vista
 from officina.web import passi as passi_mod
 from officina.web.strade import base, comune
@@ -276,6 +284,15 @@ async def un_corpo(richiesta: Request, corpo_id: int, lato: int = 240):
     return await _una_faccia(richiesta, corpo_id, lato, "corpi", ARIA_DEL_CORPO)
 
 
+@contextlib.contextmanager
+def _un_gesto(tavole=None):
+    archivio = accesso.aperto()
+    with archivio.scrittura() as connessione:
+        with storia.ricorda(archivio, connessione, storia.PERSONE,
+                            tavole or storia.tavole_delle_persone(connessione)):
+            yield connessione
+
+
 @strada.post("/persone/unisci")
 def unisci_gruppi_di_persone(gruppi: list[str] = Form([]), verso: str = Form("")):
     if not verso.isdecimal():
@@ -284,7 +301,7 @@ def unisci_gruppi_di_persone(gruppi: list[str] = Form([]), verso: str = Form("")
     da_unire = {int(g) for g in gruppi if g.isdecimal()} - {meta}
     if not da_unire:
         raise ErroreOfficina("Spunta almeno un gruppo diverso da quello in cui vanno.")
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto() as connessione:
         for persona_id in sorted(da_unire):
             persone.unisci(connessione, persona_id, meta)
     return RedirectResponse("/persone", status_code=303)
@@ -295,7 +312,7 @@ def ignora_gruppi_di_persone(gruppi: Annotated[list[str] | None, Form()] = None)
     scelti = {int(g) for g in gruppi or [] if g.isdecimal()}
     if not scelti:
         raise ErroreOfficina("Spunta almeno un gruppo.")
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto() as connessione:
         persone.ignora_insieme(connessione, scelti)
     return RedirectResponse("/persone", status_code=303)
 
@@ -303,8 +320,9 @@ def ignora_gruppi_di_persone(gruppi: Annotated[list[str] | None, Form()] = None)
 @strada.post("/api/persone/{persona_id}/nome")
 def api_chiama(persona_id: int, nome: str = Form(...), unisci_a: str = Form(""),
                accetta_omonimo: str = Form("")):
-    with accesso.aperto().scrittura() as connessione:
-        if unisci_a.strip().isdecimal():
+    unisce = unisci_a.strip().isdecimal()
+    with _un_gesto(None if unisce else storia.SOLO_LE_PERSONE) as connessione:
+        if unisce:
             fatto = persone.unisci(connessione, persona_id, int(unisci_a))
             return {"unito": True, **fatto}
         gia = persone.omonimi(connessione, nome, tranne=persona_id)
@@ -318,21 +336,21 @@ def api_chiama(persona_id: int, nome: str = Form(...), unisci_a: str = Form(""),
 
 @strada.post("/api/persone/{persona_id}/rimanda")
 def api_rimanda(persona_id: int):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_LE_PERSONE) as connessione:
         persone.rimanda(connessione, persona_id)
     return {"fatto": True}
 
 
 @strada.post("/api/persone/{persona_id}/ignora")
 def api_ignora(persona_id: int):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_LE_PERSONE) as connessione:
         persone.ignora(connessione, persona_id)
     return {"fatto": True}
 
 
 @strada.post("/api/persone/{persona_id}/riprendi")
 def api_riprendi(persona_id: int):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_LE_PERSONE) as connessione:
         connessione.execute("UPDATE persone SET stato = 'attiva' "
                             "WHERE id = ? AND stato <> 'congelata'", (persona_id,))
     return {"fatto": True}
@@ -341,7 +359,7 @@ def api_riprendi(persona_id: int):
 @strada.post("/api/persone/non-e-lui")
 def api_non_e_lui(volti: str = Form(...)):
     numeri = [int(x) for x in volti.split(",") if x.strip().isdecimal()]
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.PERSONE_E_VOLTI) as connessione:
         nuova = persone.non_e_lui(connessione, numeri)
     return {"persona_id": nuova}
 
@@ -366,7 +384,7 @@ def api_rimetti_il_volto(quale: int):
 
 @strada.post("/api/persone/forse/{coppia_id}")
 def api_forse(coppia_id: int, risposta: str = Form(...)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(None if risposta == "si" else storia.SOLO_I_FORSE) as connessione:
         fatto = persone.rispondi_al_forse(connessione, coppia_id, risposta)
     return fatto
 

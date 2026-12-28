@@ -193,7 +193,7 @@ def test_senza_sam_si_disegna_a_mano_e_si_toglie(cliente, pronto, larga, alta):
         pagina.locator('[data-strumento="gomma"]').click()
         _pennellata(pagina, (0.5, 0.35), (0.5, 0.65))
         pagina.keyboard.press("Control+z")
-        _pennellata(pagina, (0.5, 0.35), (0.5, 0.65))
+        pagina.keyboard.press("Control+y")
         pagina.keyboard.press("Enter")
         _e_chiudi(pagina, "Salvata")
         [sagoma] = _sagome(pronto)

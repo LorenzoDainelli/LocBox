@@ -5,7 +5,7 @@
 
 {% block posto %}
 <div class="en-barra" id="schede-riga">
-    <a class="al-ic et-indietro" id="et-indietro" href="{% if torna_scatto %}/scatto/{{ torna_scatto }}{% else %}/lavoro{% endif %}" aria-label="{% if torna_scatto %}Indietro allo scatto{% else %}Indietro a Lavoro{% endif %}">{{ icona('indietro', 18) }}</a>
+    {% if torna_scatto %}<a class="al-ic et-indietro" id="et-indietro" href="/scatto/{{ torna_scatto }}" aria-label="Indietro allo scatto">{{ icona('indietro', 18) }}</a>{% endif %}
     <nav class="ba en-schede" data-barra-animata role="tablist" id="schede" aria-label="Che cosa etichettare">
         <button class="ba-t" type="button" role="tab" data-parte="0" aria-selected="true"><i class="et-punto" id="punto-0"></i>Tipologia</button>
         <button class="ba-t" type="button" role="tab" data-parte="1" aria-selected="false"><i class="et-punto" id="punto-1"></i>Persone</button>

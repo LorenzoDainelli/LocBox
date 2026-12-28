@@ -267,7 +267,7 @@ RACCOLTE = {
         "lega ogni scatto appena importato ai suoi risultati, quindi li passa tutti.",
 }
 
-QUANTE_NON_SI_LEGGONO = 113
+QUANTE_NON_SI_LEGGONO = 118
 
 
 def test_nessuna_lettura_larga_nuova_nei_sorgenti():

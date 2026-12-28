@@ -137,6 +137,7 @@ def api_nodo(nodo_id: int):
             "scatti_ramo": nodi.conseguenze_della_cancellazione(
                 connessione, nodo_id)["scatti"],
             "ultimi": ultimi,
+            "copertina": copertine.del_ramo(connessione, nodo_id, 5),
         }
     risposta.update(pagella_del_nodo)
     return risposta

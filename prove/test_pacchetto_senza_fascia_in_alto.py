@@ -11,7 +11,7 @@ from prove.test_copia_incolla_nel_browser import _apri
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
-PAGINE = ["/", "/fuori", "/lavoro", "/officina", "/persone", "/luoghi", "/impostazioni"]
+PAGINE = ["/", "/fuori", "/intelligenza", "/officina", "/persone", "/luoghi", "/impostazioni"]
 
 
 @pytest.fixture

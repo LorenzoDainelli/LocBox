@@ -506,14 +506,29 @@ function scriviScelte() {
     aggiornaTasti();
 }
 
+const comeSta = () => ({ cose: st.cose.map((cosa) => ({ ...cosa })), corrente: st.corrente, forma: forma.stato() });
+
 function ricorda() {
-    st.storia.push({ cose: st.cose.map((cosa) => ({ ...cosa })), corrente: st.corrente, forma: forma.stato() });
+    st.storia.push(comeSta());
+    st.rifatti = [];
     if (st.storia.length > STORIA) st.storia.shift();
 }
 
 function annulla() {
     const prima = st.storia.pop();
     if (!prima) return;
+    st.rifatti = [...(st.rifatti || []), comeSta()];
+    rimettiCome(prima);
+}
+
+function rifai() {
+    const dopo = (st.rifatti || []).pop();
+    if (!dopo) return;
+    st.storia.push(comeSta());
+    rimettiCome(dopo);
+}
+
+function rimettiCome(prima) {
     st.cose = prima.cose;
     st.corrente = prima.corrente;
     forma.rimetti(prima.forma);
@@ -998,6 +1013,11 @@ function tasti(evento) {
     if (tastoDi(evento, "ritocco.annulla")) {
         evento.preventDefault();
         annulla();
+        return;
+    }
+    if (tastoDi(evento, "ritocco.rifai")) {
+        evento.preventDefault();
+        rifai();
         return;
     }
     if (evento.target instanceof HTMLInputElement && evento.target.type === "range" && evento.key.startsWith("Arrow")) return;

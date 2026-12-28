@@ -203,7 +203,7 @@ def test_la_foto_aperta_dalla_griglia_conserva_il_suo_passaggio(cliente):
 
 def test_il_carattere_arriva_da_un_indirizzo_che_non_si_richiede_ogni_volta(cliente_con_dati):
     cliente, _ = cliente_con_dati
-    html = cliente.get("/lavoro").text
+    html = cliente.get("/intelligenza").text
     caricato = re.search(r'<link rel="preload" href="(/statici/caratteri/figtree\.woff2\?v=[0-9a-f]+)" as="font"', html)
     assert caricato
     assert f'src: url("{caricato.group(1)}")' in html

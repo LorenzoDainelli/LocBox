@@ -16,8 +16,7 @@
             <a class="torna-tondo et-indietro" id="et-indietro" href="/scatto/{{ torna_scatto }}" aria-label="Indietro allo scatto" title="Indietro allo scatto (Esc)">{{ icona('indietro', 17) }}</a>
             <span class="torna-titolo"><span class="minuscolo tenue">Scatto ›</span><b class="et-titolo">Etichetta</b></span>
             {% else %}
-            <a class="torna-tondo et-indietro" id="et-indietro" href="/lavoro" aria-label="Indietro a Lavoro" title="Indietro a Lavoro (Esc)">{{ icona('indietro', 17) }}</a>
-            <span class="torna-titolo"><span class="minuscolo tenue">Lavoro ›</span><b class="et-titolo">Etichetta</b></span>
+            <span class="torna-titolo"><b class="et-titolo">Etichetta</b></span>
             {% endif %}
             {{ ambito('etichetta', gruppi_ambito|default([]), gruppo_ambito|default(none), '/officina') }}
             <div class="et-schede" role="tablist" id="schede">

@@ -2,7 +2,7 @@
 {% set nomi = {'foto': 'Scatti', 'officina': 'Lavoro', 'archivio': 'Strumenti'} %}
 {% set qui_ora = namespace(nome='') %}
 {% for sez in barra %}{% for s in sez.stanze if s.qui %}{% set qui_ora.nome = s.nome %}{% endfor %}{% endfor %}
-{% if not qui_ora.nome %}{% set qui_ora.nome = {'scatto': 'Galleria', 'lavoro': 'Lavoro', 'impostazioni': 'Impostazioni', 'telefono': 'Dispositivi', 'sincronia': 'Dispositivi'}.get(qui, 'LocBox') %}{% endif %}
+{% if not qui_ora.nome %}{% set qui_ora.nome = {'scatto': 'Galleria', 'impostazioni': 'Impostazioni', 'telefono': 'Dispositivi', 'sincronia': 'Dispositivi'}.get(qui, 'LocBox') %}{% endif %}
 {% set chiama = barra|map(attribute='chiama')|select|list %}
 {% macro sola(dove, nome, segno, accesa) -%}
 <a class="al-ic {{ 'qui' if accesa }}" href="{{ dove }}" aria-label="{{ nome }}" {% if accesa %}aria-current="page"{% endif %}>{{ icona(segno, 20) }}</a>
@@ -35,12 +35,12 @@
                 {% if s.conto %}<span class="al-c {{ 'chiama' if s.chiama }}">{{ s.conto|numero }}</span>{% endif %}
             </a>
             {% endfor %}
+            {% if sez.chiave == 'officina' and not forziere_acceso and qui not in ('', 'casa') %}<a class="al-senza" href="/impostazioni#c6">{{ icona('scudo', 16) }}L'archivio non ha una password</a>{% endif %}
         </section>
         {% endfor %}
     </div>
     <p class="al-fondo">
         {% if novita_da_leggere %}<a href="/novita" data-apri-novita>{{ icona('scintilla', 16) }}{{ novita_da_leggere }} {{ 'versione' if novita_da_leggere == 1 else 'versioni' }} da leggere</a>{% endif %}
-        {% if not forziere_acceso and qui not in ('', 'casa') %}<a href="/impostazioni#c6">{{ icona('scudo', 16) }}L'archivio non ha una password</a>{% endif %}
         {% if archivio_nome == 'finto' %}<span>{{ icona('foto', 16) }}Archivio finto</span>{% endif %}
     </p>
 </nav>

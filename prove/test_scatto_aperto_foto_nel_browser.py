@@ -100,10 +100,10 @@ def test_i_nodi_si_vedono_divisi_e_modifica_apre_etichettatura(cliente, importat
         browser.close()
 
 
-def test_etichettatura_senza_da_torna_a_lavoro(cliente, importato):
+def test_etichettatura_senza_da_non_ha_la_freccia(cliente, importato):
     scatto = _scatto_di(importato, _file_di(importato, "piccola.jpg"))
     testo = cliente.get(f"/officina?scatto={scatto}").text
-    assert 'id="et-indietro" href="/lavoro"' in testo
+    assert 'id="et-pagina"' in testo and 'id="et-indietro"' not in testo
 
 
 def test_le_frecce_ai_lati_e_la_tastiera_portano_allo_scatto_vicino(cliente, importato, cartella):

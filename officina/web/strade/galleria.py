@@ -11,12 +11,10 @@ from officina import lingua, registro, ricerca
 from officina.archivio import accesso
 from officina.archivio.database import tutti, uno
 from officina.errori import ErroreOfficina
-from officina.importazione import miniature
 from officina.immagini import consegna
-from officina.modello import etichette, nodi, persone, posti, scatti
-from officina.web import conteggi
-from officina.web import tempi, vista
-
+from officina.importazione import miniature
+from officina.modello import etichette, nodi, persone, posti, scatti, storia
+from officina.web import conteggi, tempi, vista
 from officina.web.strade import base, comune, doppioni, importazione
 
 strada = APIRouter()
@@ -375,6 +373,7 @@ def _fai_in_blocco(dati: dict) -> dict:
     azione = dati.get("azione")
     numeri = _quali_scatti(dati)
     pezzi = [numeri[inizio:inizio + BLOCCO] for inizio in range(0, len(numeri), BLOCCO)]
+    dati = {**dati, "insieme": secrets.token_hex(8)}
     _un_pezzo(azione, pezzi[0], dati)
     if len(pezzi) == 1:
         registro.evento("web.blocco", quanti=len(numeri))
@@ -419,7 +418,10 @@ def a_che_punto(lavoro: str):
 
 
 def _un_pezzo(azione, numeri: list[int], dati: dict) -> None:
-    with accesso.aperto().scrittura() as connessione:
+    archivio = accesso.aperto()
+    with (archivio.scrittura() as connessione,
+          storia.ricorda(archivio, connessione, storia.GALLERIA, storia.TANTI_SCATTI, numeri,
+                         insieme=dati.get("insieme"))):
         if azione == "fuori_archivio":
             for numero in numeri:
                 scatti.fuori_archivio(connessione, numero, True)

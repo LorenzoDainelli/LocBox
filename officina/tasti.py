@@ -43,6 +43,8 @@ def _c(id_: str, nome: str, *tasti: str, fisso: bool = False) -> Comando:
 COMANDI: tuple[Comando, ...] = (
     _c("ovunque.chiudi", "Chiude quello che è aperto o torna indietro", "Escape", fisso=True),
     _c("ovunque.cerca", "Va alla casella della ricerca a parole", "/"),
+    _c("ovunque.annulla", "Annulla l'ultima modifica in Galleria, Persone e Luoghi", "Ctrl+Z"),
+    _c("ovunque.rifai", "Rifà la modifica annullata", "Ctrl+Y", "Ctrl+Shift+Z"),
     _c("ovunque.albero_cose", "Apre l'albero sulle cose", "A"),
     _c("ovunque.albero_persone", "Apre l'albero sulle persone", "P"),
     _c("ovunque.albero_luoghi", "Apre l'albero sui luoghi", "L"),
@@ -56,7 +58,8 @@ COMANDI: tuple[Comando, ...] = (
     _c("scatto.nodi", "Apre e chiude i nodi dello scatto", "N"),
 
     _c("etichetta.cerca", "Va al campo dove si cerca o si crea un nodo", "Ctrl+F", "/"),
-    _c("etichetta.annulla", "Annulla l'ultima etichetta", "Ctrl+Z"),
+    _c("etichetta.annulla", "Annulla l'ultima modifica", "Ctrl+Z"),
+    _c("etichetta.rifai", "Rifà la modifica annullata", "Ctrl+Y", "Ctrl+Shift+Z"),
     _c("etichetta.copia", "Copia i nodi dello scatto", "Ctrl+C"),
     _c("etichetta.incolla", "Incolla i nodi copiati", "Ctrl+V"),
     _c("etichetta.dopo", "Scatto dopo", "ArrowRight"),
@@ -82,6 +85,7 @@ COMANDI: tuple[Comando, ...] = (
 
     _c("sagome.salva", "Salva la sagoma", "Enter"),
     _c("sagome.annulla", "Annulla l'ultimo gesto", "Ctrl+Z"),
+    _c("sagome.rifai", "Rifà il gesto annullato", "Ctrl+Y", "Ctrl+Shift+Z"),
     _c("sagome.prima", "Fotogramma prima", "ArrowLeft", MOUSE_INDIETRO),
     _c("sagome.dopo", "Fotogramma dopo", "ArrowRight", MOUSE_AVANTI),
     _c("sagome.pennello_meno", "Pennello più piccolo", "["),
@@ -98,6 +102,7 @@ COMANDI: tuple[Comando, ...] = (
     _c("sagome.precedente", "Nel controllo veloce: quello prima", "ArrowUp"),
 
     _c("ritocco.annulla", "Annulla l'ultimo gesto", "Ctrl+Z"),
+    _c("ritocco.rifai", "Rifà il gesto annullato", "Ctrl+Y", "Ctrl+Shift+Z"),
     _c("ritocco.vedi_sotto", "Tenuto: mostra la foto senza ritocco", "Space"),
     _c("ritocco.finisci", "Finisce la cosa che stai togliendo", "Enter"),
     _c("ritocco.clic", "Strumento clic", "C"),
@@ -131,6 +136,7 @@ COMANDI: tuple[Comando, ...] = (
     _c("taglia.finisci_parte", "Finisce la parte da coprire", "Enter"),
 
     _c("pacchetto.annulla", "Annulla l'ultima scelta", "Ctrl+Z"),
+    _c("pacchetto.rifai", "Rifà la scelta annullata", "Ctrl+Y", "Ctrl+Shift+Z"),
     _c("pacchetto.salva", "Salva", "Ctrl+S"),
     _c("pacchetto.cerca", "Va alla ricerca", "/"),
     _c("pacchetto.tutti", "Sceglie o toglie tutti", "Ctrl+A"),

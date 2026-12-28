@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import re
 import secrets
 import shutil
@@ -20,6 +21,7 @@ from officina.modello import (
     mosse_dei_luoghi,
     posti,
     stanze,
+    storia,
     viaggi,
 )
 from officina.web import vista
@@ -77,11 +79,19 @@ def api_viaggi(dal: str = "", al: str = ""):
     return Response(content=dati, media_type="application/json")
 
 
+@contextlib.contextmanager
+def _un_gesto(tavole=storia.TUTTI_I_LUOGHI, scatti=(), zona: str = storia.LUOGHI):
+    archivio = accesso.aperto()
+    with archivio.scrittura() as connessione:
+        with storia.ricorda(archivio, connessione, zona, tavole, scatti):
+            yield connessione
+
+
 @strada.post("/api/luoghi/gruppo")
 def api_metti_il_gruppo(primo: int = Form(...), quanti: int = Form(...), posto_id: str = Form(""),
                         nome: str = Form(""), lat: float | None = Form(None),
                         lon: float | None = Form(None), dal: str = Form(""), al: str = Form("")):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto() as connessione:
         numeri = viaggi.scatti_del_gruppo(connessione, primo, quanti, mappa.giorno_valido(dal),
                                           mappa.giorno_valido(al))
         if posto_id.strip().isdecimal():
@@ -99,7 +109,7 @@ def api_metti_il_gruppo(primo: int = Form(...), quanti: int = Form(...), posto_i
 
 @strada.post("/api/luoghi/scollega")
 def api_scollega_il_luogo(nodo_id: int = Form(...)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_I_LUOGHI) as connessione:
         _vivo(connessione, nodo_id)
         posti.scollega(connessione, nodo_id)
     return {"fatto": True}
@@ -147,7 +157,10 @@ def _metti_gli_scatti(dati: dict) -> dict:
     if not dati.get("scatti") and not dati.get("tutti_i_risultati"):
         raise ErroreOfficina("Non hai selezionato niente.")
     numeri = galleria._quali_scatti(dati)
-    with accesso.aperto().scrittura() as connessione:
+    zona, tavole = ((storia.GALLERIA, storia.SCATTI_E_LUOGHI)
+                    if dati.get("zona") == storia.GALLERIA
+                    else (storia.LUOGHI, storia.LUOGHI_DEGLI_SCATTI))
+    with _un_gesto(tavole, numeri, zona) as connessione:
         esito = _metti(connessione, numeri, posto_id, non_so)
         if not non_so:
             esito["percorso"] = posti.percorso(connessione, int(posto_id))
@@ -157,7 +170,7 @@ def _metti_gli_scatti(dati: dict) -> dict:
 
 @strada.post("/api/luoghi/unisci")
 def api_unisci_luoghi(da: int = Form(...), verso: int = Form(...)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto() as connessione:
         esito = mosse_dei_luoghi.unisci(connessione, da, verso)
         percorso = posti.percorso(connessione, verso)
     registro.evento("luoghi.uniti", scatti=esito["scatti"])
@@ -169,6 +182,7 @@ def api_unisci_luoghi(da: int = Form(...), verso: int = Form(...)):
 def api_annulla_una_mossa(mossa: int = Form(...)):
     with accesso.aperto().scrittura() as connessione:
         esito = mosse_dei_luoghi.annulla(connessione, mossa)
+    storia.dimentica_la_mossa(accesso.aperto(), mossa)
     registro.evento("luoghi.annullata", genere=esito["genere"], rimessi=esito["rimessi"],
                     rimasti=esito["rimasti"])
     return esito
@@ -183,14 +197,14 @@ def api_ultime_mosse():
 @strada.post("/luoghi/nuovo")
 def nuovo_luogo(nome: str = Form(...), genitore_id: str = Form("")):
     padre = int(genitore_id) if genitore_id.strip().isdecimal() else None
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_I_LUOGHI) as connessione:
         posti.crea(connessione, nome, padre)
     return RedirectResponse("/luoghi", status_code=303)
 
 
 @strada.post("/luoghi/da-un-ramo")
 def luoghi_da_un_ramo(nodo_id: int = Form(...), con_la_cima: int = Form(0)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto() as connessione:
         esito = posti.da_un_ramo(connessione, nodo_id, bool(con_la_cima))
     registro.evento("luoghi.da_un_ramo", luoghi=esito["luoghi"], scatti=esito["scatti"])
     return RedirectResponse("/luoghi", status_code=303)
@@ -266,7 +280,7 @@ def _numeri(testo: str) -> list[int]:
 @strada.post("/api/luoghi/luogo/{posto_id}/togli")
 def api_togli_dal_luogo(posto_id: int, scatti: str = Form("")):
     numeri = _numeri(scatti)
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.LUOGHI_DEGLI_SCATTI, numeri) as connessione:
         esito = mosse_dei_luoghi.togli_dal_ramo(connessione, numeri, posto_id)
     registro.evento("luoghi.tolti", scatti=esito["tolti"])
     return esito
@@ -461,7 +475,7 @@ async def miniatura_aiuto(aiuto_id: int):
 def api_sposta_luogo(nodo_id: int = Form(...), come: str = Form("figlio"),
                      destinazione: str = Form(""), con_figli: str = Form("1")):
     dove = int(destinazione) if destinazione.strip().isdecimal() else None
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_I_LUOGHI) as connessione:
         prima = _vivo(connessione, nodo_id)
         if con_figli in ("0", "", "no"):
             for figlio in tutti(connessione,
@@ -489,7 +503,7 @@ def api_rimetti_luoghi(coppie: str = Form(...)):
         elenco = base.coppie_da_rimettere(coppie)
     except (TypeError, ValueError, KeyError, AttributeError) as errore:
         raise ErroreOfficina("Non ho capito cosa rimettere a posto.") from errore
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto() as connessione:
         for nodo_id, padre in elenco:
             posti.sposta(connessione, nodo_id, padre)
     return {"fatto": True, "quanti": len(elenco)}
@@ -497,7 +511,7 @@ def api_rimetti_luoghi(coppie: str = Form(...)):
 
 @strada.post("/api/luoghi/rinomina")
 def api_rinomina_luogo(nodo_id: int = Form(...), nome: str = Form(...)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_I_LUOGHI) as connessione:
         _vivo(connessione, nodo_id)
         posti.rinomina(connessione, nodo_id, nome)
         percorso = posti.percorso(connessione, nodo_id)
@@ -507,7 +521,7 @@ def api_rinomina_luogo(nodo_id: int = Form(...), nome: str = Form(...)):
 @strada.post("/api/luoghi/crea")
 def api_crea_luogo(nome: str = Form(...), genitore_id: str = Form("")):
     padre = int(genitore_id) if genitore_id.strip().isdecimal() else None
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_I_LUOGHI) as connessione:
         if padre is not None:
             _vivo(connessione, padre)
         nuovo = posti.crea(connessione, nome, padre)
@@ -517,7 +531,7 @@ def api_crea_luogo(nome: str = Form(...), genitore_id: str = Form("")):
 
 @strada.post("/api/luoghi/cestina")
 def api_cestina_luogo(nodo_id: int = Form(...)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_I_LUOGHI) as connessione:
         _vivo(connessione, nodo_id)
         quanti = posti.cestina(connessione, nodo_id)
     return {"fatto": True, "quanti": quanti}
@@ -526,7 +540,7 @@ def api_cestina_luogo(nodo_id: int = Form(...)):
 @strada.post("/api/luoghi/coordinate")
 def api_coordinate_del_luogo(nodo_id: int = Form(...), coordinate: str = Form(""),
                              scatto_id: int | None = Form(None)):
-    with accesso.aperto().scrittura() as connessione:
+    with _un_gesto(storia.SOLO_I_LUOGHI) as connessione:
         _vivo(connessione, nodo_id)
         if scatto_id is None:
             lat, lon = posti.leggi_coordinate(coordinate)

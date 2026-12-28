@@ -1017,7 +1017,7 @@ def pagina_intelligenza(richiesta: Request):
     archivio = accesso.aperto()
     mancano = quanti_mancano_ia(archivio)
     with archivio.lettura() as connessione:
-        foto_al_centro = next(iter(copertine.le_ultime(connessione, 1)), None)
+        foto_al_centro = copertine.l_ultima(connessione)
     in_casa = {
         "impronte": bool(pronti(archivio.dove.modelli)),
         "volti": not volti_rilevatore.cosa_manca(archivio.dove.modelli),

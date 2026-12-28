@@ -33,6 +33,7 @@ document.querySelectorAll(".ft-scheda").forEach((scheda) => {
     }).observe(scheda, { attributeFilter: ["hidden"] });
 });
 
+const ATTESA_DEL_VIDEO = 4000;
 const LARGA = 52;
 const fila = document.getElementById("sc-fila");
 
@@ -83,8 +84,17 @@ if (fila) {
             if (risposta.ok) disegna((await risposta.json()).scatti);
         } catch (errore) { }
     };
-    if (document.readyState === "complete") parti();
-    else window.addEventListener("load", parti, { once: true });
+    const video = document.getElementById("lastra-video");
+    const quandoIlVideoEPronto = () => {
+        if (!video || video.hidden || video.readyState >= 4) { parti(); return; }
+        let partita = false;
+        const una = () => { if (!partita) { partita = true; parti(); } };
+        video.addEventListener("canplaythrough", una, { once: true });
+        video.addEventListener("error", una, { once: true });
+        setTimeout(una, ATTESA_DEL_VIDEO);
+    };
+    if (document.readyState === "complete") quandoIlVideoEPronto();
+    else window.addEventListener("load", quandoIlVideoEPronto, { once: true });
 }
 
 const titoloDellaModifica = document.getElementById("ritocca-titolo");

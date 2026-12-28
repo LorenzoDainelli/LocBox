@@ -21,7 +21,7 @@ PAGINE = [
     "/luoghi", "/api/tempo/punti", "/doppioni", "/telefono",
     "/api/griglia", "/api/nodi", "/api/albero", "/api/cerca?frase=cat_1",
     "/api/doppioni", "/scatto/1",
-    "/casa", "/lavoro", "/intelligenza", "/api/intelligenza", "/sistemare", "/miglioramento",
+    "/casa", "/intelligenza", "/api/intelligenza", "/sistemare", "/miglioramento",
     "/novita", "/api/conteggi", "/api/in-corso", "/api/luoghi/albero", "/api/volti",
     "/api/impronte", "/api/periodo", "/api/spazio", "/api/modelli",
 ]

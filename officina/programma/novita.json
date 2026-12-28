@@ -1,7 +1,70 @@
 [
   {
-    "numero": 51,
+    "numero": 52,
     "versione": null,
+    "data": "28 dicembre",
+    "titolo": "Ctrl+Z in tutto il programma e Albero ridisegnato",
+    "semplice": [
+      [
+        "annulla",
+        "Ctrl+Z annulla e Ctrl+Y rifà in Etichetta, Galleria, Persone e Luoghi: nodi, persone, luoghi, oggetti, cuori, date e unioni. Ogni pagina ha la sua storia, che dura finché il programma è aperto."
+      ],
+      [
+        "annulla",
+        "Ctrl+Y rifà anche in Sagome, nella Modifica di una foto e nella scelta degli scatti del pacchetto."
+      ],
+      [
+        "albero",
+        "Albero dei nodi: con «Tutto» aperto, i nodi in fondo stanno su più colonne accanto al loro padre. Hanno circa il doppio dello spazio in altezza e l'albero entra tutto nello schermo."
+      ],
+      [
+        "albero",
+        "La scheda di un nodo è rifatta: le foto in alto, i numeri, «Etichetta scatti», gli interruttori e le frasi in una sola colonna. Le altre azioni sono nel menu con i tre puntini."
+      ],
+      [
+        "albero",
+        "Quando sposti un nodo scrivendo dove, ora la conferma aspetta davvero la tua risposta. Prima l'Invio la accettava subito."
+      ],
+      [
+        "impostazioni",
+        "Quando copi i dettagli tecnici, la conferma è una spunta dentro il tasto Impostazioni. Il riquadro che appariva non c'è più."
+      ],
+      [
+        "scudo",
+        "Nel menu, «L'archivio non ha una password» sta nella colonna Lavoro."
+      ],
+      [
+        "chip",
+        "Intelligenza artificiale è rifatta: i lavori ai lati, l'anello al centro. Le due ricerche lente stanno dentro «Le impronte» e «I volti». L'anello non dice più 100% se resta qualcosa."
+      ],
+      [
+        "video",
+        "Un video aperto dalla Galleria parte molto prima. Non c'è più la striscia dei momenti in cui la scena cambia: era lei a rallentarlo."
+      ],
+      [
+        "etichetta",
+        "In Sagome, il conto dei fotogrammi controllati sta a destra e si legge meglio."
+      ],
+      [
+        "etichetta",
+        "La pagina Lavoro non c'è più: portava alle stesse pagine del menu. Da Etichetta si esce cambiando pagina; la freccia resta solo se arrivi da uno scatto aperto."
+      ],
+      [
+        "video",
+        "Prova sul video: due test nuovi. Il primo ingrandisce attorno all'oggetto, prendendo i dettagli dal video originale. Il secondo rifà la prova partendo da sagome diverse, per vedere se il risultato regge."
+      ]
+    ],
+    "tecnico": [
+      "Nuovo <code>modello/storia.py</code>: fotografa le righe toccate da un gesto, prima e dopo, e le rimette solo se sono ancora come le aveva lasciate. In Luoghi e Persone torna tutto o niente.",
+      "<code>/api/annulla</code> e <code>/api/rifai</code> prendono la pagina in <code>zona</code>. Fino a 50 gesti per pagina, solo in memoria. Nelle pagine lo usa <code>disfa.js</code>.",
+      "<code>albero_satelliti.js</code> prova da 1 a 8 colonne e la dorsale più o meno lunga, e tiene la disposizione che resta più grande sullo schermo. La scheda è in <code>albero_scheda.js</code>.",
+      "La striscia delle scene chiedeva un fotogramma per ogni scena mentre il video partiva: nella prova locale 24 richieste, e partenza da circa 4,7 a 0,5 secondi.",
+      "Prova sul video 19: <code>ritocco/da_vicino.py</code> segue l'oggetto con una finestra quadrata ritagliata dal video originale e riporta le sagome a misura piena; <code>web/prove_da_vicino.py</code> tiene i conti a misura piena, senza il bordo e con altre partenze."
+    ]
+  },
+  {
+    "numero": 51,
+    "versione": "2.0.0-beta.350",
     "data": "28 dicembre",
     "titolo": "Dispositivi e Galleria come nell'emulatore",
     "semplice": [

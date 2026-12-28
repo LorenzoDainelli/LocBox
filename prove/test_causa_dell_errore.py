@@ -147,7 +147,7 @@ def test_se_si_ferma_restano_i_confronti_e_poi_riprende(
     al_clic.segui = vero
     al_clic.chiamate.clear()
     _corri(prova, pronto)
-    assert len(al_clic.chiamate) == len(causa.PASSAGGI) - 1 + 4
+    assert len(al_clic.chiamate) == len(causa.PASSAGGI) - 1 + 4 + 4
 
 
 def test_i_dettagli_hanno_solo_numeri_e_nomi_dei_modi(

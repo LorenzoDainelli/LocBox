@@ -12,7 +12,7 @@
     {"chiave": "volti", "nome": "I volti", "corto": "Volti", "icona": "volto",
      "dice": "Trova le facce e mette insieme quelle della stessa persona. I nomi li dai tu, in Persone.",
      "con": "con SCRFD e AdaFace", "fatti": "cercati", "serve": "Serve il modello dei volti"},
-    {"chiave": "corpi", "nome": "I corpi", "corto": "Corpi", "icona": "persona",
+    {"chiave": "corpi", "nome": "I corpi", "corto": "Corpi", "icona": "corpo",
      "dice": "Separa ogni persona, anche quando si coprono, capisce di chi è ogni mano, gamba e volto, ricorda corporatura e vestiti e ne fa la figura in 3D. Così trova le persone anche senza la faccia. Poi costruisce in 3D i luoghi con almeno 5 foto.",
      "con": "con SAM 3, SAM 3.1, RTMW, KPR, SigLIP 2, SAM 3D Body, Puffin, VGGT-Omega e Depth Anything 3", "fatti": "guardati", "serve": "Servono i modelli del corpo"},
     {"chiave": "scritte", "nome": "Scritte e descrizioni", "corto": "Scritte", "icona": "lettere",
@@ -51,6 +51,7 @@
         {% set guasto_qui = not corre and fila.dove_guasto == k and fila.guasto %}
         {% set acceso = (k in fila.scelti) if corre else (in_casa[k] and manca > 0) %}
         {% set si_tocca = in_casa[k] and manca > 0 and (not corre or loop.index0 > (ORDINE.index(fila.adesso) if fila.adesso else -1)) %}
+        {% if loop.index0 is even %}<div class="ia-lato">{% endif %}
         <section class="carta ia-carta {{ 'attiva' if adesso }} {{ 'spenta' if not acceso and not adesso and manca > 0 }}" data-lavoro="{{ k }}">
             <div class="ia-carta-t">
                 <span class="ia-icona">{{ icona(L.icona, 20) }}</span>
@@ -81,7 +82,7 @@
                 {% endfor %}
             </ul>
             {% else %}
-            <div class="ia-num numeri">{{ fatti|numero }} <small>di {{ totale|numero }}</small></div>
+            <div class="ia-num numeri">{% block ia_quanti scoped %}{{ fatti|numero }} <small>di {{ totale|numero }}</small>{% endblock %}</div>
             <div class="ia-stato">
                 {% if guasto_qui %}
                 <span class="bollino male">Fermo per un guasto</span>
@@ -144,7 +145,9 @@
             {% endif %}
             {% endif %}
             <p class="piccolo tenue ia-con">{{ L.con }}</p>
+            {% block ia_carta_piede scoped %}{% endblock %}
         </section>
+        {% if loop.index0 is odd %}</div>{% endif %}
         {% endfor %}
         {% block ia_centro %}{% endblock %}
     </div>

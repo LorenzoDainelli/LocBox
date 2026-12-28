@@ -45,7 +45,7 @@ def bosco(archivio_pieno):
 def _aperto(pagina, scheda="cose"):
     pagina.goto("http://prova/")
     pagina.evaluate("s => import('/statici/js/albero_sopra.js').then(m => m.apri_albero(s))", scheda)
-    pagina.wait_for_selector(".mappa-nuova .an-sat.tutto")
+    pagina.locator(".an-sat.tutto:visible").wait_for()
     pagina.wait_for_timeout(900)
 
 
@@ -101,6 +101,13 @@ def test_si_scende_si_sale_e_si_apre_tutto(archivio_pieno, bosco, nuovo):
             for b in scritte[k + 1:]:
                 assert not (a["x"] < b["x"] + b["width"] - 1 and b["x"] < a["x"] + a["width"] - 1
                             and a["y"] < b["y"] + b["height"] - 3 and b["y"] < a["y"] + a["height"] - 3), (a, b)
+        foglie = pagina.locator(".an-sat.livello2").evaluate_all("l => l.map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })")
+        assert len(foglie) >= 33
+        vicine = [abs(a[1] - b[1]) for i, a in enumerate(foglie) for b in foglie[i + 1:] if abs(a[0] - b[0]) < 2]
+        assert min(vicine) >= 29, min(vicine)
+        for e in pagina.locator(".an-sat:is(.ramo, .fusto)").all():
+            r = e.bounding_box()
+            assert r["x"] >= 0 and r["x"] + r["width"] <= 1440 and r["y"] >= 60 and r["y"] + r["height"] <= 810, r
         assert not errori, errori
     finally:
         browser.close()
@@ -153,6 +160,73 @@ def test_rami_e_originale_restano(archivio_pieno, bosco, nuovo):
             pagina.wait_for_timeout(500)
             assert pagina.locator(".an-sat").count() == 0
             assert (pagina.locator("#albero-mondo .an-foto").count() > 0) == (vista == "rami")
+        assert not errori, errori
+    finally:
+        browser.close()
+        gestore.stop()
+
+
+def test_la_scheda_del_nodo(archivio_pieno, bosco, nuovo):
+    c = archivio_pieno.connessione
+    c.execute("UPDATE scatti SET evidenziato = 0")
+    c.commit()
+    gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
+    try:
+        _aperto(pagina)
+        pagina.locator('.an-sat.figlio[aria-label^="Ramo 1,"]').click()
+        scheda = pagina.locator("#pannello")
+        scheda.locator('[data-nuova="0"]').wait_for()
+        pagina.wait_for_timeout(700)
+        assert scheda.locator(".as-copertina img").count() == 5
+        assert scheda.locator(".as-tasti a").evaluate_all("l => l.map(a => a.textContent.trim())") == ["Etichetta scatti", "Galleria"]
+        scheda.locator('[popovertarget="as-menu"]').click()
+        assert scheda.locator("#as-menu .ga-voce").count() == 8
+        pagina.keyboard.press("Escape")
+        assert not scheda.locator("#as-menu").is_visible() and scheda.locator("h2").is_visible()
+        scheda.locator('[data-nuova="0"]').fill("Una frase")
+        pagina.keyboard.press("Enter")
+        scheda.locator(".as-frasi p").wait_for()
+        pagina.wait_for_function("() => document.activeElement?.dataset.nuova === '0'")
+        scheda.locator(".as-volte .as-int").click()
+        scheda.locator("[data-volte]").first.wait_for()
+        scheda.locator('[data-fa="scegline-uno"]').click()
+        scheda.locator('[data-fa="scegline-uno"][aria-checked="true"]').wait_for()
+        riga = uno(c, "SELECT scegline_uno, conta_le_volte FROM nodi WHERE nome = 'Ramo 1'")
+        assert riga["scegline_uno"] and riga["conta_le_volte"]
+        scheda.locator('[popovertarget="as-menu"]').click()
+        scheda.locator('[data-fa="sposta-solo"]').click()
+        pagina.locator("#cerca-mappa").fill("Ramo 2")
+        pagina.keyboard.press("Enter")
+        assert "lascia indietro" in pagina.locator("#testo-figli").inner_text()
+        pagina.locator("#conferma-no").click()
+        scheda.locator(".as-cammino button").first.click()
+        pagina.wait_for_timeout(600)
+        assert pagina.locator(".an-scelto").count() == 0 and pagina.locator(".an-sat.tutto").count() == 1
+        assert not errori, errori
+    finally:
+        browser.close()
+        gestore.stop()
+
+
+def test_la_scheda_di_un_luogo_e_di_un_oggetto(archivio_pieno, nuovo):
+    from officina.modello import posti
+    from officina.web.strade.albero import _crea_oggetto
+
+    c = archivio_pieno.connessione
+    posti.crea(c, "Luogo finto")
+    _crea_oggetto(c, "Oggetto finto", "phone", None)
+    c.commit()
+    gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
+    try:
+        for scheda, tasti in (("luoghi", ["Vedi sulla mappa", "Galleria"]), ("oggetti", ["Cambia le parole", "Galleria"])):
+            _aperto(pagina, scheda)
+            pagina.locator(".an-sat.figlio:visible").first.click()
+            corpo = pagina.locator(".as-corpo:visible")
+            corpo.wait_for()
+            assert corpo.locator(".as-tasti > *").evaluate_all("l => l.map(a => a.textContent.trim())") == tasti
+            pagina.locator(".as-corpo:visible .an-lascia").click()
+            pagina.wait_for_timeout(500)
+            assert pagina.locator(".as-corpo:visible").count() == 0
         assert not errori, errori
     finally:
         browser.close()

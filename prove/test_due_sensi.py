@@ -203,7 +203,7 @@ def test_a_fette_i_risultati_non_cambiano_e_ogni_pezzo_di_video_resta_insieme(
         def passaggio(video, nome, tenute, tratti, opz, vero=vero, giri=giri, prova=prova,
                       punti=punti):
             fuori = vero(video, nome, tenute, tratti, opz)
-            if visti.VISTI in opz:
+            if visti.VISTI in opz and not prova._fra_le_altre:
                 giri.append((opz[visti.VISTI]["gruppo"], nome))
                 punti.append(prova._fetta[0])
             if nome.startswith("controprova"):

@@ -7,27 +7,30 @@ import threading
 from pathlib import Path
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import (FileResponse, HTMLResponse, RedirectResponse, Response,
-                               StreamingResponse)
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    RedirectResponse,
+    Response,
+    StreamingResponse,
+)
 from starlette.background import BackgroundTask
 
-from officina.archivio import accesso
+from officina import istruzioni
+from officina.archivio import accesso, motore
 from officina.archivio.database import tutti, uno
 from officina.errori import ErroreOfficina, perche_saltato
 from officina.immagini import compatibile, consegna, copie_galleria
 from officina.importazione import miniature, quicktime
-from officina.modello import file_media, scatti, segnalazioni
 from officina.miglioria import misura as miglioria_misura
-from officina.ritocco import racconto as racconto_ritocchi, ritagli, tagli
+from officina.modello import file_media, scatti, segnalazioni, storia
+from officina.ritocco import racconto as racconto_ritocchi
+from officina.ritocco import ritagli, tagli
 from officina.sicuro import blocchi, cache_cifrata, dall_archivio
 from officina.sicuro.dall_archivio import DallArchivio, si_apre_a_parte
+from officina.web import fotogrammi_in_ram, vista
 from officina.web import miglioramento as miglioramento_web
-from officina.web import fotogrammi_in_ram
-from officina.web import vista
-from officina import istruzioni
-
 from officina.web.strade import base, comune
-from officina.archivio import motore
 
 strada = APIRouter()
 
@@ -238,18 +241,6 @@ def uno_scatto(richiesta: Request, scatto_id: int):
         in3d = (_c_e_in3d(connessione, scatto_id)
                 if scatto["genere"] != "video" and principale is not None else False)
 
-        striscia = []
-        if scatto["genere"] == "video" and principale is not None:
-            striscia = [
-                {"numero": riga["fotogramma"], "istante": riga["istante_ms"] or 0,
-                 "quando": scatti.durata_a_parole(riga["istante_ms"] or 0)}
-                for riga in tutti(
-                    connessione,
-                    "SELECT DISTINCT fotogramma, istante_ms FROM impronte "
-                    "WHERE scatto_id = ? AND inquadratura = 'intera' "
-                    "ORDER BY fotogramma", scatto_id)
-            ]
-
     base.ricorda(accesso.aperto(), "ultimo_scatto", scatto_id)
     codec = _codec_di(percorso_video)
     video_dall_archivio = isinstance(percorso_video, DallArchivio)
@@ -284,7 +275,6 @@ def uno_scatto(richiesta: Request, scatto_id: int):
         "copia_si_puo_fare": compatibile.si_puo_fare(),
         "copia_di_passaggio": video_dall_archivio,
         "nell_archivio": nell_archivio,
-        "striscia": striscia,
         "non_si_apre": non_si_apre,
         "miglioria": miglioria,
         "volti_visti": volti_visti,
@@ -434,7 +424,10 @@ def togli_il_messo_da_parte(scatto_id: int):
 
 @strada.post("/scatto/{scatto_id}/fuori-archivio")
 def metti_fuori(scatto_id: int, fuori: int = Form(1)):
-    with accesso.aperto().scrittura() as connessione:
+    archivio = accesso.aperto()
+    with (archivio.scrittura() as connessione,
+          storia.ricorda(archivio, connessione, storia.GALLERIA, storia.TANTI_SCATTI,
+                         [scatto_id])):
         scatti.fuori_archivio(connessione, scatto_id, bool(fuori))
     return RedirectResponse(f"/scatto/{scatto_id}", status_code=303)
 
