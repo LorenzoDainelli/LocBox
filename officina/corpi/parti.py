@@ -143,10 +143,10 @@ class Passata:
                             break
                         self._fai(scatto_id, [p for p in parte_id if p in parole], parole,
                                   letture)
+                        if al_passo:
+                            al_passo(self.avanzamento)
                 finally:
                     letture.close()
-                if al_passo:
-                    al_passo(self.avanzamento)
         finally:
             self.cercatore.spegni()
         registro.evento("parti.passata", fatti=self.avanzamento.fatti,

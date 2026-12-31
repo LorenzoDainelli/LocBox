@@ -751,6 +751,8 @@ class Passata:
             for scatto_id, parti_ids in gruppo:
                 if self.fermata:
                     break
+                if al_passo:
+                    al_passo(self.avanzamento)
                 try:
                     file_id, quadri = quadri_di(self.archivio, scatto_id)
                     trovate = self._cerca([modelli[p] for p in parti_ids if p in modelli],

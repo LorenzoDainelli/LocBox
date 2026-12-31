@@ -63,6 +63,13 @@ def test_solo_i_numeri_passano():
     assert righe == ["fatti: 3", "acceso: sì", "guasti: 1 voci", "guasto: sì", "dentro.quota: 0.5"]
 
 
+def test_i_dettagli_dicono_quale_passo_dei_corpi_gira_senza_altri_nomi():
+    righe = tecnici.solo_numeri({"corpi": {"modelli": [
+        {"nome": "parti", "titolo": "Mario", "fatti": 3, "totale": 1900, "adesso": True},
+        {"nome": "Mario Rossi", "fatti": 1, "totale": 2}]}})
+    assert righe == ["corpi.modelli: 2 voci", "corpi.passo.parti: 3 di 1900 · adesso"]
+
+
 def test_le_risposte_sbagliate_si_contano():
     from officina.web import tempi
 

@@ -57,13 +57,14 @@ def righe(causa: dict, numeri) -> list[str]:
         if not dati:
             continue
         if dati.get("non_serve"):
-            fuori.append(f"    {chi}: l'oggetto è già grande, non serve")
-            continue
-        fuori.append(f"    {chi}: " + " · ".join(f"{k} {v}" for k, v in dati["come"].items()))
+            fuori.append(f"    {chi}: l'oggetto prende già quasi tutto il quadro, non serve")
+        if dati.get("come"):
+            fuori.append(f"    {chi}: " + " · ".join(f"{k} {v}" for k, v in dati["come"].items()))
         for nome, conti in (dati.get("bordo") or {}).items():
             fuori.extend(f"      {nome}, {quali}: {numeri(conto)}"
                          for quali, conto in conti.items())
-        fuori.extend(due_sensi.righe(dati["sensi"], numeri, chi))
+        if dati.get("sensi"):
+            fuori.extend(due_sensi.righe(dati["sensi"], numeri, chi))
     return fuori
 
 

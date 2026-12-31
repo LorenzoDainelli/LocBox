@@ -24,7 +24,7 @@ from officina.web import (
 )
 
 COSA = "la prova sul video"
-VERSIONE = "19"
+VERSIONE = "20"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -1425,17 +1425,21 @@ class ProvaSulVideo:
             primo = rifatte = rifatte or self._passaggio(
                 video, vicino.PRIMO_GIRO, tenute, tratti_per(tenute, letti, quanti), opz)
             quali = da_vicino.finestre(tenute, primo, quanti, larga, alta)
-            pronto = {"non_serve": True}
-            if quali is not None:
-                gruppi_ = self._i_gruppi(risposte, tenute, letti, tue)
-                piccole = vicino.minuscole(causa_dell_errore.le_aree(risposte))
-                gruppi_["senza minuscole"] = [f for f in letti if f not in piccole]
+            gruppi_ = self._i_gruppi(risposte, tenute, letti, tue)
+            piccole = vicino.minuscole(causa_dell_errore.le_aree(risposte))
+            gruppi_["senza minuscole"] = [f for f in letti if f not in piccole]
+            grande = da_vicino.quanto_e_grande(tenute, larga, alta)
+            if quali is None:
+                pronto = {"non_serve": True, "come": grande,
+                          "bordo": self._col_bordo_a_parte(risposte, letti, gruppi_,
+                                                           {"primo giro": primo})}
+            else:
                 unite: dict[str, dict[int, bytes]] = {}
                 sensi = self._con_le_altre(
                     vicino.INGRANDITO, {da_vicino.DA_VICINO: quali}, video, risposte, tenute,
                     letti, versi, opz, gruppi_, unite=unite)
                 pronto = {"come": {"volte": da_vicino.quanto_ingrandisce(quali, larga, alta),
-                                   "minuscole": len(piccole & set(letti))},
+                                   "minuscole": len(piccole & set(letti)), **grande},
                           "bordo": self._col_bordo_a_parte(
                               risposte, letti, gruppi_, {"primo giro": primo, **unite}),
                           "sensi": sensi}

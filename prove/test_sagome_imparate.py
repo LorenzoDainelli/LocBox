@@ -161,7 +161,10 @@ def test_la_parte_si_impara_dalle_sagome_e_si_cerca_negli_altri_scatti(
                                                     carta.versione)] == [parte_id]
         assert imparate.quanti_mancano(connessione) == 1
     sam = SamFinto(dove)
-    avanzamento = imparate.Passata(archivio, sceglitore=sam).esegui()
+    conto = []
+    avanzamento = imparate.Passata(archivio, sceglitore=sam).esegui(
+        al_passo=lambda a: conto.append(a.fatti + a.saltati))
+    assert conto == sorted(conto) and set(conto) == set(range(avanzamento.totale + 1))
     assert avanzamento.allenate == 1
     assert sam.spento
     with archivio.lettura() as connessione:

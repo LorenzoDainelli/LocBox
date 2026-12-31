@@ -89,6 +89,28 @@ def test_un_oggetto_gia_grande_non_si_ingrandisce():
     assert da_vicino.finestre({0: b""}, {}, 5, 1008, 567) is None
 
 
+def test_un_oggetto_piccolo_in_due_pezzi_lontani_si_ingrandisce_lo_stesso():
+    import numpy
+
+    piena = numpy.zeros((567, 1008), dtype=bool)
+    piena[260:290, 300:330] = piena[260:290, 610:640] = True
+    note = {0: maschere.comprimi(piena, (0, 0), 1008, 567)}
+    quali = da_vicino.finestre(note, {}, 1, 1008, 567)
+    x, y, lato = quali[0]
+    assert lato < 0.6 * 1008 and x <= 300 and x + lato >= 640 and y <= 260
+    grande = da_vicino.quanto_e_grande(note, 1008, 567)
+    assert grande["lato dell'oggetto"] == pytest.approx(0.337, abs=0.01)
+    assert grande["riquadro pieno"] == pytest.approx(0.176, abs=0.01)
+
+
+def test_se_non_serve_si_dice_lo_stesso_quanto_e_grande_e_quanto_pesa_il_bordo():
+    righe = prove_da_vicino.righe({"ingrandito": {
+        "non_serve": True, "come": {"riquadro pieno": 0.9},
+        "bordo": {"primo giro, misura piena": {"tutti": {"iou": 0.5}}}}}, str)
+    assert len(righe) == 3 and "non serve" in righe[0] and "riquadro pieno 0.9" in righe[1]
+    assert "primo giro, misura piena, tutti" in righe[2]
+
+
 def test_andata_e_ritorno_la_sagoma_resta_la_stessa():
     for f, finestra in enumerate(_finestre()):
         vicina = da_vicino.avvicina(maschere.intera(maschere.apri(_sagoma(f))), finestra)

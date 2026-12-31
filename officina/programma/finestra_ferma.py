@@ -50,6 +50,50 @@ def cosa_fanno_i_fili() -> list[str]:
     return sorted(fuori)[:FILI_AL_MASSIMO]
 
 
+def _sveglio() -> float | None:
+    if sys.platform != "win32":
+        return None
+    import ctypes
+
+    decimi = ctypes.c_ulonglong()
+    if not ctypes.windll.kernel32.QueryUnbiasedInterruptTime(ctypes.byref(decimi)):
+        return None
+    return decimi.value / 1e7
+
+
+def istantanea() -> dict:
+    fuori: dict = {"mio": time.process_time()}
+    try:
+        fuori["sveglio"] = _sveglio()
+    except (AttributeError, OSError):
+        pass
+    try:
+        import psutil
+
+        tempi = psutil.cpu_times()
+        fuori["tutto"] = float(sum(tempi))
+        fuori["ozio"] = float(tempi.idle)
+        fuori["libera"] = round(psutil.virtual_memory().available / 1024 ** 3, 1)
+    except (ImportError, OSError, RuntimeError):
+        pass
+    return fuori
+
+
+def perche(prima: dict, dopo: dict, secondi: float) -> str:
+    pezzi = []
+    if prima.get("sveglio") is not None and dopo.get("sveglio") is not None:
+        dormito = secondi - (dopo["sveglio"] - prima["sveglio"])
+        pezzi.append(f"il computer ha dormito {max(0.0, dormito):.1f} s")
+    pezzi.append(f"LocBox ha usato {max(0.0, dopo['mio'] - prima['mio']):.1f} s di processore")
+    passato = dopo.get("tutto", 0.0) - prima.get("tutto", 0.0)
+    if passato > 0:
+        occupato = 100 * (1 - (dopo["ozio"] - prima["ozio"]) / passato)
+        pezzi.append(f"processore di tutto il computer {min(100, max(0, round(occupato)))}%")
+    if "libera" in prima and "libera" in dopo:
+        pezzi.append(f"RAM libera {prima['libera']} → {dopo['libera']} GB")
+    return " · ".join(pezzi)
+
+
 def resoconto() -> str:
     ferme = lette()
     if not ferme:
@@ -60,6 +104,8 @@ def resoconto() -> str:
         fuori.append(f"{voce.get('quando')} · {voce.get('secondi')}{coda}"
                      + (" · fermo tutto il programma, non solo la finestra (o il computer dormiva)"
                         if voce.get("tutto_fermo") else ""))
+        if voce.get("perche"):
+            fuori.append(f"  intanto: {voce['perche']}")
         fuori += [f"  {riga}" for riga in voce.get("fili") or []]
     return "\n".join(fuori)
 
@@ -105,15 +151,18 @@ class Guardia:
 
     def _guarda(self) -> None:
         prima = time.monotonic()
+        vista = istantanea()
         scritta = 0.0
         while not self._fermo.wait(self._occhiata):
             adesso = time.monotonic()
             saltati, prima = adesso - prima - self._occhiata, adesso
+            vista_prima, vista = vista, istantanea()
             if saltati >= self._ferma_da:
                 if saltati < OLTRE_DORMIVA:
                     with self._lucchetto:
                         self._scrivi({"quando": time.strftime("%Y-%m-%d %H:%M:%S"),
                                       "secondi": round(saltati, 1), "finita": True,
+                                      "perche": perche(vista_prima, vista, saltati + self._occhiata),
                                       "fili": cosa_fanno_i_fili(), "tutto_fermo": True})
                 continue
             with self._lucchetto:

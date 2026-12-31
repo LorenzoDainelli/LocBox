@@ -266,7 +266,9 @@ def test_la_passata_cerca_tutte_le_parole_guardando_ogni_foto_una_volta(archivio
     cercatore = _Cercatore()
     passata = lavoro.Passata(archivio_pieno, cercatore=cercatore)
     assert passata.quanti_mancano() == 3
-    fatto = passata.esegui()
+    conto = []
+    fatto = passata.esegui(al_passo=lambda a: conto.append(a.fatti))
+    assert conto == [1, 2, 3]
     assert (fatto.fatti, fatto.parti, fatto.saltati) == (3, 3, 0)
     assert cercatore.viste == 3 and cercatore.spento == 1
     assert all(parole == ["hand", "foot"] for parole in cercatore.chieste)

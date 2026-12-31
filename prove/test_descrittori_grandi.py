@@ -215,6 +215,22 @@ def test_il_modello_si_legge_dal_disco_e_mai_dalla_rete(tmp_path, librerie_finte
     assert str(tmp_path / "siglip2") == librerie_finte["percorso_preparatore"]
 
 
+def test_nessun_modello_scarica_codice_mentre_si_apre():
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    casa = Path(__file__).resolve().parent.parent
+    ambiente = {k: v for k, v in os.environ.items() if k != "USE_HUB_KERNELS"}
+    for modulo in ("officina.parole.lettore", "officina.ritocco.togli_stanza", "officina.miglioria.rete"):
+        for prima in ({}, {"USE_HUB_KERNELS": "YES"}):
+            esito = subprocess.run(
+                [sys.executable, "-c", f"import os, {modulo}; print(os.environ['USE_HUB_KERNELS'])"],
+                cwd=casa, env={**ambiente, **prima}, capture_output=True, text=True, timeout=60)
+            assert esito.stdout.strip() == "0", (modulo, esito.stderr[-400:])
+
+
 def test_gli_interruttori_dell_offline_sono_accesi():
     import os
 

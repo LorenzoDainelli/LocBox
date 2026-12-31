@@ -10,10 +10,11 @@ from officina.ritocco import maschere
 from officina.sicuro.dall_archivio import apri_av, per_av
 
 DA_VICINO = "da_vicino"
-VERSIONE = "1"
+VERSIONE = "2"
 LATO = 1008
 QUALITA = 92
-CONTORNO = 3.0
+CONTORNI = (3.0, 2.2, 1.6)
+BASTA = 0.6
 MINIMA = 0.15
 ORLO = 1.2
 TROPPO_GRANDE = 3.0
@@ -73,6 +74,35 @@ def _intorno(valori: list[float], quanto: int, come) -> list[float]:
 
 def finestre(note: dict[int, bytes], trovate: dict[int, bytes], quanti: int, larga: int,
              alta: int) -> list[tuple[float, float, float]] | None:
+    lungo = float(max(larga, alta))
+    fuori = None
+    for contorno in CONTORNI:
+        fuori = _finestre(note, trovate, quanti, larga, alta, contorno)
+        if fuori is None:
+            return None
+        if statistics.median(v[2] for v in fuori) <= BASTA * lungo:
+            return fuori
+    return fuori if statistics.median(v[2] for v in fuori) < NON_SERVE * lungo else None
+
+
+def quanto_e_grande(note: dict[int, bytes], larga: int, alta: int) -> dict[str, float]:
+    riquadri = _riquadri(note, {}, larga, alta)
+    if not riquadri:
+        return {}
+    pieni = []
+    for f in riquadri:
+        piena = maschere.intera(maschere.apri(note[f]))
+        righe, colonne = piena.any(1).nonzero()[0], piena.any(0).nonzero()[0]
+        if len(righe) and len(colonne):
+            pieni.append(float(piena.sum()) / ((righe[-1] - righe[0] + 1)
+                                               * (colonne[-1] - colonne[0] + 1)))
+    return {"lato dell'oggetto": round(statistics.median(v[2] for v in riquadri.values())
+                                       / max(larga, alta), 3),
+            "riquadro pieno": round(statistics.median(pieni), 3) if pieni else 0.0}
+
+
+def _finestre(note: dict[int, bytes], trovate: dict[int, bytes], quanti: int, larga: int,
+              alta: int, contorno: float) -> list[tuple[float, float, float]] | None:
     riquadri = _riquadri(note, trovate, larga, alta)
     if not riquadri or quanti <= 0:
         return None
@@ -80,7 +110,7 @@ def finestre(note: dict[int, bytes], trovate: dict[int, bytes], quanti: int, lar
     tutti = _fra(sorted(riquadri), riquadri, quanti)
     centri = [_intorno(_intorno([v[asse] for v in tutti], SCUOTE, statistics.median),
                        LISCIA, statistics.fmean) for asse in (0, 1)]
-    grandi = [v[2] * CONTORNO * (1 + v[3] / SI_ALLARGA_OGNI) for v in tutti]
+    grandi = [v[2] * contorno * (1 + v[3] / SI_ALLARGA_OGNI) for v in tutti]
     lati = _intorno(_intorno(grandi, PRIMA_E_DOPO, max), LISCIA, statistics.fmean)
     fuori = []
     for f, (x, y, lato) in enumerate(zip(*centri, lati, strict=True)):
@@ -91,8 +121,6 @@ def finestre(note: dict[int, bytes], trovate: dict[int, bytes], quanti: int, lar
         fuori.append((*(round((dim - lato) / 2 if lato >= dim
                               else min(max(0.0, centro - lato / 2), dim - lato), 2)
                         for centro, dim in ((x, larga), (y, alta))), round(lato, 2)))
-    if statistics.median(v[2] for v in fuori) >= NON_SERVE * lungo:
-        return None
     return fuori
 
 
@@ -177,4 +205,4 @@ def segno(quali: list) -> str:
 
 
 __all__ = ["DA_VICINO", "VERSIONE", "DaVicino", "allontana", "avvicina", "finestre",
-           "quanto_ingrandisce", "segno"]
+           "quanto_e_grande", "quanto_ingrandisce", "segno"]

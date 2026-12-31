@@ -117,10 +117,10 @@ class Passata:
                             break
                         self._fai(scatto_id, [o for o in da_cercare if o in parole],
                                   parole, letture)
+                        if al_passo:
+                            al_passo(self.avanzamento)
                 finally:
                     letture.close()
-                if al_passo:
-                    al_passo(self.avanzamento)
         finally:
             if self._descrittore_mio and self._descrittore is not None:
                 self._descrittore.chiudi()

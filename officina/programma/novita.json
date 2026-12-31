@@ -1,7 +1,37 @@
 [
   {
-    "numero": 52,
+    "numero": 53,
     "versione": null,
+    "data": "31 dicembre",
+    "titolo": "Scritte e descrizioni ripartono",
+    "semplice": [
+      [
+        "lettere",
+        "Scritte e descrizioni: il modello si apre di nuovo. Una libreria cercava da sola del codice in più su internet e si fermava. Ora non lo cerca più, in nessun modello."
+      ],
+      [
+        "persona",
+        "Corpi: il conto sale a ogni scatto. Prima, mentre cercava le parti del corpo e gli oggetti, saliva solo ogni 16 e sembrava fermo a 0%."
+      ],
+      [
+        "orologio",
+        "Quando il programma si ferma per qualche secondo, «Tempi delle pagine» dice anche se il computer dormiva, se era al limite o se era LocBox a lavorare."
+      ],
+      [
+        "video",
+        "Prova sul video: il test «ingrandito» parte anche con oggetti lunghi e sottili o divisi in due pezzi. Prima li credeva già grandi e lo saltava."
+      ]
+    ],
+    "tecnico": [
+      "transformers 5.25.1 accende da sola <code>kernels</code> a ogni <code>from_pretrained</code>; con la rete chiusa <code>resolve_kernel_version</code> dà ValueError. <code>officina/__init__.py</code> mette <code>USE_HUB_KERNELS=0</code>, letto dalla libreria a ogni apertura: vale per ogni processo.",
+      "<code>al_passo</code> a ogni scatto in <code>parti</code>, <code>oggetti</code> e <code>imparate</code>. I dettagli tecnici dicono quale passo dei corpi sta girando.",
+      "<code>finestra_ferma.perche</code>: tempo di sonno da <code>QueryUnbiasedInterruptTime</code>, processore di LocBox e di tutto il computer, RAM libera prima e dopo il fermo.",
+      "Prova sul video 20: finestre più strette quando 3 volte l'oggetto non basta (3, 2,2, 1,6), misura senza bordo anche se non serve ingrandire. I confronti già fatti restano validi."
+    ]
+  },
+  {
+    "numero": 52,
+    "versione": "2.0.0-beta.351",
     "data": "28 dicembre",
     "titolo": "Ctrl+Z in tutto il programma e Albero ridisegnato",
     "semplice": [

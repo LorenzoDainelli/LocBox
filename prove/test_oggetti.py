@@ -240,7 +240,9 @@ def test_la_passata_guarda_ogni_scatto_una_volta_e_salva_le_sagome(archivio_pien
     cercatore = _Cercatore()
     passata = lavoro.Passata(archivio_pieno, cercatore=cercatore)
     assert passata.quanti_mancano() == len(pronti)
-    fatto = passata.esegui()
+    conto = []
+    fatto = passata.esegui(al_passo=lambda a: conto.append(a.fatti + a.saltati))
+    assert conto == list(range(1, len(conto) + 1)) and conto[-1] == fatto.totale
     assert fatto.fatti + fatto.saltati == len(pronti) and fatto.fatti > 0
     assert cercatore.spento == 1
     assert all(parole == ["phone", "bicycle"] for parole in cercatore.chieste)

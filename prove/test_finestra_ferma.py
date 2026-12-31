@@ -88,6 +88,28 @@ def test_se_si_ferma_tutto_il_programma_si_segna_ma_non_se_il_computer_dormiva(
     if segnate:
         assert finestra_ferma.lette()[0]["secondi"] == 9.0
         assert "fermo tutto il programma" in finestra_ferma.resoconto()
+        assert "  intanto: " in finestra_ferma.resoconto()
+        assert "LocBox ha usato" in finestra_ferma.resoconto()
+
+
+def test_il_perche_distingue_il_sonno_dal_computer_al_limite():
+    prima = {"mio": 1.0, "sveglio": 50.0, "tutto": 1000.0, "ozio": 800.0, "libera": 9.0}
+    dormiva = finestra_ferma.perche(
+        prima, {"mio": 1.1, "sveglio": 51.0, "tutto": 1016.0, "ozio": 815.2, "libera": 9.0}, 21.0)
+    assert "ha dormito 20.0 s" in dormiva and "computer 5%" in dormiva
+    al_limite = finestra_ferma.perche(
+        prima, {"mio": 1.5, "sveglio": 71.0, "tutto": 1320.0, "ozio": 800.0, "libera": 0.2}, 21.0)
+    assert "ha dormito 0.0 s" in al_limite and "computer 100%" in al_limite
+    assert "RAM libera 9.0 → 0.2 GB" in al_limite
+    assert finestra_ferma.perche({"mio": 1.0}, {"mio": 22.0}, 21.0) == \
+        "LocBox ha usato 21.0 s di processore"
+
+
+def test_guardare_il_computer_non_pesa():
+    partita = time.perf_counter()
+    for _ in range(200):
+        finestra_ferma.istantanea()
+    assert (time.perf_counter() - partita) / 200 < 0.005
 
 
 def test_chi_legge_non_trova_mai_il_file_a_meta():

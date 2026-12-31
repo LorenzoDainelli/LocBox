@@ -40,6 +40,14 @@ def modello_di(indirizzo: str, metodo: str = "GET", strade: list | None = None) 
     return "altro"
 
 
+def _passi(voci, davanti: str) -> list[str]:
+    from officina.web.strade.intelligenza import PASSI_DEI_CORPI
+
+    return [f"{davanti}passo.{voce['nome']}: {int(voce.get('fatti') or 0)} di {int(voce.get('totale') or 0)}"
+            + (" · adesso" if voce.get("adesso") else "")
+            for voce in voci if isinstance(voce, dict) and voce.get("nome") in PASSI_DEI_CORPI]
+
+
 def solo_numeri(dati, davanti: str = "") -> list[str]:
     righe = []
     for chiave, valore in dati.items():
@@ -54,6 +62,7 @@ def solo_numeri(dati, davanti: str = "") -> list[str]:
             righe += solo_numeri(valore, f"{nome}.")
         elif isinstance(valore, (list, tuple)):
             righe.append(f"{nome}: {len(valore)} voci")
+            righe += _passi(valore, davanti)
         elif chiave == "guasto":
             righe.append(f"{nome}: {'sì' if valore else 'no'}")
     return righe
