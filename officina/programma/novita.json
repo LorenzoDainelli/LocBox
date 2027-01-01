@@ -1,8 +1,23 @@
 [
   {
-    "numero": 54,
+    "numero": 55,
     "versione": null,
-    "data": "31 dicembre",
+    "data": "1 gennaio",
+    "titolo": "Luoghi non si blocca più",
+    "semplice": [
+      [
+        "luoghi",
+        "Luoghi: la mappa non si blocca più. Dopo uno zoom, o mentre i contorni dettagliati stavano ancora arrivando, continuava a ridisegnarsi da sola senza mai fermarsi. Ora, quando è ferma, non fa più niente."
+      ]
+    ],
+    "tecnico": [
+      "<code>mappa_viva.js</code>: ogni lastra si chiede una volta sola per la stessa vista; fra le nove tenute si buttano prima le doppie e quelle fuori vista. Da ferma passa da 30-75 disegni al secondo a zero."
+    ]
+  },
+  {
+    "numero": 54,
+    "versione": "2.0.0-beta.353",
+    "data": "1 gennaio",
     "titolo": "L'ingrandito ingrandisce davvero",
     "semplice": [
       [

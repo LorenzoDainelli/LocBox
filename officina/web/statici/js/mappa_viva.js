@@ -25,6 +25,7 @@ export function creaMappa(casa, { operaio, largo, vicino, vuoto = () => {}, zona
     let lastre = [], vasta = null, corso = null, meta = null, numero = 0;
     let volo = 0, inVolo = false, passo = 0, calma = 0, mosso = 0, scegliZona = false;
     let ultima = [0, 0, 0];
+    const fatte = new Set();
     const vivi = new Map();
 
     const centroX = () => margini[3] + (w - margini[1] - margini[3]) / 2;
@@ -50,6 +51,7 @@ export function creaMappa(casa, { operaio, largo, vicino, vuoto = () => {}, zona
         if (data.guasto) { casa.dispatchEvent(new CustomEvent("mappa-guasta")); return; }
         if (data.arrivati) {
             for (const lastra of lastre.filter((l) => l.z >= 9000)) lastra.vecchia = true;
+            fatte.clear();
             prepara();
             return;
         }
@@ -78,6 +80,7 @@ export function creaMappa(casa, { operaio, largo, vicino, vuoto = () => {}, zona
         lastre = [];
         vasta = null;
         corso = null;
+        fatte.clear();
         numero++;
     }
 
@@ -91,6 +94,14 @@ export function creaMappa(casa, { operaio, largo, vicino, vuoto = () => {}, zona
         });
     }
 
+    function unaVolta(quale) {
+        const quella = `${Math.round(quale.z)}|${quale.d}`;
+        if (fatte.has(quella)) return false;
+        fatte.add(quella);
+        chiedi(quale);
+        return true;
+    }
+
     function arriva({ numero: di, foto, fine }) {
         if (!corso || corso.numero !== di) { foto.close(); return; }
         const quale = corso;
@@ -102,7 +113,7 @@ export function creaMappa(casa, { operaio, largo, vicino, vuoto = () => {}, zona
         tela.style.width = `${quale.w}px`;
         tela.style.height = `${quale.h}px`;
         const lastra = {
-            tela, z: quale.z, d: quale.d, x: quale.x, vecchia: !fine,
+            tela, z: quale.z, d: quale.d, x: quale.x, y: quale.y, vecchia: !fine,
             x0: quale.x - quale.w / 2 / quale.z, x1: quale.x + quale.w / 2 / quale.z,
             y0: quale.y - quale.h / 2 / quale.z, y1: quale.y + quale.h / 2 / quale.z,
         };
@@ -113,10 +124,17 @@ export function creaMappa(casa, { operaio, largo, vicino, vuoto = () => {}, zona
         } else {
             const dopo = lastre.find((l) => l.z > lastra.z * 1.001);
             strati.insertBefore(tela, dopo?.tela || null);
+            for (const l of lastre.filter((a) => a.vecchia && a.z === lastra.z && a.x === lastra.x && a.y === lastra.y)) {
+                l.tela.remove();
+                lastre.splice(lastre.indexOf(l), 1);
+            }
             lastre.push(lastra);
             lastre.sort((a, b) => a.z - b.z);
             while (lastre.length > 9) {
-                const peso = (l) => (l === lastra ? -1 : Math.abs(Math.log(l.z / z)) + (copre(l, mezzoX(), mezzoY(), z, true) ? 0 : 9));
+                const gemella = (l) => lastre.some((a) => a !== l && Math.abs(Math.log(a.z / l.z)) < .4
+                    && Math.abs(Math.log(a.z / z)) <= Math.abs(Math.log(l.z / z)) && copre(a, mezzoX(), mezzoY(), z, true));
+                const peso = (l) => (l === lastra ? -1 : Math.abs(Math.log(l.z / z))
+                    + (copre(l, mezzoX(), mezzoY(), z, true) ? 0 : 99) + (gemella(l) ? 50 : 0));
                 const via = lastre.reduce((a, b) => (peso(b) > peso(a) ? b : a));
                 via.tela.remove();
                 lastre.splice(lastre.indexOf(via), 1);
@@ -151,15 +169,12 @@ export function creaMappa(casa, { operaio, largo, vicino, vuoto = () => {}, zona
             return;
         }
         if (!buona(X, Y, z, .985, 1.015, densa, true)) {
-            const vecchia = lastre.findIndex((l) => l.vecchia && Math.abs(l.z / z - 1) < .015 && copre(l, X, Y, z));
-            if (vecchia >= 0) lastre.splice(vecchia, 1)[0].tela.remove();
-            chiedi(larga(X, Y, z, densa, true));
-            return;
+            if (unaVolta(larga(X, Y, z, densa, true))) return;
         }
         for (let Z = z / 2.1; Z > 3400; Z /= 2.1) {
-            if (!buona(X, Y, Z, .62, 1.6)) { chiedi(larga(X, Y, Z, 1)); return; }
+            if (!buona(X, Y, Z, .62, 1.6) && unaVolta(larga(X, Y, Z, 1))) return;
         }
-        if (z < 120000 && !buona(X, Y, z * 2, .7, 1.5)) chiedi(larga(X, Y, z * 2, 1));
+        if (z < 120000 && !buona(X, Y, z * 2, .7, 1.5)) unaVolta(larga(X, Y, z * 2, 1));
     }
 
     function posa() {
@@ -258,6 +273,7 @@ export function creaMappa(casa, { operaio, largo, vicino, vuoto = () => {}, zona
         if (!w || !casa.isConnected) return;
         if (ultima[0] !== x || ultima[1] !== y || ultima[2] !== z) {
             ultima = [x, y, z];
+            fatte.clear();
             mosso = performance.now();
         }
         posa();
