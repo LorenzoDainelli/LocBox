@@ -1,7 +1,22 @@
 [
   {
-    "numero": 53,
+    "numero": 54,
     "versione": null,
+    "data": "31 dicembre",
+    "titolo": "L'ingrandito ingrandisce davvero",
+    "semplice": [
+      [
+        "video",
+        "Prova sul video: il test «ingrandito» ora si avvicina davvero agli oggetti piccoli. Prima bastava qualche puntino lontano o un oggetto che cambia misura per allargare la finestra quasi a tutto il quadro."
+      ]
+    ],
+    "tecnico": [
+      "Prova sul video 21: riquadro sui pezzi grandi almeno il 5% del maggiore, confronto con la sagoma nota più grande, finestra che si allarga al massimo 3 volte dove l'oggetto è perso. I dettagli dicono finestra, sagome scartate e buco più lungo. Si rifà solo l'ingrandito."
+    ]
+  },
+  {
+    "numero": 53,
+    "versione": "2.0.0-beta.352",
     "data": "31 dicembre",
     "titolo": "Scritte e descrizioni ripartono",
     "semplice": [

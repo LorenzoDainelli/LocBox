@@ -10,7 +10,7 @@ from officina.ritocco import maschere
 from officina.sicuro.dall_archivio import apri_av, per_av
 
 DA_VICINO = "da_vicino"
-VERSIONE = "2"
+VERSIONE = "3"
 LATO = 1008
 QUALITA = 92
 CONTORNI = (3.0, 2.2, 1.6)
@@ -18,6 +18,8 @@ BASTA = 0.6
 MINIMA = 0.15
 ORLO = 1.2
 TROPPO_GRANDE = 3.0
+BRICIOLA = 0.05
+AL_MASSIMO = 3.0
 SCUOTE = 3
 PRIMA_E_DOPO = 15
 LISCIA = 7
@@ -25,26 +27,37 @@ SI_ALLARGA_OGNI = 10
 NON_SERVE = 0.8
 
 
+def _riquadro(dati: bytes, larga: int, alta: int) -> tuple[float, float, float] | None:
+    import cv2
+    import numpy
+
+    pezzo = maschere.apri(dati) if dati else None
+    if pezzo is None:
+        return None
+    quanti, _, misure, _ = cv2.connectedComponentsWithStats(
+        pezzo.maschera.astype(numpy.uint8), connectivity=8)
+    if quanti < 2:
+        return None
+    misure = misure[1:]
+    grossi = misure[misure[:, 4] >= BRICIOLA * misure[:, 4].max()]
+    x0, y0 = grossi[:, 0].min(), grossi[:, 1].min()
+    x1 = (grossi[:, 0] + grossi[:, 2]).max()
+    y1 = (grossi[:, 1] + grossi[:, 3]).max()
+    sx, sy = larga / pezzo.larghezza, alta / pezzo.altezza
+    return (float((pezzo.x + (x0 + x1) / 2) * sx), float((pezzo.y + (y0 + y1) / 2) * sy),
+            float(max((x1 - x0) * sx, (y1 - y0) * sy)))
+
+
 def _riquadri(note: dict[int, bytes], trovate: dict[int, bytes], larga: int,
               alta: int) -> dict[int, tuple[float, float, float]]:
-    def riquadro(dati) -> tuple[float, float, float] | None:
-        letto = maschere.riquadro(dati) if dati else None
-        if letto is None:
-            return None
-        w, h, x, y, lunga, alta_ = letto
-        sx, sy = larga / w, alta / h
-        return (x + lunga / 2) * sx, (y + alta_ / 2) * sy, max(lunga * sx, alta_ * sy)
-
-    ferme = {f: r for f, dati in note.items() if (r := riquadro(dati)) is not None}
-    if not ferme:
+    fuori = {f: r for f, dati in note.items()
+             if (r := _riquadro(dati, larga, alta)) is not None}
+    if not fuori:
         return {}
-    fuori = dict(ferme)
+    limite = TROPPO_GRANDE * max(r[2] for r in fuori.values())
     for f, dati in trovate.items():
-        visto = riquadro(dati) if f not in note else None
-        if visto is None:
-            continue
-        vicina = min(ferme, key=lambda t, f=f: abs(t - f))
-        if visto[2] <= TROPPO_GRANDE * ferme[vicina][2]:
+        visto = _riquadro(dati, larga, alta) if f not in note else None
+        if visto is not None and visto[2] <= limite:
             fuori[f] = visto
     return fuori
 
@@ -110,7 +123,7 @@ def _finestre(note: dict[int, bytes], trovate: dict[int, bytes], quanti: int, la
     tutti = _fra(sorted(riquadri), riquadri, quanti)
     centri = [_intorno(_intorno([v[asse] for v in tutti], SCUOTE, statistics.median),
                        LISCIA, statistics.fmean) for asse in (0, 1)]
-    grandi = [v[2] * contorno * (1 + v[3] / SI_ALLARGA_OGNI) for v in tutti]
+    grandi = [v[2] * contorno * min(AL_MASSIMO, 1 + v[3] / SI_ALLARGA_OGNI) for v in tutti]
     lati = _intorno(_intorno(grandi, PRIMA_E_DOPO, max), LISCIA, statistics.fmean)
     fuori = []
     for f, (x, y, lato) in enumerate(zip(*centri, lati, strict=True)):
@@ -126,6 +139,18 @@ def _finestre(note: dict[int, bytes], trovate: dict[int, bytes], quanti: int, la
 
 def quanto_ingrandisce(quali: list[tuple], larga: int, alta: int) -> float:
     return round(max(larga, alta) / statistics.median(v[2] for v in quali), 2)
+
+
+def come_sono(quali: list[tuple], note: dict[int, bytes], trovate: dict[int, bytes],
+              larga: int, alta: int) -> dict[str, float]:
+    riquadri = _riquadri(note, trovate, larga, alta)
+    lati = sorted(v[2] / max(larga, alta) for v in quali)
+    piene = [f for f, dati in trovate.items() if dati and f not in note]
+    return {"finestra di mezzo": round(statistics.median(lati), 3),
+            "la più stretta": round(lati[0], 3), "la più larga": round(lati[-1], 3),
+            "sagome seguite": len(riquadri),
+            "scartate perché enormi": sum(f not in riquadri for f in piene),
+            "buco più lungo": max(v[3] for v in _fra(sorted(riquadri), riquadri, len(quali)))}
 
 
 def _sposta(piena, scala: float, dx: float, dy: float, misura: tuple[int, int]):
@@ -204,5 +229,5 @@ def segno(quali: list) -> str:
     return hashlib.sha256(repr([tuple(v) for v in quali]).encode("ascii")).hexdigest()[:16]
 
 
-__all__ = ["DA_VICINO", "VERSIONE", "DaVicino", "allontana", "avvicina", "finestre",
+__all__ = ["DA_VICINO", "VERSIONE", "DaVicino", "allontana", "avvicina", "come_sono", "finestre",
            "quanto_e_grande", "quanto_ingrandisce", "segno"]

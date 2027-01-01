@@ -24,7 +24,7 @@ from officina.web import (
 )
 
 COSA = "la prova sul video"
-VERSIONE = "20"
+VERSIONE = "21"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -1439,7 +1439,9 @@ class ProvaSulVideo:
                     vicino.INGRANDITO, {da_vicino.DA_VICINO: quali}, video, risposte, tenute,
                     letti, versi, opz, gruppi_, unite=unite)
                 pronto = {"come": {"volte": da_vicino.quanto_ingrandisce(quali, larga, alta),
-                                   "minuscole": len(piccole & set(letti)), **grande},
+                                   "minuscole": len(piccole & set(letti)), **grande,
+                                   **da_vicino.come_sono(quali, tenute, primo, larga,
+                                                         alta)},
                           "bordo": self._col_bordo_a_parte(
                               risposte, letti, gruppi_, {"primo giro": primo, **unite}),
                           "sensi": sensi}

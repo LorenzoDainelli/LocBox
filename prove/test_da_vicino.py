@@ -83,6 +83,32 @@ def test_uno_scambio_enorme_non_sposta_la_finestra():
     assert max(abs(a[2] - b[2]) for a, b in zip(prima, dopo, strict=True)) < 40
 
 
+def test_un_oggetto_minuscolo_si_ingrandisce_anche_con_briciole_buchi_e_misure_diverse():
+    larga, alta, quanti = 1080, 1920, 400
+
+    def sagoma(f, quanto=1, briciola=False):
+        piena = numpy.zeros((alta, larga), bool)
+        x, y = int(500 + 200 * numpy.sin(f / 40)), int(900 + 300 * numpy.cos(f / 60))
+        piena[y:y + 25 * quanto, x:x + 65 * quanto] = True
+        if briciola:
+            piena[5:8, 5:8] = piena[1900:1903, 1000:1003] = True
+        return maschere.comprimi(piena, (0, 0), larga, alta)
+
+    note = {0: sagoma(0), 200: sagoma(200, 3), 399: sagoma(399)}
+    intere = {f: sagoma(f) for f in range(quanti)}
+    casi = ({f: sagoma(f, 1, True) for f in range(quanti)},
+            {f: sagoma(f, 4) for f in range(quanti)},
+            {f: dati for f, dati in intere.items() if f % 120 < 60}, {})
+    attese = (6, 2.4, 3, 1.9)
+    for trovate, almeno in zip(casi, attese, strict=True):
+        quali = da_vicino.finestre(note, trovate, quanti, larga, alta)
+        assert da_vicino.quanto_ingrandisce(quali, larga, alta) >= almeno
+    come = da_vicino.come_sono(da_vicino.finestre(note, casi[0], quanti, larga, alta), note,
+                               casi[0], larga, alta)
+    assert come["sagome seguite"] == quanti and come["scartate perché enormi"] == 0
+    assert come["buco più lungo"] == 0 and come["finestra di mezzo"] < 0.17
+
+
 def test_un_oggetto_gia_grande_non_si_ingrandisce():
     piena = maschere.comprimi(numpy.ones((400, 600), bool), (100, 50), 1008, 567)
     assert da_vicino.finestre({0: piena}, {}, 5, 1008, 567) is None
