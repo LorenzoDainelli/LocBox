@@ -60,6 +60,42 @@ def test_fermare_da_qui_ferma_il_processo(ponte):
     assert comune.lavoro_ia.guasto == ""
 
 
+def test_un_lavoro_che_non_ascolta_si_chiude_lo_stesso(ponte, monkeypatch):
+    from officina.web import in_disparte, tecnici
+    from officina.web.strade import comune
+
+    monkeypatch.setattr(in_disparte, "FERMATA_AL_MASSIMO", 3.0)
+    comune.fila_ia.update({"scelti": ["corpi"], "adesso": "", "fermata": False,
+                           "dove_guasto": ""})
+    comune.lavoro_ia.parti(lambda: ponte("sorda", ["corpi"]), "intelligenza")
+    scadenza = time.monotonic() + 60
+    while comune.fila_ia["adesso"] != "corpi" and time.monotonic() < scadenza:
+        time.sleep(0.05)
+    comune.fila_ia["fermata"] = True
+    in_disparte.ferma()
+    in_disparte.ferma()
+    assert comune.lavoro_ia.aspetta_che_finisca(30)
+    assert not in_disparte.sta_girando()
+    assert comune.lavoro_ia.guasto == ""
+    assert in_disparte.ultima_fermata["a_forza"] is True
+    in_disparte._tieni_la_fermata({"incastrato": ["fila: fila_finta.sorda:1"],
+                                   "fila": {"adesso": "corpi"}})
+    assert "fila_finta.sorda" in tecnici._intelligenza()
+
+
+def test_dopo_un_po_dice_dove_si_e_incastrato(monkeypatch):
+    from officina.web import in_disparte
+    from officina.web.strade import comune
+
+    racconto = in_disparte._Racconto()
+    monkeypatch.setattr(in_disparte, "RACCONTA_DOPO", 0.0)
+    monkeypatch.setitem(comune.fila_ia, "fermata", False)
+    assert racconto.adesso() == []
+    monkeypatch.setitem(comune.fila_ia, "fermata", True)
+    assert isinstance(racconto.adesso(), list)
+    assert racconto.adesso() == []
+
+
 def test_un_guasto_di_la_arriva_di_qua_con_il_posto(ponte):
     from officina.web.strade import comune
 

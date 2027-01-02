@@ -16,6 +16,8 @@ from officina.sicuro import figli, sportello
 
 OGNI_QUANTO = 0.5
 TEMPO_PER_CHIUDERSI = 5.0
+RACCONTA_DOPO = 20.0
+FERMATA_AL_MASSIMO = 90.0
 
 A_PARTE = True
 FILA = "intelligenza"
@@ -112,7 +114,22 @@ def ferma(a: str = FILA) -> None:
     from officina.web import lavori
 
     lavori.turno.rinuncia(a)
+    _processi.get(a, {}).setdefault("fermato_alle", time.monotonic())
     manda("ferma", a=a)
+
+
+ultima_fermata: dict = {}
+
+
+def _fermata_troppo_lunga() -> bool:
+    fermato_alle = _processi.get(FILA, {}).get("fermato_alle")
+    return fermato_alle is not None and time.monotonic() - fermato_alle >= FERMATA_AL_MASSIMO
+
+
+def _tieni_la_fermata(foto: dict | None) -> None:
+    if foto and foto.get("incastrato"):
+        ultima_fermata.update(fili=list(foto["incastrato"]), a_forza=False,
+                              passo=foto["fila"].get("adesso", ""))
 
 
 def ferma_tutti() -> None:
@@ -184,12 +201,19 @@ def _avvia_con_lo_sportello(a: str, bersaglio, argomenti: tuple, nome: str):
     return processo, notizie, sportello.Sportello(nome, risposte, giro)
 
 
-def _ascolta(processo, notizie, ogni_foto, allo_sportello=None) -> dict | None:
+def _ascolta(processo, notizie, ogni_foto, allo_sportello=None,
+             basta=lambda: False) -> dict | None:
     esito = None
     try:
         while True:
             if allo_sportello is not None:
                 allo_sportello.controlla()
+            if basta():
+                registro.avviso("intelligenza.fermata_per_forza")
+                ultima_fermata["a_forza"] = True
+                _per_forza(processo)
+                esito = {}
+                break
             try:
                 tipo, foto, dati = notizie.get(timeout=OGNI_QUANTO)
             except queue.Empty:
@@ -319,6 +343,26 @@ def piu_piano() -> None:
         os.nice(GENTILEZZA)
 
 
+class _Racconto:
+
+    def __init__(self) -> None:
+        self._da: float | None = None
+        self._fatto = False
+
+    def adesso(self) -> list[str]:
+        from officina.programma import finestra_ferma
+        from officina.web.strade import comune
+
+        if not comune.fila_ia["fermata"] or self._fatto:
+            return []
+        if self._da is None:
+            self._da = time.monotonic()
+        if time.monotonic() - self._da < RACCONTA_DOPO:
+            return []
+        self._fatto = True
+        return finestra_ferma.cosa_fanno_i_fili()
+
+
 def _figlio(legame: figli.Legame, come: str, scelti: list[str], comandi, notizie,
             linea: tuple | None = None) -> None:
     piu_piano()
@@ -355,13 +399,14 @@ def _figlio(legame: figli.Legame, come: str, scelti: list[str], comandi, notizie
 
     filo = threading.Thread(target=gira, name="fila", daemon=True)
     filo.start()
+    racconto = _Racconto()
     genitore = multiprocessing.parent_process()
     while filo.is_alive():
         _ubbidisci(comandi)
         if genitore is not None and not genitore.is_alive():
             comune.fila_ia["fermata"] = True
             comandi.put(("ferma",))
-        notizie.put(("passo", _fotografia(), None))
+        notizie.put(("passo", {**_fotografia(), "incastrato": racconto.adesso()}, None))
         filo.join(OGNI_QUANTO)
     notizie.put(("fine", _fotografia(), esito))
     try:
@@ -380,6 +425,7 @@ def _applica(foto: dict | None) -> None:
 
     if not foto:
         return
+    _tieni_la_fermata(foto)
     for chiave, valore in foto["fila"].items():
         if chiave != "fermata" or valore:
             comune.fila_ia[chiave] = valore
@@ -407,10 +453,11 @@ def _legame(nome: str) -> figli.Legame:
 
 
 def ponte(nome: str, scelti: list[str], come: str = FILA_VERA) -> None:
+    ultima_fermata.clear()
     processo, notizie, allo_sportello = _avvia_con_lo_sportello(
         FILA, _figlio, (_legame(nome), come, list(scelti)), nome)
     try:
-        esito = _ascolta(processo, notizie, _applica, allo_sportello)
+        esito = _ascolta(processo, notizie, _applica, allo_sportello, _fermata_troppo_lunga)
     finally:
         _smetti()
     _esito_o_guasto(esito, processo)

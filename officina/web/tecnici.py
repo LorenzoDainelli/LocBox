@@ -133,7 +133,18 @@ def _intelligenza() -> str:
     return "\n".join([*solo_numeri(intelligenza.come_va_la_fila_ia()),
                       *solo_numeri(intelligenza.quanti_mancano_ia(archivio), "mancano."),
                       *(f"{lavoro}: {frase}" for lavoro, frase in intelligenza._tempi(archivio).items()
-                        if frase)])
+                        if frase), *_fermata()])
+
+
+def _fermata() -> list[str]:
+    from officina.web import in_disparte
+
+    ultima = in_disparte.ultima_fermata
+    if not ultima:
+        return []
+    a_forza = "sì" if ultima.get("a_forza") else "no"
+    return [f"ultima fermata: chiusa per forza {a_forza} · passo {ultima.get('passo') or '?'}",
+            *(f"  {filo}" for filo in ultima.get("fili", []))]
 
 
 def _importazione() -> str:

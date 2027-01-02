@@ -173,3 +173,10 @@ def sentito(*comando) -> None:
     if comando[1:] == ("rompi",):
         raise ValueError("comando rotto")
     _lavoro.di("sentito " + " ".join(str(parte) for parte in comando))
+
+
+def sorda(archivio) -> None:
+    from officina.web.strade import comune
+
+    comune.fila_ia["adesso"] = "corpi"
+    time.sleep(600)
