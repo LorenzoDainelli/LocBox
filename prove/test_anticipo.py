@@ -208,3 +208,162 @@ def test_insieme_scartare_salta_il_resto_del_video():
     letture.scarta(3, pezzi)
     assert [p for _, p in letture.di(4)] == [(4, 0)]
     letture.close()
+
+
+class _Peso:
+
+    def __init__(self, nome, byte):
+        self.nome = nome
+        self.nbytes = byte
+
+
+def test_il_deposito_non_supera_il_suo_tetto_e_non_cambia_l_ordine():
+    mega = 1024 ** 2
+    vivi = []
+    massimo = [0]
+    lucchetto = threading.Lock()
+
+    def leggi(chiave):
+        def pezzi():
+            for numero in range(6 if chiave % 4 == 0 else 1):
+                with lucchetto:
+                    vivi.append((chiave, numero))
+                    massimo[0] = max(massimo[0], len(vivi))
+                yield _Peso((chiave, numero), 10 * mega)
+        return chiave, pezzi()
+
+    chiavi = list(range(1, 25))
+    letture = anticipo.Letture(chiavi, leggi, lambda: False, insieme=3,
+                               tutto_subito=lambda testa: testa % 4 != 0,
+                               finestra=24, tetto=50 * mega)
+    visti = []
+    for chiave in chiavi:
+        for _, pezzo in letture.di(chiave):
+            time.sleep(0.002)
+            visti.append(pezzo.nome)
+            with lucchetto:
+                vivi.remove(pezzo.nome)
+    letture.close()
+    assert visti == [(c, n) for c in chiavi for n in range(6 if c % 4 == 0 else 1)]
+    assert 3 < massimo[0] <= 5 + 3 + 3
+
+
+def test_il_video_dopo_si_apre_gia_mentre_si_lavora_la_foto():
+    aperti = threading.Event()
+
+    def leggi(chiave):
+        def pezzi():
+            if chiave == 2:
+                aperti.set()
+            yield chiave
+        return chiave, pezzi()
+
+    letture = anticipo.Letture([1, 2], leggi, lambda: False, insieme=2,
+                               tutto_subito=lambda testa: testa == 1)
+    for testa, _ in letture.di(1):
+        assert testa == 1 and aperti.wait(3)
+    letture.close()
+
+
+@pytest.mark.parametrize("seme", range(12))
+def test_il_deposito_non_si_blocca_mai(seme):
+    import random
+
+    caso = random.Random(seme)
+    chiavi = list(range(60))
+    video = {c for c in chiavi if caso.random() < 0.4}
+    rotti = {c for c in chiavi if caso.random() < 0.1}
+    da_scartare = {c for c in chiavi if caso.random() < 0.15}
+    attese = {c: caso.random() * 0.002 for c in chiavi}
+
+    def leggi(chiave):
+        time.sleep(attese[chiave])
+
+        def pezzi():
+            for numero in range(7 if chiave in video else 1):
+                yield _Peso((chiave, numero), 5_000_000)
+            if chiave in rotti:
+                raise ValueError("rotto")
+        return chiave, pezzi()
+
+    letture = anticipo.Letture(chiavi, leggi, lambda: False,
+                               insieme=caso.choice([1, 2, 3, 5]),
+                               tutto_subito=lambda testa: testa not in video,
+                               finestra=caso.choice([2, 8, 24]),
+                               tetto=caso.choice([1, 12_000_000, 40_000_000]))
+    esito = []
+
+    def usa():
+        for chiave in chiavi:
+            pezzi = letture.di(chiave)
+            suoi = []
+            try:
+                for _, pezzo in pezzi:
+                    suoi.append(pezzo.nome[1])
+                    if chiave in da_scartare:
+                        letture.scarta(chiave, pezzi)
+                        break
+            except ValueError:
+                suoi.append("rotto")
+            esito.append(suoi)
+        letture.close()
+
+    filo = threading.Thread(target=usa, daemon=True)
+    filo.start()
+    filo.join(20)
+    assert not filo.is_alive()
+    assert esito == [[0] if c in da_scartare else
+                     list(range(7 if c in video else 1)) + (["rotto"] if c in rotti else [])
+                     for c in chiavi]
+
+
+def test_chiudere_a_meta_libera_tutti_i_fili():
+    chiusi = []
+
+    def leggi(chiave):
+        def pezzi():
+            try:
+                while True:
+                    yield _Peso(chiave, 5_000_000)
+            finally:
+                chiusi.append(chiave)
+        return chiave, pezzi()
+
+    letture = anticipo.Letture(range(9), leggi, lambda: False, "prova-chiude", insieme=3,
+                               tutto_subito=lambda testa: testa % 2 == 1, tetto=20_000_000)
+    next(letture.di(0))
+    letture.close()
+    assert not [f for f in threading.enumerate() if f.name.startswith("prova-chiude")]
+    assert 0 in chiusi
+
+
+def test_quanto_pesa_un_pezzo():
+    from PIL import Image
+
+    assert anticipo.quanto_pesa((3, Image.new("RGB", (10, 20)), Image.new("L", (5, 5)))) == 625
+    assert anticipo.DEPOSITO_MINIMO <= anticipo.spazio_in_ram() <= anticipo.DEPOSITO_MASSIMO
+
+
+def test_se_un_filo_del_deposito_muore_chi_aspetta_lo_sa():
+    def fermato():
+        raise OSError("rotto")
+
+    letture = anticipo.Letture([1, 2], lambda c: (c, iter([c])), fermato, insieme=2,
+                               tutto_subito=lambda testa: True)
+    with pytest.raises(OSError):
+        list(letture.di(1))
+    letture.close()
+
+
+def test_un_video_interrotto_di_colpo_non_sembra_finito():
+    def leggi(chiave):
+        def pezzi():
+            yield 1
+            raise SystemExit("colpo")
+        return chiave, pezzi()
+
+    letture = anticipo.Letture([1], leggi, lambda: False, insieme=2,
+                               tutto_subito=lambda testa: False)
+    with pytest.raises(SystemExit):
+        list(letture.di(1))
+    letture.close()

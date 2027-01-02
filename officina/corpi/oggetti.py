@@ -200,7 +200,7 @@ class Passata:
              letture: anticipo.Letture) -> None:
         pezzi = letture.di(scatto_id)
         try:
-            trovati = self._cerca(da_cercare, parole, pezzi)
+            trovati = self.cerca(da_cercare, parole, pezzi)
             file_id = letture.testa
         except anticipo.Esaurite:
             self._salta(scatto_id, "fermato")
@@ -226,16 +226,20 @@ class Passata:
             self._segna_non_letto(scatto_id, da_cercare)
             return
         with self.archivio.scrittura() as connessione:
-            for oggetto_id in da_cercare:
-                voce = elenco.uno_solo(connessione, oggetto_id)
-                if voce is None or voce["parola"] != parole[oggetto_id]:
-                    continue
-                self.avanzamento.trovati += elenco.salva(
-                    connessione, scatto_id, file_id, oggetto_id, trovati[oggetto_id],
-                    MODELLO, VERSIONE)
+            self.salva_trovati(connessione, scatto_id, file_id, da_cercare, parole, trovati)
         self.avanzamento.fatti += 1
 
-    def _cerca(self, da_cercare: list[int], parole: dict[int, str], pezzi):
+    def salva_trovati(self, connessione, scatto_id: int, file_id: int | None,
+                      da_cercare: list[int], parole: dict[int, str], trovati) -> None:
+        for oggetto_id in da_cercare:
+            voce = elenco.uno_solo(connessione, oggetto_id)
+            if voce is None or voce["parola"] != parole[oggetto_id]:
+                continue
+            self.avanzamento.trovati += elenco.salva(
+                connessione, scatto_id, file_id, oggetto_id, trovati[oggetto_id],
+                MODELLO, VERSIONE)
+
+    def cerca(self, da_cercare: list[int], parole: dict[int, str], pezzi):
         trovati: dict[int, list] = {oggetto_id: [] for oggetto_id in da_cercare}
         sinonimi = {oggetto_id: elenco.parole_di(parole[oggetto_id])
                     for oggetto_id in da_cercare}

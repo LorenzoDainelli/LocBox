@@ -87,3 +87,42 @@ def test_la_passata_dei_corpi_scrive_dove_va_il_tempo(archivio_pieno):
     Passata(archivio_pieno, rilevatore=RilevatoreFinto(), intensita=100).esegui()
     frase = motore.tempi_da_mostrare(archivio_pieno.dove.modelli)
     assert frase is not None and frase.startswith("Dove va il tempo, sugli ultimi ")
+
+
+def test_i_tempi_della_versione_di_prima_restano_da_confrontare(tmp_path):
+    from officina import cronometro
+
+    posto = tmp_path / "tempi.json"
+    posto.write_text(json.dumps({"scatti": 50, "totale": 100.0, "secondi": {"aprire": 40.0}}))
+    for scatti, versione in ((20, "a"), (1, "a"), (0, "b"), (3, "b")):
+        adesso = [0.0]
+        cron = cronometro.Cronometro(posto, orologio=lambda ora=adesso: ora[0],
+                                     versione=versione)
+        cron.comincia()
+        with cron.passo("aprire"):
+            adesso[0] += 1.0
+        cron.conta("fotogrammi", 10)
+        cron.conta("letture di SAM risparmiate", 4)
+        cron.fatti(scatti)
+        cron.salva()
+    righe = cronometro.dettagli(posto, {"aprire": "aprire le foto"})
+    titoli = [r for r in righe if not r.startswith(" ")]
+    assert titoli == [
+        ("ultima passata · b · scatti 3 · foto e fotogrammi 10 · secondi l'uno 0.100"
+         " · secondi per scatto 0.333"),
+        ("da confrontare · a · scatti 20 · foto e fotogrammi 10 · secondi l'uno 0.100"
+         " · secondi per scatto 0.050"),
+        "da confrontare · prima della 357 · scatti 50 · secondi per scatto 2.000"]
+    assert "  aprire le foto: 40.0 s · 40.0%" in righe
+    assert "  letture di SAM risparmiate: 4" in righe
+
+
+def test_i_tempi_rovinati_non_rompono_i_dettagli(tmp_path):
+    from officina import cronometro
+
+    posto = tmp_path / "tempi.json"
+    assert cronometro.dettagli(posto, {}) == []
+    for testo in ("rotto", "[]", '{"scatti": 1, "totale": 2, "secondi": 3, "prima": 4}'):
+        posto.write_text(testo)
+        assert cronometro.dettagli(posto, {}) == []
+        cronometro.Cronometro(posto).comincia()

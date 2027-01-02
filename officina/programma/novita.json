@@ -1,7 +1,32 @@
 [
   {
-    "numero": 57,
+    "numero": 58,
     "versione": null,
+    "data": "2 gennaio",
+    "titolo": "Corpi e Volti aspettano meno",
+    "semplice": [
+      [
+        "chip",
+        "Corpi: SAM 3 legge ogni foto una volta sola e nella stessa lettura trova persone, parti del corpo e oggetti. Prima la rileggeva da capo per ognuna delle tre ricerche. Il risultato è identico."
+      ],
+      [
+        "foto",
+        "Corpi e Volti: mentre la scheda video lavora, i prossimi scatti si preparano già in memoria, fino a 24 foto o 4 GB. Anche il video dopo comincia ad aprirsi prima."
+      ],
+      [
+        "chip",
+        "Intelligenza artificiale: i dettagli tecnici tengono i tempi di Corpi e Volti di ogni versione, così si vede se la nuova è più veloce."
+      ]
+    ],
+    "tecnico": [
+      "<code>corpi/in_una_lettura.py</code>: la lettura dell'immagine resta sulla scheda finché servono le parole di quel fotogramma, poi si butta. Gli oggetti imparati restano al loro passo. Se le parole si rompono, i corpi si salvano lo stesso e le cerca il passo dopo.",
+      "<code>anticipo.py</code>: deposito con ordine fisso e tetto in byte (un quarto della RAM libera, da 256 MB a 4 GB).",
+      "Nei tempi dei Corpi c'è una voce nuova: parti del corpo e oggetti."
+    ]
+  },
+  {
+    "numero": 57,
+    "versione": "2.0.0-beta.356",
     "data": "2 gennaio",
     "titolo": "I video degli snap si dividono e si uniscono a mano",
     "semplice": [

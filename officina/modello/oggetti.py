@@ -328,6 +328,17 @@ def da_fare(connessione, quanti: int, tranne=()) -> list[tuple[int, list[int]]]:
     return list(fuori.items())
 
 
+def da_fare_su(connessione, scatto_id: int) -> list[int]:
+    return [riga["oggetto_id"] for riga in tutti(
+        connessione,
+        "SELECT o.id AS oggetto_id FROM oggetti o WHERE o.parola IS NOT NULL "
+        "AND NOT EXISTS (SELECT 1 FROM oggetti_guardati g "
+        "WHERE g.scatto_id = ? AND g.oggetto_id = o.id) "
+        "AND EXISTS (SELECT 1 FROM impronte i "
+        "WHERE i.scatto_id = ? AND i.inquadratura = 'intera') ORDER BY o.id",
+        scatto_id, scatto_id)]
+
+
 def sovrapposti(uno_r, altro_r) -> float:
     sinistra = max(uno_r[0], altro_r[0])
     sopra = max(uno_r[1], altro_r[1])

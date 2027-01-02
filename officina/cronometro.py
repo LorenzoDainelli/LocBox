@@ -11,16 +11,28 @@ OGNI = 15.0
 ALTRO = "altro"
 MINIMO_DA_MOSTRARE = 0.01
 QUANTI_DA_MOSTRARE = 5
+VERSIONI_TENUTE = 4
+SENZA_VERSIONE = "prima della 357"
+
+
+def versione_di_adesso() -> str:
+    from officina.programma.aggiornamenti import versione_attuale
+
+    return versione_attuale()
 
 
 class Cronometro:
 
-    def __init__(self, posto: Path | None, ogni: float = OGNI, orologio=time.perf_counter):
+    def __init__(self, posto: Path | None, ogni: float = OGNI, orologio=time.perf_counter,
+                 versione: str | None = None):
         self.posto = Path(posto) if posto is not None else None
         self.ogni = ogni
         self.orologio = orologio
         self.secondi: dict[str, float] = {}
         self.scatti = 0
+        self.versione = versione
+        self.conti: dict[str, int] = {}
+        self._prima: list[dict] = []
         self._inizio: float | None = None
         self._salvato = 0.0
         self._pila = threading.local()
@@ -28,6 +40,8 @@ class Cronometro:
     def comincia(self) -> None:
         self._inizio = self.orologio()
         self._salvato = self._inizio
+        if self.posto is not None:
+            self._prima = _da_ricordare(self.posto)
 
     def _figli(self) -> list:
         pila = getattr(self._pila, "valori", None)
@@ -63,6 +77,9 @@ class Cronometro:
         if secondi > 0:
             self.secondi[nome] = self.secondi.get(nome, 0.0) + secondi
 
+    def conta(self, nome: str, quanti: int = 1) -> None:
+        self.conti[nome] = self.conti.get(nome, 0) + int(quanti)
+
     def scatto_fatto(self) -> None:
         self.fatti(self.scatti + 1)
 
@@ -77,7 +94,8 @@ class Cronometro:
         adesso = self.orologio()
         self._salvato = adesso
         dati = {"scatti": self.scatti, "totale": round(adesso - self._inizio, 3),
-                "secondi": {nome: round(valore, 3) for nome, valore in self.secondi.items()}}
+                "secondi": {nome: round(valore, 3) for nome, valore in self.secondi.items()},
+                "conti": dict(self.conti), "versione": self.versione, "prima": self._prima}
         provvisorio = self.posto.with_name(self.posto.name + ".nuovo")
         try:
             self.posto.parent.mkdir(parents=True, exist_ok=True)
@@ -91,6 +109,65 @@ def passo(cronometro: Cronometro | None, nome: str):
     if cronometro is None:
         return contextlib.nullcontext()
     return cronometro.passo(nome)
+
+
+def _leggi(posto: Path) -> dict | None:
+    try:
+        scritto = json.loads(Path(posto).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return scritto if isinstance(scritto, dict) else None
+
+
+def _valida(misura) -> bool:
+    return (isinstance(misura, dict) and isinstance(misura.get("scatti"), int)
+            and misura["scatti"] > 0 and isinstance(misura.get("totale"), (int, float))
+            and misura["totale"] > 0 and isinstance(misura.get("secondi"), dict))
+
+
+def _da_ricordare(posto: Path) -> list[dict]:
+    scritto = _leggi(posto)
+    if scritto is None:
+        return []
+    prima = scritto.get("prima")
+    migliori: dict[str, dict] = {}
+    for misura in [{k: v for k, v in scritto.items() if k != "prima"},
+                   *(prima if isinstance(prima, list) else [])]:
+        if not _valida(misura):
+            continue
+        quale = str(misura.get("versione") or SENZA_VERSIONE)
+        if quale not in migliori or misura["scatti"] > migliori[quale]["scatti"]:
+            migliori[quale] = {**misura, "versione": quale}
+    return list(migliori.values())[:VERSIONI_TENUTE]
+
+
+def _in_righe(misura: dict, etichette: dict[str, str], titolo: str) -> list[str]:
+    scatti = misura["scatti"]
+    conti = misura.get("conti") if isinstance(misura.get("conti"), dict) else {}
+    quadri = conti.get("fotogrammi")
+    righe = [f"{titolo} · {misura.get('versione') or SENZA_VERSIONE} · scatti {scatti}"
+             + (f" · foto e fotogrammi {quadri} · secondi l'uno {misura['totale'] / quadri:.3f}"
+                if isinstance(quadri, int) and quadri > 0 else "")
+             + f" · secondi per scatto {misura['totale'] / scatti:.3f}"]
+    for nome, valore in sorted(misura["secondi"].items(), key=lambda voce: -float(voce[1])):
+        righe.append(f"  {etichette.get(nome, nome)}: {float(valore):.1f} s · "
+                     f"{float(valore) / misura['totale'] * 100:.1f}%")
+    resto = misura["totale"] - sum(float(v) for v in misura["secondi"].values())
+    righe.append(f"  altro: {max(0.0, resto):.1f} s")
+    righe.extend(f"  {nome}: {valore}" for nome, valore in conti.items() if nome != "fotogrammi")
+    return righe
+
+
+def dettagli(posto: Path, etichette: dict[str, str]) -> list[str]:
+    scritto = _leggi(posto)
+    if scritto is None:
+        return []
+    righe = _in_righe(scritto, etichette, "ultima passata") if _valida(scritto) else []
+    prima = scritto.get("prima")
+    for misura in prima if isinstance(prima, list) else []:
+        if _valida(misura):
+            righe.extend(_in_righe(misura, etichette, "da confrontare"))
+    return righe
 
 
 def da_mostrare(posto: Path, etichette: dict[str, str]) -> str | None:

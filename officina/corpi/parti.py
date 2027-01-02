@@ -157,7 +157,7 @@ class Passata:
              letture: anticipo.Letture) -> None:
         pezzi = letture.di(scatto_id)
         try:
-            trovate = self._cerca(da_cercare, parole, pezzi)
+            trovate = self.cerca(da_cercare, parole, pezzi)
             file_id = letture.testa
         except anticipo.Esaurite:
             self._salta(scatto_id, "fermato")
@@ -183,15 +183,20 @@ class Passata:
             self._segna_non_letto(scatto_id, da_cercare)
             return
         with self.archivio.scrittura() as connessione:
-            for parte_id in da_cercare:
-                if elenco.una(connessione, parte_id) is None:
-                    continue
-                self.avanzamento.parti += elenco.salva(
-                    connessione, scatto_id, file_id, parte_id, trovate[parte_id],
-                    MODELLO, VERSIONE)
+            self.salva_trovate(connessione, scatto_id, file_id, da_cercare, parole, trovate)
         self.avanzamento.fatti += 1
 
-    def _cerca(self, da_cercare: list[int], parole: dict[int, str], pezzi):
+    def salva_trovate(self, connessione, scatto_id: int, file_id: int | None,
+                      da_cercare: list[int], parole: dict[int, str], trovate) -> None:
+        for parte_id in da_cercare:
+            voce = elenco.una(connessione, parte_id)
+            if voce is None or voce["parola"] != parole[parte_id]:
+                continue
+            self.avanzamento.parti += elenco.salva(
+                connessione, scatto_id, file_id, parte_id, trovate[parte_id],
+                MODELLO, VERSIONE)
+
+    def cerca(self, da_cercare: list[int], parole: dict[int, str], pezzi):
         trovate: dict[int, list] = {parte_id: [] for parte_id in da_cercare}
         for _, (numero, immagine) in pezzi:
             if self.fermata:

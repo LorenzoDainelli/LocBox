@@ -141,9 +141,9 @@ class Rilevatore:
             raise guasto
         return corpi
 
-    def trova_e_prepara(self, immagine, intera=None):
+    def trova_e_prepara(self, immagine, intera=None, insieme=None):
         self._solo(SEPARATORE)
-        corpi = self._trova(immagine)
+        corpi = self._trova(immagine, insieme)
         with cronometro.passo(self.cronometro, "preparare"):
             return corpi, self._prepara(intera if intera is not None else immagine, corpi)
 
@@ -185,13 +185,24 @@ class Rilevatore:
                 guasti[indice] = guasto
         return guasti
 
-    def _trova(self, immagine) -> list[Corpo]:
+    def _trova(self, immagine, insieme=None) -> list[Corpo]:
         from officina.corpi import maschere
 
         intera = immagine.convert("RGB")
         larga, alta = intera.size
-        with cronometro.passo(self.cronometro, "sagome"):
-            trovati = self.separatore.trova(intera)
+        if insieme is not None:
+            self.separatore.tieni(intera)
+        try:
+            with cronometro.passo(self.cronometro, "sagome"):
+                trovati = self.separatore.trova(intera)
+            if insieme is not None:
+                with cronometro.passo(self.cronometro, "parole"):
+                    insieme(intera, any(
+                        (riquadro[3] - riquadro[1]) / max(1, alta) >= ALTEZZA_MINIMA
+                        for riquadro, _, _ in trovati))
+        finally:
+            if insieme is not None:
+                self.separatore.lascia()
         tenuti = [(riquadro, sicurezza, maschera)
                   for riquadro, sicurezza, maschera in trovati
                   if (riquadro[3] - riquadro[1]) / max(1, alta) >= ALTEZZA_MINIMA]

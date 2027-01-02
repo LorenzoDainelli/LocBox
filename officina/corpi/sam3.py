@@ -21,6 +21,7 @@ class Separatore:
         self._tipo = None
         self._parole: dict[str, dict] = {}
         self.una_volta_sola = True
+        self._tenuta = None
 
     def accendi(self) -> None:
         if self._modello is not None:
@@ -55,11 +56,33 @@ class Separatore:
         self._preparatore = None
         self._testo = None
         self._parole = {}
+        self._tenuta = None
         torcia.libera()
 
     def trova(self, immagine) -> list[tuple[tuple[float, float, float, float], float, object]]:
         uscita, misura = self.guarda(immagine)
         return self.scegli(uscita, misura)
+
+    def tieni(self, immagine) -> None:
+        self._tenuta = (immagine, None)
+
+    def lascia(self) -> None:
+        self._tenuta = None
+
+    def _vista_di(self, immagine, pixel):
+        if not self.una_volta_sola:
+            return None
+        tenuta = self._tenuta
+        if tenuta is not None and tenuta[0] is immagine and tenuta[1] is not None:
+            return tenuta[1]
+        try:
+            vista = self._modello.get_vision_features(pixel_values=pixel)
+        except (AttributeError, TypeError):
+            self.una_volta_sola = False
+            return None
+        if tenuta is not None and tenuta[0] is immagine:
+            self._tenuta = (immagine, vista)
+        return vista
 
     def guarda(self, immagine):
         import torch
@@ -70,7 +93,13 @@ class Separatore:
         ingresso = self._preparatore(images=intera, return_tensors="pt")
         pixel = ingresso["pixel_values"].to(self._dispositivo, dtype=self._tipo)
         with torch.inference_mode():
-            uscita = self._modello(pixel_values=pixel, **self._testo)
+            vista = None
+            if self._tenuta is not None and self._tenuta[0] is immagine:
+                vista = self._vista_di(immagine, pixel)
+            if vista is None:
+                uscita = self._modello(pixel_values=pixel, **self._testo)
+            else:
+                uscita = self._modello(vision_embeds=vista, **self._testo)
         leggibile = SimpleNamespace(
             pred_logits=uscita.pred_logits.float(),
             pred_boxes=uscita.pred_boxes.float(),
@@ -107,13 +136,8 @@ class Separatore:
         larga, alta = intera.size
         ingresso = self._preparatore(images=intera, return_tensors="pt")
         pixel = ingresso["pixel_values"].to(self._dispositivo, dtype=self._tipo)
-        vista = None
         with torch.inference_mode():
-            if self.una_volta_sola:
-                try:
-                    vista = self._modello.get_vision_features(pixel_values=pixel)
-                except (AttributeError, TypeError):
-                    self.una_volta_sola = False
+            vista = self._vista_di(immagine, pixel)
             for chiave, parola, riquadro in richieste:
                 testo = dict(self._la_parola(parola))
                 if riquadro is not None:

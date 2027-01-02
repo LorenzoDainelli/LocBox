@@ -29,6 +29,11 @@ ETICHETTE_DEI_TEMPI = {
 }
 
 
+def tempi_in_dettaglio(cartella_modelli) -> list[str]:
+    return cronometro.dettagli(
+        rilevatore_mod.dove_stanno(cartella_modelli) / FILE_DEI_TEMPI, ETICHETTE_DEI_TEMPI)
+
+
 def tempi_da_mostrare(cartella_modelli) -> str | None:
     return cronometro.da_mostrare(
         rilevatore_mod.dove_stanno(cartella_modelli) / FILE_DEI_TEMPI, ETICHETTE_DEI_TEMPI)
@@ -103,12 +108,15 @@ class Passata:
         import time
 
         memoria = torcia.ContoDellaMemoria()
-        cron = cronometro.Cronometro(self._posto_dei_tempi() if da_fare else None)
+        cron = cronometro.Cronometro(self._posto_dei_tempi() if da_fare else None,
+                                      versione=cronometro.versione_di_adesso())
         self._con_il_cronometro(cron)
         cron.comincia()
         letture = anticipo.Letture(da_fare, self._leggi, lambda: self.fermata, "volti-legge",
                                    insieme=lettura.quante_aperte_insieme(),
-                                   tutto_subito=lambda testa: testa["genere"] == "immagine")
+                                   tutto_subito=lambda testa: testa["genere"] == "immagine",
+                                   finestra=anticipo.PRONTI_AL_MASSIMO,
+                                   tetto=anticipo.spazio_in_ram())
         try:
             for scatto_id in da_fare:
                 if self.fermata:
@@ -118,12 +126,14 @@ class Passata:
                 try:
                     principale, trovati = None, []
                     for principale, (numero, quadro) in cron.scorri(pezzi, "aprire"):
+                        cron.conta("fotogrammi")
                         with cron.passo("preparare"):
                             trovati.extend((numero, faccia)
                                            for faccia in self._guarda(principale, quadro))
                     with cron.passo("salvare"):
                         self._salva(scatto_id, principale, trovati)
                     self.avanzamento.fatti += 1
+                    cron.conti.update(letture.conti)
                     cron.scatto_fatto()
                     for pesante in memoria.riuscito():
                         self._segnala(pesante, ErroreOfficina(torcia.TROPPO_PER_LA_MEMORIA))
@@ -150,6 +160,9 @@ class Passata:
                     freno.riposa(time.monotonic() - partito)
         finally:
             letture.close()
+            cron.conti.update(letture.conti)
+            for codice, quanti_saltati in self.avanzamento.motivi.items():
+                cron.conti[f"saltati per {codice}"] = quanti_saltati
             cron.salva()
             self._con_il_cronometro(None)
             self.rilevatore.spegni()

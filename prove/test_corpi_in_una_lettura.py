@@ -1,0 +1,215 @@
+from __future__ import annotations
+
+import hashlib
+import shutil
+
+import numpy
+import pytest
+
+from officina.corpi import maschere
+from officina.corpi import motore as corpi_motore
+from officina.corpi import oggetti as lavoro_oggetti
+from officina.corpi import parti as lavoro_parti
+from officina.corpi.rilevatore import Corpo
+from officina.modello import oggetti, parti
+
+
+@pytest.fixture
+def archivio_vivo(tmp_path, monkeypatch, archivio_con_impronte):
+    from officina.archivio import accesso
+
+    mio = tmp_path / "vivo"
+    shutil.copytree(archivio_con_impronte, mio)
+    monkeypatch.setenv("OFFICINA_ARCHIVIO", str(mio))
+    accesso.chiudi(con_copia=False)
+    yield accesso.apri("finto")
+    accesso.chiudi(con_copia=False)
+
+
+def _numeri(immagine, parola: str) -> bytes:
+    return hashlib.sha256(immagine.tobytes() + parola.encode()).digest()
+
+
+class Separatore:
+
+    def __init__(self, guasto: Exception | None = None):
+        self.guasto = guasto
+        self.letture = 0
+        self.tenuta = None
+
+    def _legge(self, immagine) -> None:
+        if self.tenuta is not None and self.tenuta[0] is immagine:
+            if self.tenuta[1]:
+                return
+            self.tenuta = (immagine, True)
+        self.letture += 1
+
+    def persone(self, immagine):
+        self._legge(immagine)
+        numeri = _numeri(immagine, "person")
+        return [Corpo((0.05 + n * 0.3, 0.1, 0.25, 0.8), 0.9,
+                      maschere.comprimi(numpy.ones((20, 20), dtype=bool)))
+                for n in range(numeri[0] % 3)]
+
+    def _trovati(self, immagine, parola, soglia):
+        numeri = _numeri(immagine, parola)
+        return [((numeri[n] / 400, numeri[n + 1] / 400, 0.2, 0.2), numeri[n + 2] / 255)
+                for n in range(0, 12, 3) if numeri[n + 2] / 255 >= soglia]
+
+    def cerca(self, immagine, parole, sicurezza_minima=None):
+        if self.guasto:
+            raise self.guasto
+        self._legge(immagine)
+        soglia = lavoro_parti.SICUREZZA_MINIMA if sicurezza_minima is None else sicurezza_minima
+        return {p: self._trovati(immagine, p, soglia) for p in parole}
+
+    def cerca_con_sagome(self, immagine, parole, sicurezza_minima=None):
+        self._legge(immagine)
+        soglia = oggetti.SICUREZZA_SALVATA if sicurezza_minima is None else sicurezza_minima
+        return {p: [(*t, b"sagoma") for t in self._trovati(immagine, p, soglia)]
+                for p in parole}
+
+    def spegni(self):
+        pass
+
+
+class SeparatoreCheTiene(Separatore):
+
+    def tieni(self, immagine):
+        self.tenuta = (immagine, False)
+
+    def lascia(self):
+        self.tenuta = None
+
+
+class Rilevatore:
+
+    versione = "1-finto"
+
+    def __init__(self, separatore):
+        self.separatore = separatore
+
+    def trova_e_prepara(self, immagine, intera=None, insieme=None):
+        if insieme is not None:
+            self.separatore.tieni(immagine)
+        corpi = self.separatore.persone(immagine)
+        if insieme is not None:
+            insieme(immagine, bool(corpi))
+            self.separatore.lascia()
+        return corpi, None
+
+    def spegni(self):
+        pass
+
+
+def _righe(archivio) -> dict:
+    domande = {
+        "corpi": "SELECT scatto_id, fotogramma, riquadro, sicurezza, maschera FROM corpi",
+        "guardate": "SELECT scatto_id, parte_id, modello, versione, quante FROM parti_guardate",
+        "parti": "SELECT t.scatto_id, t.file_id, t.parte_id, t.fotogramma, t.riquadro, "
+                 "t.sicurezza, t.copertura, c.riquadro FROM parti_trovate t "
+                 "LEFT JOIN corpi c ON c.id = t.corpo_id",
+        "guardati": "SELECT scatto_id, oggetto_id, modello, versione, quanti "
+                    "FROM oggetti_guardati",
+        "oggetti": "SELECT scatto_id, file_id, oggetto_id, fotogramma, riquadro, sicurezza, "
+                   "maschera, come, stato FROM oggetti_trovati"}
+    with archivio.lettura() as connessione:
+        return {nome: sorted(map(repr, map(tuple, connessione.execute(domanda))))
+                for nome, domanda in domande.items()}
+
+
+def _svuota(archivio) -> None:
+    with archivio.scrittura() as connessione:
+        for tabella in ("parti_trovate", "parti_guardate", "oggetti_trovati",
+                        "oggetti_guardati", "aspetti", "corpi", "corpi_guardati"):
+            connessione.execute(f"DELETE FROM {tabella}")
+
+
+def _tutto(archivio, separatore) -> dict:
+    corpi_motore.Passata(archivio, rilevatore=Rilevatore(separatore), intensita=100).esegui()
+    lavoro_parti.Passata(archivio, cercatore=separatore).esegui()
+    lavoro_oggetti.Passata(archivio, cercatore=separatore).esegui()
+    return _righe(archivio)
+
+
+def _parole(archivio) -> None:
+    with archivio.scrittura() as connessione:
+        parti.aggiungi(connessione, "Mano", "hand")
+        parti.aggiungi(connessione, "Piede", "foot")
+        oggetti.aggiungi(connessione, "Telefono", "phone")
+        oggetti.aggiungi(connessione, "Bici", "bicycle")
+
+
+@pytest.mark.parametrize("insieme", [1, 3])
+def test_in_una_lettura_si_salvano_le_stesse_righe_di_tre_passate(
+        archivio_vivo, monkeypatch, insieme):
+    monkeypatch.setattr(corpi_motore.lettura, "quante_aperte_insieme", lambda: insieme)
+    _parole(archivio_vivo)
+    vecchio = Separatore()
+    prima = _tutto(archivio_vivo, vecchio)
+    with archivio_vivo.lettura() as connessione:
+        assert connessione.execute(
+            "SELECT count(*) FROM corpi c JOIN scatti s ON s.id = c.scatto_id "
+            "WHERE s.genere = 'video'").fetchone()[0] > 0
+    assert all(prima.values())
+    _svuota(archivio_vivo)
+
+    nuovo = SeparatoreCheTiene()
+    passata = corpi_motore.Passata(archivio_vivo, rilevatore=Rilevatore(nuovo), intensita=100)
+    passata.esegui()
+    assert lavoro_parti.Passata(archivio_vivo, cercatore=nuovo).quanti_mancano() == 0
+    assert _righe(archivio_vivo)["parti"] == prima["parti"]
+    dopo = _tutto(archivio_vivo, nuovo)
+    assert dopo == prima
+    assert nuovo.letture < vecchio.letture * 0.6
+    from officina.web import tecnici
+
+    testo = tecnici._intelligenza()
+    assert "tempi · corpi" in testo and "ultima passata" in testo
+    risparmiate = int(testo.split("letture di SAM risparmiate: ")[1].split()[0])
+    assert risparmiate == vecchio.letture - nuovo.letture
+    assert "già pronti" in testo and "deposito al massimo in MB" in testo
+
+
+def test_se_le_parole_si_rompono_i_corpi_restano_e_ci_pensa_il_passo_dopo(archivio_vivo):
+    _parole(archivio_vivo)
+    prima = _tutto(archivio_vivo, Separatore())
+    _svuota(archivio_vivo)
+    rotto = SeparatoreCheTiene(RuntimeError("rotto"))
+    passata = corpi_motore.Passata(archivio_vivo, rilevatore=Rilevatore(rotto), intensita=100)
+    fatto = passata.esegui()
+    assert fatto.fatti and _righe(archivio_vivo)["corpi"] == prima["corpi"]
+    assert not _righe(archivio_vivo)["guardate"]
+    assert _tutto(archivio_vivo, Separatore()) == prima
+
+
+def test_gli_oggetti_imparati_restano_al_loro_passo(archivio_vivo, monkeypatch):
+    from officina.corpi import oggetti_imparati
+
+    _parole(archivio_vivo)
+    monkeypatch.setattr(oggetti_imparati, "esistono", lambda connessione: True)
+    corpi_motore.Passata(archivio_vivo, rilevatore=Rilevatore(SeparatoreCheTiene()),
+                         intensita=100).esegui()
+    righe = _righe(archivio_vivo)
+    assert righe["parti"] and not righe["guardati"]
+
+
+def test_sam3_tiene_la_vista_solo_per_la_foto_detta(tmp_path):
+    from PIL import Image
+
+    from prove.test_parti_del_corpo import _Modello, _separatore
+
+    modello = _Modello(True)
+    separatore = _separatore(tmp_path, modello)
+    separatore._testo = separatore._la_parola("person")
+    foto, altra = Image.new("RGB", (200, 100)), Image.new("RGB", (200, 100))
+    separatore.tieni(foto)
+    separatore.guarda(foto)
+    separatore.cerca(foto, ["hand", "foot"])
+    separatore.cerca_con_sagome(foto, ["phone"])
+    assert (modello.viste, modello.intere) == (1, 0)
+    separatore.cerca(altra, ["hand"])
+    assert modello.viste == 2
+    separatore.lascia()
+    separatore.guarda(foto)
+    assert (modello.viste, modello.intere) == (2, 1)

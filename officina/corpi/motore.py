@@ -24,6 +24,7 @@ ETICHETTE_DEI_TEMPI = {
     "aprire": "aprire le foto",
     "accendere": "caricare i modelli",
     "sagome": "trovare persone e sagome (SAM 3)",
+    "parole": "parti del corpo e oggetti (SAM 3)",
     "punti": "punti del corpo (RTMW)",
     "preparare": "preparare i ritagli",
     "aspetto": "aspetto (KPR)",
@@ -31,6 +32,11 @@ ETICHETTE_DEI_TEMPI = {
     "salvare": "salvare",
     "riposo": "pause per il caldo",
 }
+
+
+def tempi_in_dettaglio(cartella_modelli) -> list[str]:
+    return cronometro.dettagli(
+        rilevatore_mod.dove_stanno(cartella_modelli) / FILE_DEI_TEMPI, ETICHETTE_DEI_TEMPI)
 
 
 def tempi_da_mostrare(cartella_modelli) -> str | None:
@@ -71,6 +77,7 @@ class Passata:
         self._fermati = threading.Event()
         self._memoria = torcia.ContoDellaMemoria()
         self._cron = None
+        self._insieme = None
 
     def ferma(self) -> None:
         self._fermati.set()
@@ -110,10 +117,15 @@ class Passata:
         self._memoria = torcia.ContoDellaMemoria()
 
         self._letture = anticipo.Letture(da_fare, self._leggi, lambda: self.fermata,
-                                         "corpi-legge")
+                                         "corpi-legge",
+                                         insieme=lettura.quante_aperte_insieme(),
+                                         tutto_subito=lambda testa: not testa[1],
+                                         finestra=anticipo.PRONTI_AL_MASSIMO,
+                                         tetto=anticipo.spazio_in_ram())
+        self._insieme = self._in_una_lettura()
         cron = self._cron = cronometro.Cronometro(
             rilevatore_mod.dove_stanno(self.archivio.dove.modelli) / FILE_DEI_TEMPI
-            if da_fare else None)
+            if da_fare else None, versione=cronometro.versione_di_adesso())
         self._con_il_cronometro(cron)
         cron.comincia()
         try:
@@ -127,6 +139,7 @@ class Passata:
                     self._guarda_il_gruppo(gruppo)
                 except Interrotta:
                     break
+                self._riporta_i_conti()
                 cron.fatti(self.avanzamento.fatti)
                 if al_passo:
                     al_passo(self.avanzamento)
@@ -134,6 +147,7 @@ class Passata:
                     freno.riposa(time.monotonic() - partito)
         finally:
             self._letture.close()
+            self._riporta_i_conti()
             cron.salva()
             self._con_il_cronometro(None)
             self._cron = None
@@ -219,7 +233,7 @@ class Passata:
 
     def _guarda_il_gruppo(self, gruppo: list[int]) -> None:
         tetto = int(getattr(self.rilevatore, "quadri_insieme", 0) or 0)
-        letti: list[tuple[int, int, list]] = []
+        letti: list[tuple[int, int, list, object]] = []
         quadri_in_tutto = 0
         for scatto_id in gruppo:
             if self.fermata:
@@ -231,10 +245,14 @@ class Passata:
             try:
                 file_id = None
                 visti = []
-                for file_id, (numero, lavoro, intera) in self._scorri(pezzi):
+                altro = None
+                for (file_id, e_video), (numero, lavoro, intera) in self._scorri(pezzi):
                     if self.fermata:
                         raise Interrotta()
-                    visti.append((numero, *self._trova(lavoro, intera)))
+                    if not visti and self._insieme is not None:
+                        altro = self._insieme.di(scatto_id, e_video)
+                    visti.append((numero, *self._trova(lavoro, intera, numero, altro)))
+                    self._cron.conta("fotogrammi")
             except (Interrotta, MancanoIModelli):
                 raise
             except anticipo.Esaurite as finite:
@@ -259,16 +277,27 @@ class Passata:
                     self._segnala(scatto_id, ErroreOfficina(
                         "Questo scatto non si è lasciato guardare."))
                 continue
-            letti.append((scatto_id, file_id, visti))
+            letti.append((scatto_id, file_id, visti, altro))
             quadri_in_tutto += len(visti)
         if letti:
             self._completa_e_salva(letti)
 
-    def _trova(self, lavoro, intera):
+    def _in_una_lettura(self):
+        separatore = getattr(self.rilevatore, "separatore", None)
+        if not hasattr(separatore, "tieni"):
+            return None
+        from officina.corpi.in_una_lettura import InUnaLettura
+
+        return InUnaLettura(self.archivio, separatore, lambda: self.fermata)
+
+    def _trova(self, lavoro, intera, numero: int = 0, altro=None):
         trova = getattr(self.rilevatore, "trova_e_prepara", None)
         if trova is None:
             return self.rilevatore.guarda(lavoro), None
-        return trova(lavoro, intera)
+        if altro is None:
+            return trova(lavoro, intera)
+        return trova(lavoro, intera, lambda immagine, ci_sono_corpi: altro.guarda(
+            numero, immagine, ci_sono_corpi))
 
     def _leggi(self, scatto_id: int):
         with self.archivio.lettura() as connessione:
@@ -309,11 +338,11 @@ class Passata:
                     registro.avviso("corpi.fotogrammi_persi", scatto=scatto_id,
                                     persi=len(fotogrammi) - dati, su=len(fotogrammi))
 
-        return principale["id"], quadri()
+        return (principale["id"], principale["genere"] != "immagine"), quadri()
 
     def _completa_e_salva(self, letti) -> None:
         completa = getattr(self.rilevatore, "completa", None)
-        lotti = [(corpi, preparati) for _, _, visti in letti for _, corpi, preparati in visti]
+        lotti = [(corpi, preparati) for _, _, visti, _ in letti for _, corpi, preparati in visti]
         guasti: list = [None] * len(lotti)
         if completa is not None and lotti:
             try:
@@ -323,7 +352,7 @@ class Passata:
             except NonSiAccende as guasto:
                 raise _non_si_accendono(guasto.__cause__ or guasto) from guasto
         posto = 0
-        for scatto_id, file_id, visti in letti:
+        for scatto_id, file_id, visti, altro in letti:
             suoi = guasti[posto:posto + len(visti)]
             posto += len(visti)
             guasto = next((g for g in suoi if g is not None), None)
@@ -340,6 +369,7 @@ class Passata:
             trovati = [(numero, corpo) for numero, corpi, _ in visti for corpo in corpi]
             with cronometro.passo(self._cron, "salvare"):
                 self._salva(scatto_id, file_id, trovati)
+                self._salva_il_resto(altro, file_id)
             self.avanzamento.fatti += 1
             self._riuscito()
 
@@ -347,6 +377,13 @@ class Passata:
         if self._cron is None:
             return pezzi
         return self._cron.scorri(pezzi, "aprire")
+
+    def _riporta_i_conti(self) -> None:
+        self._cron.conti.update(self._letture.conti)
+        if self._insieme is not None:
+            self._cron.conti.update(self._insieme.conti)
+        for codice, quanti in self.avanzamento.motivi.items():
+            self._cron.conti[f"saltati per {codice}"] = quanti
 
     def _con_il_cronometro(self, cron) -> None:
         try:
@@ -369,6 +406,17 @@ class Passata:
             self.avanzamento.scatti_con_corpi += 1
         self.avanzamento.corpi += len(trovati)
         self.avanzamento.volti_collegati += collegati["q"] if collegati else 0
+
+    def _salva_il_resto(self, altro, file_id: int | None) -> None:
+        if altro is None:
+            return
+        try:
+            with self.archivio.scrittura() as connessione:
+                altro.salva(connessione, file_id)
+            if altro.intero:
+                self._insieme.riuscito(altro.risparmiate)
+        except Exception as guasto:          # noqa: BLE001
+            self._insieme.rotto(guasto)
 
     def _rimanda(self, codice: str) -> None:
         self.avanzamento.saltati += 1

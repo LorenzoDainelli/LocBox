@@ -178,6 +178,9 @@ def test_nessun_filo_puo_morire_in_silenzio():
     from pathlib import Path
 
     SAPUTI = {
+        "officina/anticipo.py":
+            "`_Deposito.lavora`: qualunque errore arriva a chi aspetta quello scatto, "
+            "che lo segnala o ferma la passata; non resta mai ad aspettare un filo morto",
         "officina/archivio/in_anticipo.py":
             "`_leggi`: legge un file solo per tenerlo pronto nella RAM di Windows; se il "
             "disco non risponde lo scrive nel registro e si ferma, e la copia o il controllo "
