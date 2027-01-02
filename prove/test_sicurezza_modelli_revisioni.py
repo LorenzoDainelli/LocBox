@@ -111,3 +111,24 @@ class HfApiFinta:
         self.visti.append((repo, revision))
         return types.SimpleNamespace(sha=revision or "testa-" + repo, siblings=[])
 
+
+
+def test_un_modello_arrivato_a_meta_non_risulta_in_casa_e_si_riprende(tmp_path, monkeypatch):
+
+    completo = {"config.json": b"{}", "model.safetensors": b"x"}
+    _hub_finto(monkeypatch, {"config.json": b"{}"})
+    intera = sys.modules["huggingface_hub"].snapshot_download
+
+    def cade(**altri):
+        intera(**altri)
+        raise ConnectionError("rete caduta")
+
+    sys.modules["huggingface_hub"].snapshot_download = cade
+    with pytest.raises(scaricamento.ScaricamentoFallito):
+        scaricamento.scarica(Dinov3.scheda, tmp_path)
+    assert not scaricamento.stato(Dinov3.scheda, tmp_path)["in_casa"]
+    chiamate = _hub_finto(monkeypatch, completo)
+    rapporto = scaricamento.scarica(Dinov3.scheda, tmp_path)
+    assert len(chiamate) == 1 and rapporto.file == 2 and not rapporto.gia_c_era
+    assert scaricamento.stato(Dinov3.scheda, tmp_path)["in_casa"]
+    assert scaricamento.scarica(Dinov3.scheda, tmp_path).gia_c_era and len(chiamate) == 1

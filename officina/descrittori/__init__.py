@@ -33,7 +33,7 @@ def in_casa(nome: str, cartella_modelli: Path) -> bool:
     carta = scheda(nome)
     if not carta.va_scaricato:
         return True
-    return (cartella_modelli / nome / carta.prova_che_c_e).exists()
+    return carta.e_intera(cartella_modelli / nome)
 
 
 def superato_da(nome: str, cartella_modelli: Path) -> str | None:

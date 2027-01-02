@@ -1374,12 +1374,16 @@ class Programma(ColFisso, Finestre, Aggiornarsi):
         from officina.web import telefono
 
         with self._lucchetto:
-            if not sonno.dorme():
+            sicuro = self.sicuro
+            if sonno.dorme():
+                accesso.apri(REALE, password=password)
+                sonno.finisce()
+                telefono.dimentica_le_cartelle()
+                registro.evento("sonno.finito")
+            elif sicuro is None or not sicuro.finito:
                 return
-            accesso.apri(REALE, password=password)
-            sonno.finisce()
-            telefono.dimentica_le_cartelle()
-            registro.evento("sonno.finito")
+            if sicuro is not None:
+                sicuro.riparti()
         self._apri_l_archivio_sicuro_in_sottofondo(password)
 
     def lavori_in_corso(self) -> list[str]:

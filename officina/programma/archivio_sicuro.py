@@ -309,6 +309,22 @@ class Collegamento:
         if self._finito:
             raise ErroreOfficina(SI_STA_CHIUDENDO, codice="si_chiude")
 
+    def riparti(self) -> bool:
+        from officina.sicuro import servizio as modulo
+
+        self._aspetta_l_apertura()
+        with self._serratura:
+            if not self._finito:
+                return False
+            self._finito = False
+            if self._servizio is not None:
+                modulo.imposta(self._servizio)
+            return True
+
+    @property
+    def finito(self) -> bool:
+        return self._finito
+
     def _aspetta_l_apertura(self, quanto: float | None = None) -> None:
         filo = self._filo
         if filo is not None and filo is not threading.current_thread():

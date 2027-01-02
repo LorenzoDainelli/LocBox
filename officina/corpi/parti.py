@@ -18,7 +18,7 @@ from officina.sicuro import dall_archivio
 MODELLO = "sam3"
 VERSIONE = "1"
 SICUREZZA_MINIMA = 0.5
-SCATTI_A_TURNO = 16
+SCATTI_A_TURNO = 64
 LATO_DI_LAVORO = 2048
 NON_LETTO = -1
 
@@ -101,7 +101,8 @@ def quadri_di(archivio, scatto_id: int, solo_con_corpi: bool = True):
                 return
             from officina.immagini import fotogrammi as estrattore
 
-            for numero, intera in estrattore.tanti(percorso, fotogrammi):
+            for numero, intera in estrattore.tanti(
+                    percorso, fotogrammi, corsie=lettura.quante_aperte_insieme()):
                 if intera is not None:
                     yield numero, _di_lavoro(intera)
 
@@ -116,6 +117,14 @@ def quanti_quadri(archivio, scatto_id: int, solo_con_corpi: bool = True) -> int:
             connessione, "SELECT DISTINCT fotogramma FROM impronte WHERE scatto_id = ? "
             "AND inquadratura = 'intera'", scatto_id)}
     return len(quadri & con_corpi if solo_con_corpi else quadri)
+
+
+def letture_di(passata, scatti: list[int], leggi, nome: str) -> anticipo.Letture:
+    return anticipo.Letture(scatti, leggi, lambda: passata.fermata, nome,
+                            insieme=lettura.quante_aperte_insieme(),
+                            tutto_subito=lambda testa: testa[1] < 2,
+                            finestra=anticipo.PRONTI_AL_MASSIMO,
+                            tetto=anticipo.spazio_in_ram())
 
 
 class Passata:
@@ -167,16 +176,15 @@ class Passata:
                               for parte in elenco.elenco(connessione)}
                 if not gruppo:
                     break
-                letture = anticipo.Letture(
-                    [scatto_id for scatto_id, _ in gruppo],
-                    lambda scatto_id: quadri_di(self.archivio, scatto_id),
-                    lambda: self.fermata, "parti-legge")
+                letture = letture_di(self, [scatto_id for scatto_id, _ in gruppo],
+                                     self._leggi, "parti-legge")
                 try:
                     for scatto_id, parte_id in gruppo:
                         if self.fermata:
                             break
                         self._fai(scatto_id, [p for p in parte_id if p in parole], parole,
                                   letture)
+                        cron.conti.update(letture.conti)
                         cron.fatti(self.avanzamento.fatti)
                         if al_passo:
                             al_passo(self.avanzamento)
@@ -193,11 +201,9 @@ class Passata:
     def _fai(self, scatto_id: int, da_cercare: list[int], parole: dict[int, str],
              letture: anticipo.Letture) -> None:
         pezzi = letture.di(scatto_id)
-        self.avanzamento.quadro = 0
-        self.avanzamento.quadri = quanti_quadri(self.archivio, scatto_id)
         try:
             trovate = self.cerca(da_cercare, parole, pezzi)
-            file_id = letture.testa
+            file_id = letture.testa[0]
         except anticipo.Esaurite:
             self._salta(scatto_id, "fermato")
             return
@@ -246,12 +252,18 @@ class Passata:
                     trovate[parte_id].append((numero, riquadro, sicurezza))
         return trovate
 
+    def _leggi(self, scatto_id: int):
+        file_id, quadri = quadri_di(self.archivio, scatto_id)
+        return (file_id, quanti_quadri(self.archivio, scatto_id)), quadri
+
     def _scorri(self, pezzi):
         cron = self._cron
         if cron is None:
             yield from pezzi
             return
+        self.avanzamento.quadro = 0
         for pezzo in cron.scorri(pezzi, "aprire"):
+            self.avanzamento.quadri = pezzo[0][1]
             if self.avanzamento.quadri > 1:
                 self._segna(self.avanzamento)
             with cron.passo("cercare"):

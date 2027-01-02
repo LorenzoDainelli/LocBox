@@ -1,7 +1,32 @@
 [
   {
-    "numero": 59,
+    "numero": 60,
     "versione": null,
+    "data": "2 gennaio",
+    "titolo": "Parti del corpo e oggetti più veloci, con lo stesso risultato",
+    "semplice": [
+      [
+        "video",
+        "Intelligenza artificiale: i fotogrammi dei video si leggono senza ripartire ogni volta da capo e più d'uno insieme, così la scheda video aspetta meno. Le immagini sono identiche a prima."
+      ],
+      [
+        "chip",
+        "Parti del corpo e oggetti: le parole da cercare si leggono una volta sola, non più a ogni fotogramma, e le foto dopo si preparano mentre la scheda lavora."
+      ],
+      [
+        "chip",
+        "Archivio sicuro: quando il programma si chiude a chiave da solo dopo un'ora ferma, al rientro con la password l'Archivio sicuro si riapre. Prima restava chiuso finché non riavviavi LocBox."
+      ]
+    ],
+    "tecnico": [
+      "<code>fotogrammi.tanti</code> prosegue dal fotogramma dov'era se il punto chiesto sta nello stesso tratto, e divide il video fra più lettori per Corpi, Volti, parti e oggetti.",
+      "SAM 3 riceve il testo già calcolato (<code>text_embeds</code>) dalla stessa funzione che chiamerebbe lui.",
+      "Parti e oggetti usano il deposito in memoria dei Corpi: nei dettagli tecnici si leggono «già pronti» e «da aspettare»."
+    ]
+  },
+  {
+    "numero": 59,
+    "versione": "2.0.0-beta.358",
     "data": "2 gennaio",
     "titolo": "Riavvia ora risponde subito e si vede a che punto è un video",
     "semplice": [

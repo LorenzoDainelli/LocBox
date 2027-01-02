@@ -16,7 +16,7 @@ PESO_MINIMO = 1024 ** 2
 OGNI_QUANTO = 0.2
 
 
-def avanti(elementi: Iterable, nome: str = "anticipo") -> Iterator:
+def avanti(elementi: Iterable, nome: str = "anticipo", quanti: int = 1) -> Iterator:
     sorgente = iter(elementi)
 
     def prossimo():
@@ -27,16 +27,17 @@ def avanti(elementi: Iterable, nome: str = "anticipo") -> Iterator:
 
     try:
         with ThreadPoolExecutor(max_workers=1, thread_name_prefix=nome) as cucina:
-            in_arrivo = cucina.submit(prossimo)
+            in_arrivo = collections.deque(cucina.submit(prossimo) for _ in range(quanti))
             try:
                 while True:
-                    elemento = in_arrivo.result()
+                    elemento = in_arrivo.popleft().result()
                     if elemento is _FINE:
                         return
-                    in_arrivo = cucina.submit(prossimo)
+                    in_arrivo.append(cucina.submit(prossimo))
                     yield elemento
             finally:
-                in_arrivo.cancel()
+                for altro in in_arrivo:
+                    altro.cancel()
     finally:
         chiudi = getattr(sorgente, "close", None)
         if chiudi is not None:

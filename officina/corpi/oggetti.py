@@ -135,16 +135,15 @@ class Passata:
                     parole = elenco.cercati(connessione)
                 if not gruppo:
                     break
-                letture = anticipo.Letture(
-                    [scatto_id for scatto_id, _ in gruppo],
-                    lambda scatto_id: quadri_di(self.archivio, scatto_id),
-                    lambda: self.fermata, "oggetti-legge")
+                letture = parti_lavoro.letture_di(
+                    self, [scatto_id for scatto_id, _ in gruppo], self._leggi, "oggetti-legge")
                 try:
                     for scatto_id, da_cercare in gruppo:
                         if self.fermata:
                             break
                         self._fai(scatto_id, [o for o in da_cercare if o in parole],
                                   parole, letture)
+                        cron.conti.update(letture.conti)
                         cron.fatti(self.avanzamento.fatti)
                         if al_passo:
                             al_passo(self.avanzamento)
@@ -230,12 +229,9 @@ class Passata:
     def _fai(self, scatto_id: int, da_cercare: list[int], parole: dict[int, str],
              letture: anticipo.Letture) -> None:
         pezzi = letture.di(scatto_id)
-        self.avanzamento.quadro = 0
-        self.avanzamento.quadri = parti_lavoro.quanti_quadri(
-            self.archivio, scatto_id, solo_con_corpi=False)
         try:
             trovati = self.cerca(da_cercare, parole, pezzi)
-            file_id = letture.testa
+            file_id = letture.testa[0]
         except anticipo.Esaurite:
             self._salta(scatto_id, "fermato")
             return
@@ -296,12 +292,19 @@ class Passata:
                     trovati[oggetto_id].append((numero, riquadro, sicurezza, maschera))
         return trovati
 
+    def _leggi(self, scatto_id: int):
+        file_id, quadri = quadri_di(self.archivio, scatto_id)
+        return (file_id, parti_lavoro.quanti_quadri(
+            self.archivio, scatto_id, solo_con_corpi=False)), quadri
+
     def _scorri(self, pezzi):
         cron = self._cron
         if cron is None:
             yield from pezzi
             return
+        self.avanzamento.quadro = 0
         for pezzo in cron.scorri(pezzi, "aprire"):
+            self.avanzamento.quadri = pezzo[0][1]
             if self.avanzamento.quadri > 1:
                 self._segna(self.avanzamento)
             with cron.passo("cercare"):

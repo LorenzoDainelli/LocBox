@@ -12,7 +12,7 @@ from typing import Callable
 
 from PIL import Image
 
-from officina import istruzioni
+from officina import anticipo, istruzioni
 from officina.immagini import colori_video
 from officina.importazione import quicktime
 from officina.sicuro.dall_archivio import apri_av, per_av
@@ -259,6 +259,7 @@ SPECCHI = {0: Image.Transpose.FLIP_TOP_BOTTOM, 90: Image.Transpose.TRANSVERSE,
 FILI_PER_UNO = 4
 FILI_IN_FILA = 8
 SALTO_MS = 3000
+DI_FILA_PER_CORSIA = 4
 
 
 def rotazione(quadro) -> int:
@@ -541,6 +542,69 @@ def _all_istante(contenitore, traccia, istante_ms: int, lato: int | None,
     return None if ultimo is None else _quadro_a_immagine(ultimo, lato, traccia, resa)
 
 
+class _ViaVia:
+
+    def __init__(self, contenitore, traccia, guida=None, traccia_della_guida=None):
+        self._contenitore = contenitore
+        self.traccia = traccia
+        self._guida = guida
+        self._traccia_della_guida = traccia_della_guida
+        self._base = float(traccia.time_base or 1)
+        self._chiave = None
+        self._quadri = None
+        self._ultimo = None
+        self._chiesto = None
+
+    def _chiave_prima_di(self, punto: int):
+        if self._guida is None:
+            return None
+        try:
+            self._guida.seek(punto, stream=self._traccia_della_guida)
+            for pacchetto in self._guida.demux(self._traccia_della_guida):
+                return pacchetto.pts if pacchetto.is_keyframe else None
+        except (OSError, ValueError, RuntimeError):
+            self._guida = None
+        return None
+
+    def _basta(self, quadro, istante_ms: int) -> bool:
+        return quadro.pts is None or quadro.pts * self._base * 1000 >= istante_ms - 0.5
+
+    def al(self, istante_ms: int):
+        punto = int(istante_ms / 1000 / self._base)
+        chiave = self._chiave_prima_di(punto)
+        prosegue = (chiave is not None and chiave == self._chiave
+                    and istante_ms >= self._chiesto)
+        self._chiave, self._chiesto = None, istante_ms
+        if not prosegue:
+            self._contenitore.seek(punto, stream=self.traccia)
+            self._quadri = self._contenitore.decode(self.traccia)
+            self._ultimo = None
+        if self._ultimo is None or not self._basta(self._ultimo, istante_ms):
+            for quadro in self._quadri:
+                self._ultimo = quadro
+                if self._basta(quadro, istante_ms):
+                    break
+        self._chiave = chiave
+        return self._ultimo
+
+
+class _SenzaTraccia:
+
+    traccia = None
+
+    def al(self, istante_ms: int):
+        return None
+
+
+def _la_guida(av, percorso, aperto) -> tuple:
+    try:
+        sorgente = aperto.enter_context(per_av(percorso))
+        guida = aperto.enter_context(apri_av(av, sorgente))
+    except (OSError, ValueError, RuntimeError):
+        return None, None
+    return guida, next((t for t in guida.streams if t.type == "video"), None)
+
+
 def _uno_col_decodificatore(percorso: Path, numero: int, istante_ms: int | None,
                             lato: int | None = None,
                             resa: str = colori_video.SCENA) -> Image.Image | None:
@@ -626,7 +690,26 @@ def _via_via(contenitore, traccia, richieste: list, lato: int | None, resa: str)
 
 def tanti(percorso: Path, richieste: Iterable[tuple[int, int | None]],
           lato: int | None = None, resa: str = colori_video.SCENA,
-          ) -> Iterator[tuple[int, Image.Image | None]]:
+          corsie: int = 1) -> Iterator[tuple[int, Image.Image | None]]:
+    richieste = list(richieste)
+    corsie = min(corsie, len(richieste) // DI_FILA_PER_CORSIA)
+    if corsie < 2:
+        yield from _tanti(percorso, richieste, lato, resa)
+        return
+    di_chi = [posto // DI_FILA_PER_CORSIA % corsie for posto in range(len(richieste))]
+    flussi = [anticipo.avanti(
+        _tanti(percorso, [r for r, sua in zip(richieste, di_chi, strict=True) if sua == corsia],
+               lato, resa), "fotogrammi", DI_FILA_PER_CORSIA) for corsia in range(corsie)]
+    try:
+        for sua in di_chi:
+            yield next(flussi[sua])
+    finally:
+        for flusso in flussi:
+            flusso.close()
+
+
+def _tanti(percorso: Path, richieste: list[tuple[int, int | None]], lato: int | None,
+           resa: str) -> Iterator[tuple[int, Image.Image | None]]:
     campioni = quicktime.campioni_jpeg(percorso)
     if campioni:
         gradi = quicktime.verso(percorso)
@@ -640,23 +723,26 @@ def tanti(percorso: Path, richieste: Iterable[tuple[int, int | None]],
         return
     av = _av()
     aperto = contextlib.ExitStack()
-    traccia = contenitore = None
+    via_via = None
     try:
         for numero, istante in richieste:
             if not istante:
                 yield numero, _uno_col_decodificatore(percorso, numero, istante, lato, resa)
                 continue
             try:
-                if contenitore is None:
+                if via_via is None:
                     sorgente = aperto.enter_context(per_av(percorso))
                     contenitore = aperto.enter_context(apri_av(av, sorgente))
                     traccia = _la_traccia(contenitore, FILI_PER_UNO)
-                immagine = (None if traccia is None else
-                            _all_istante(contenitore, traccia, istante, lato, resa))
+                    via_via = (_SenzaTraccia() if traccia is None else _ViaVia(
+                        contenitore, traccia, *_la_guida(av, percorso, aperto)))
+                quadro = via_via.al(istante)
+                immagine = (None if quadro is None else
+                            _quadro_a_immagine(quadro, lato, via_via.traccia, resa))
             except Exception:
                 aperto.close()
                 aperto = contextlib.ExitStack()
-                traccia = contenitore = None
+                via_via = None
                 immagine = _uno_col_decodificatore(percorso, numero, istante, lato, resa)
             yield numero, immagine
     finally:

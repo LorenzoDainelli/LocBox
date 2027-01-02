@@ -87,7 +87,7 @@ def test_un_video_senza_impronte_aspetta_e_non_risulta_fatto(
 
 
 def _uno_alla_volta(monkeypatch):
-    monkeypatch.setattr(estrattore, "tanti", lambda percorso, richieste, lato=None, *_a: (
+    monkeypatch.setattr(estrattore, "tanti", lambda percorso, richieste, lato=None, *_a, **_k: (
         (numero, estrattore.uno(percorso, numero, istante, lato))
         for numero, istante in richieste))
 

@@ -335,7 +335,8 @@ class Passata:
                 from officina.immagini import fotogrammi as estrattore
 
                 dati = 0
-                for numero, intera in estrattore.tanti(percorso, fotogrammi):
+                for numero, intera in estrattore.tanti(
+                        percorso, fotogrammi, corsie=lettura.quante_aperte_insieme()):
                     if intera is not None:
                         dati += 1
                         yield numero, _di_lavoro(intera), intera

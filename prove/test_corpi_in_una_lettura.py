@@ -261,3 +261,38 @@ def test_una_passata_ferma_a_meta_del_primo_video_dice_gia_i_tempi(tmp_path):
     assert cronometro.dettagli(posto, {})[0] == (
         "ultima passata · x · scatti 0 · foto e fotogrammi 100 · secondi l'uno 3.000"
         " · secondi 300")
+
+
+def test_sam3_legge_ogni_parola_una_volta_sola_e_la_passa_gia_letta(tmp_path, monkeypatch):
+    import contextlib
+    import sys
+    from types import SimpleNamespace
+
+    from officina.corpi.sam3 import Separatore as Vero
+
+    monkeypatch.setitem(sys.modules, "torch",
+                        SimpleNamespace(inference_mode=contextlib.nullcontext))
+    letture = []
+
+    class Modello:
+        def get_text_features(self, input_ids, attention_mask, return_dict):
+            letture.append(input_ids)
+            return ("letto", input_ids)
+
+    class Testo:
+        def __init__(self, valore):
+            self.valore = valore
+
+        def to(self, _dispositivo):
+            return self.valore
+
+    separatore = Vero(tmp_path)
+    separatore._modello = Modello()
+    separatore._preparatore = lambda text, return_tensors: {
+        "input_ids": Testo(f"numeri di {text}"), "attention_mask": Testo(f"maschera di {text}")}
+    for _ in range(3):
+        for parola in ("mano", "sedia"):
+            assert separatore._la_parola(parola) == {
+                "text_embeds": ("letto", f"numeri di {parola}"),
+                "attention_mask": f"maschera di {parola}"}
+    assert letture == ["numeri di mano", "numeri di sedia"]

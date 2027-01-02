@@ -18,6 +18,9 @@ SENZA_PRECISIONE = "nessuna"
 SIGLE = {PIENA: "f32", MEZZA: "f16", SENZA_PRECISIONE: ""}
 
 
+IN_ARRIVO = "in-arrivo"
+
+
 @dataclass(frozen=True)
 class Scheda:
 
@@ -54,6 +57,10 @@ class Scheda:
         if not sigla:
             return "-f" not in self.versione
         return self.versione.endswith(f"-{sigla}")
+
+    def e_intera(self, cartella) -> bool:
+        return ((cartella / self.prova_che_c_e).exists()
+                and not (cartella / IN_ARRIVO).exists())
 
 
 class Descrittore:

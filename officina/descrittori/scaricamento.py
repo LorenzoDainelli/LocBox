@@ -10,7 +10,7 @@ from typing import Callable
 
 from officina import registro
 from officina.descrittori import torcia
-from officina.descrittori.base import Scheda
+from officina.descrittori.base import IN_ARRIVO, Scheda
 from officina.errori import ErroreOfficina
 from officina import istruzioni
 
@@ -120,7 +120,7 @@ def scarica(carta: Scheda, cartella_modelli: Path,
         return Rapporto(carta.nome, cartella_modelli / carta.nome, gia_c_era=True)
 
     dove = cartella_modelli / carta.nome
-    if (dove / carta.prova_che_c_e).exists() and not rifai:
+    if carta.e_intera(dove) and not rifai:
         rapporto = _conta(dove)
         rapporto.gia_c_era = True
         return rapporto
@@ -145,6 +145,7 @@ def scarica(carta: Scheda, cartella_modelli: Path,
         _controlla_lo_spazio(carta, cartella_modelli)
     prima = torcia.con_la_rete_accesa()
     arriva.mkdir(parents=True, exist_ok=True)
+    (arriva / IN_ARRIVO).touch()
 
     fissata = REVISIONI.get(carta.identificatore, "")
 
@@ -177,6 +178,7 @@ def scarica(carta: Scheda, cartella_modelli: Path,
 
     _controlla_le_impronte(carta, dove, arriva)
 
+    (arriva / IN_ARRIVO).unlink(missing_ok=True)
     _converti_se_serve(carta, dove, al_passo, arriva)
 
     rapporto = _annota(carta, dove)
@@ -435,7 +437,7 @@ def _file_del_modello(dove: Path) -> list[Path]:
     return sorted(
         percorso for percorso in dove.rglob("*")
         if percorso.is_file()
-        and percorso.name != SCHEDA_SUL_DISCO
+        and percorso.name not in (SCHEDA_SUL_DISCO, IN_ARRIVO)
         and ".cache" not in percorso.parts
     )
 
@@ -520,7 +522,7 @@ def stato(carta: Scheda, cartella_modelli: Path) -> dict:
     if not carta.va_scaricato:
         return {"nome": carta.nome, "titolo": carta.titolo, "in_casa": True,
                 "byte": 0, "licenza": carta.licenza, "da_scaricare": False}
-    c_e = (dove / carta.prova_che_c_e).exists()
+    c_e = carta.e_intera(dove)
     return {
         "nome": carta.nome,
         "titolo": carta.titolo,

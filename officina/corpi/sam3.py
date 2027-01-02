@@ -43,9 +43,7 @@ class Separatore:
             **{_come_si_chiama_il_tipo(): self._tipo})
         self._modello.to(self._dispositivo)
         self._modello.eval()
-        testo = self._preparatore(text=TESTO, return_tensors="pt")
-        self._testo = {chiave: testo[chiave].to(self._dispositivo)
-                       for chiave in ("input_ids", "attention_mask") if chiave in testo}
+        self._testo = self._la_parola(TESTO)
 
     def spegni(self) -> None:
         if self._modello is None:
@@ -111,10 +109,21 @@ class Separatore:
     def _la_parola(self, parola: str) -> dict:
         if parola not in self._parole:
             testo = self._preparatore(text=parola, return_tensors="pt")
-            self._parole[parola] = {
+            self._parole[parola] = self._gia_letto({
                 chiave: testo[chiave].to(self._dispositivo)
-                for chiave in ("input_ids", "attention_mask") if chiave in testo}
+                for chiave in ("input_ids", "attention_mask") if chiave in testo})
         return self._parole[parola]
+
+    def _gia_letto(self, testo: dict) -> dict:
+        import torch
+
+        leggi = getattr(self._modello, "get_text_features", None)
+        if leggi is None:
+            return testo
+        with torch.inference_mode():
+            letto = leggi(**testo, return_dict=True)
+        return {"text_embeds": letto,
+                **{chiave: testo[chiave] for chiave in ("attention_mask",) if chiave in testo}}
 
     def _riquadro_per_sam(self, riquadro):
         import torch

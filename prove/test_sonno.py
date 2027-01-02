@@ -231,3 +231,46 @@ def test_la_pagina_delle_impostazioni_offre_le_due_voci():
              / "impostazioni.html").read_text(encoding="utf-8")
     assert 'scelte("chiusura_dopo_minuti"' in testo
     assert '(10, "10 minuti")' in testo
+
+
+def _aspetta_che_si_apra(programma) -> str:
+    import time
+
+    fine = time.monotonic() + 20
+    while programma.sicuro.guarda() != "aperto" and time.monotonic() < fine:
+        time.sleep(0.05)
+    return programma.sicuro.guarda()
+
+
+@pytest.mark.parametrize("riesce", [True, False])
+def test_dopo_il_sonno_l_archivio_sicuro_si_riapre(casa, monkeypatch, riesce):
+    from officina.archivio import accesso
+    from officina.programma import archivio_sicuro
+    from officina.sicuro import servizio
+
+    _archivio_col_forziere()
+    programma = _programma_fermo(monkeypatch)
+    programma.crea_l_archivio_sicuro(PAROLA, PAROLA, True)
+    monkeypatch.setattr(programma, "_lavori_dell_archivio", list)
+    suo = programma.sicuro.servizio
+    chiudi = accesso.chiudi
+
+    def _non_si_chiude(*_a, **_k):
+        raise ErroreOfficina("Non si chiude.")
+
+    try:
+        for _ in range(2):
+            if not riesce:
+                monkeypatch.setattr(accesso, "chiudi", _non_si_chiude)
+            assert programma.addormenta_se_serve() is riesce
+            assert programma.sicuro.guarda() == "chiuso"
+            assert programma.rientra(PAROLA) == {"vai": "/"}
+            assert _aspetta_che_si_apra(programma) == "aperto"
+            assert programma.sicuro.servizio is suo and servizio.attuale() is suo
+            assert archivio_sicuro.per_le_foto() is not None
+            if not riesce:
+                break
+    finally:
+        programma.sicuro.chiudi()
+        monkeypatch.setattr(accesso, "chiudi", chiudi)
+        accesso.chiudi(con_copia=False)
