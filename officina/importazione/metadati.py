@@ -380,10 +380,11 @@ def _dice_schermata(commento) -> bool:
 
 def leggi(percorso: Path) -> Metadati:
     dati = _leggi_dentro(percorso)
-    if SNAP_SISTEMATO.match(Path(percorso).name):
-        return _come_snap(dati, Path(percorso).name)
+    nome = percorso.name if hasattr(percorso, "name") else Path(percorso).name
+    if SNAP_SISTEMATO.match(nome):
+        return _come_snap(dati, nome)
     if not dati.sembra_schermata and misura_di_schermo(dati) \
-            and NOME_SCHERMATA.match(Path(percorso).name):
+            and NOME_SCHERMATA.match(nome):
         dati.sembra_schermata = True
     return _metti_la_data_di_ripiego(dati, percorso)
 
