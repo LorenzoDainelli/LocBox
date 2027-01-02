@@ -34,6 +34,7 @@ ATTESA_TRA_I_TENTATIVI = 2.0
 BUSSATE_PRIMA = 8.0
 BUSSATE_AL_MASSIMO = 60.0
 OGNI_QUANTO_GUARDO = 1.0
+ATTESA_DELLA_CHIUSURA = 60.0
 RIPOSO_MASSIMO = 90.0
 TENUTE_AL_MASSIMO = 8
 APRIRE_UNA_LINEA = "aprire una linea nuova verso il fisso"
@@ -439,6 +440,14 @@ def esci(ponte: "Ponte") -> None:
         connessione.close()
 
 
+def _sta_per_chiudersi(corpo: bytes) -> bool:
+    try:
+        dati = json.loads(corpo or b"{}")
+    except ValueError:
+        return False
+    return isinstance(dati, dict) and dati.get("fase") == "installo"
+
+
 class Ponte:
 
     def __init__(self, fisso: Fisso, sessione: str, quando_chiuso=None,
@@ -448,6 +457,7 @@ class Ponte:
         self.quando_chiuso = quando_chiuso or (lambda: None)
         self.password = password
         self.quando_aggiorna = quando_aggiorna or (lambda: None)
+        self._mi_ha_riconosciuto = False
         self.aggiornamento: dict | None = None
         self.ultima_pagina = "/"
         self._lucchetto = threading.Lock()
@@ -789,14 +799,14 @@ class Ponte:
         if gestore.command != "HEAD":
             gestore.wfile.write(corpo)
 
-    def _comincia_l_aggiornamento(self) -> bool:
+    def _comincia_l_aggiornamento(self, appena_chiesto: bool = False) -> bool:
         with self._lucchetto:
             if self.aggiornamento is not None:
                 return False
             self.aggiornamento = {"passi": ["Il fisso si prepara", "Installo l'aggiornamento",
                                             "Riparto"],
                                   "fatti": 0, "partito": time.monotonic(), "provato": 0.0,
-                                  "spento": False}
+                                  "spento": False, "appena_chiesto": appena_chiesto}
         return True
 
     def _chiedi_la_chiusura(self) -> dict | None:
@@ -807,13 +817,30 @@ class Ponte:
                                 headers={INTESTAZIONE: self.sessione})
             risposta = connessione.getresponse()
             dati = json.loads(risposta.read() or b"{}")
+            self._mi_ha_riconosciuto = risposta.status == 200
             return dati.get("chiusura") if risposta.status == 200 else None
         finally:
             connessione.close()
 
-    def _parte_l_aggiornamento(self) -> None:
-        if self._comincia_l_aggiornamento():
+    def _parte_l_aggiornamento(self, appena_chiesto: bool = False) -> None:
+        if self._comincia_l_aggiornamento(appena_chiesto):
             self.quando_aggiorna()
+
+    def _rispondi_ad_aggiorna(self, gestore: BaseHTTPRequestHandler, risposta) -> None:
+        try:
+            corpo = risposta.read()
+        except (OSError, http.client.HTTPException, ssl.SSLError):
+            self._butta_la_connessione()
+            gestore.close_connection = True
+            self.guarda_l_aggiornamento()
+            return
+        try:
+            self._manda(gestore, corpo, "application/json")
+        finally:
+            if _sta_per_chiudersi(corpo):
+                self._parte_l_aggiornamento(appena_chiesto=True)
+            else:
+                self.guarda_l_aggiornamento()
 
     def guarda_l_aggiornamento(self) -> None:
         with self._lucchetto:
@@ -898,10 +925,15 @@ class Ponte:
         adesso = time.monotonic()
         passati = adesso - stato["partito"]
         if not stato["spento"]:
+            self._mi_ha_riconosciuto = False
             try:
                 chiusura = self._chiedi_la_chiusura()
             except (ErroreOfficina, OSError, http.client.HTTPException, ssl.SSLError):
                 chiusura = None
+            if (not chiusura and stato["appena_chiesto"] and self._mi_ha_riconosciuto
+                    and passati < ATTESA_DELLA_CHIUSURA):
+                return {"passi": stato["passi"], "fatti": 0, "avviso": False, "scelta": False}
+            stato["appena_chiesto"] = False
             if chiusura:
                 stato["passi"] = list(chiusura.get("passi") or stato["passi"])
                 stato["fatti"] = int(chiusura.get("fatti") or 0)
@@ -1000,7 +1032,8 @@ class Ponte:
             return
         if (gestore.path == "/api/programma/aggiorna_adesso" and risposta is not None
                 and risposta.status == 200):
-            self.guarda_l_aggiornamento()
+            self._rispondi_ad_aggiorna(gestore, risposta)
+            return
         if pagina and risposta is not None and risposta.status < 400:
             self.ultima_pagina = gestore.path
         if risposta is None and not pagina:

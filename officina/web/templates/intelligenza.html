@@ -70,7 +70,7 @@
             <div class="ia-num numeri"><span data-fatti>{{ (vivo.fatti or 0)|numero }}</span> <small>di <span data-totale>{{ (vivo.totale or manca)|numero }}</span></small></div>
             <div class="ia-stato">
                 <span class="barretta"><span data-barra style="width:{{ vivo.percento or 0 }}%"></span></span>
-                <span class="piccolo numeri"><span data-pct>{{ vivo.percento or 0 }}</span>%<span data-manca>{{ (' · ' ~ vivo.quanto_manca) if vivo.quanto_manca }}</span></span>
+                <span class="piccolo numeri"><span data-pct>{{ vivo.percento or 0 }}</span>%<span data-manca>{{ (' · ' ~ vivo.quanto_manca) if vivo.quanto_manca }}{{ (' · ' ~ vivo.fotogramma) if vivo.fotogramma }}</span></span>
             </div>
             <ul class="ia-modelli" data-modelli {{ 'hidden' if not (vivo.modelli and vivo.modelli|length > 1) }}>
                 {% for m in vivo.modelli %}

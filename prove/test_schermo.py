@@ -495,6 +495,62 @@ def test_dopo_aggiorna_il_portatile_si_accorge_da_solo_che_il_fisso_si_chiude(po
         ponte.ferma()
 
 
+class _ProgrammaCheSiAggiorna:
+
+    def __init__(self, fase):
+        self.fase = fase
+
+    def aggiorna_adesso(self):
+        return {"fase": self.fase}
+
+
+@pytest.mark.parametrize("fase", ["installo", "scarico"])
+def test_appena_il_fisso_dice_si_il_portatile_mostra_l_attesa(porta, archivio_pieno, monkeypatch,
+                                                              fase):
+    from officina.web.strade import comune
+
+    monkeypatch.setattr(collega, "OGNI_QUANTO_GUARDO", 30.0)
+    monkeypatch.setattr(comune, "programma_di_qui", _ProgrammaCheSiAggiorna(fase))
+    fisso = _abbina(porta)
+    avvisato = []
+    ponte = collega.Ponte(fisso, collega.entra(fisso, "cavallo-batteria"),
+                          password="cavallo-batteria",
+                          quando_aggiorna=lambda: avvisato.append(True))
+    ponte.parti()
+    try:
+        vicino, biscotto = _vicino(ponte)
+
+        def chiedi(metodo, percorso):
+            vicino.request(metodo, percorso, body=b"[]" if metodo == "POST" else None,
+                           headers={"content-type": "application/json",
+                                    "origin": ponte.indirizzo.rstrip("/"), **biscotto})
+            risposta = vicino.getresponse()
+            return risposta.status, json.loads(risposta.read())
+
+        assert chiedi("POST", "/api/programma/aggiorna_adesso") == (200, {"fase": fase})
+        for _ in range(40):
+            if avvisato:
+                break
+            time.sleep(0.02)
+        assert avvisato == ([True] if fase == "installo" else [])
+        if fase == "scarico":
+            return
+        for _ in range(3):
+            dati = chiedi("GET", "/__schermo/aggiorna/stato?subito=1")[1]
+            assert dati["passi"][0] == "Il fisso si prepara" and dati["fatti"] == 0
+            assert "vai" not in dati
+        porta.chiusura = {"passi": ["Fermo i lavori in corso", "Riparto"], "fatti": 1}
+        dati = chiedi("GET", "/__schermo/aggiorna/stato")[1]
+        assert dati["passi"][0] == "Fermo i lavori in corso" and dati["fatti"] == 1
+        porta.chiusura = None
+        ponte.aggiornamento = None
+        ponte._comincia_l_aggiornamento(appena_chiesto=True)
+        ponte.aggiornamento["partito"] -= collega.ATTESA_DELLA_CHIUSURA
+        assert "vai" in chiedi("GET", "/__schermo/aggiorna/stato?subito=1")[1]
+    finally:
+        ponte.ferma()
+
+
 def test_una_risposta_tagliata_a_meta_non_passa_per_intera():
     class Risposta:
         length = 7

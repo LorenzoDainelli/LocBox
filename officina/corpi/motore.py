@@ -53,6 +53,8 @@ class Avanzamento:
     volti_collegati: int = 0
     totale: int = 0
     gia_fatti: int = 0
+    quadro: int = 0
+    quadri: int = 0
     motivi: dict[str, int] = field(default_factory=dict)
 
     def a_parole(self) -> str:
@@ -78,6 +80,7 @@ class Passata:
         self._memoria = torcia.ContoDellaMemoria()
         self._cron = None
         self._insieme = None
+        self._segna = cronometro.OgniTanto(None)
 
     def ferma(self) -> None:
         self._fermati.set()
@@ -123,6 +126,7 @@ class Passata:
                                          finestra=anticipo.PRONTI_AL_MASSIMO,
                                          tetto=anticipo.spazio_in_ram())
         self._insieme = self._in_una_lettura()
+        self._segna = cronometro.OgniTanto(al_passo)
         cron = self._cron = cronometro.Cronometro(
             rilevatore_mod.dove_stanno(self.archivio.dove.modelli) / FILE_DEI_TEMPI
             if da_fare else None, versione=cronometro.versione_di_adesso())
@@ -246,13 +250,17 @@ class Passata:
                 file_id = None
                 visti = []
                 altro = None
-                for (file_id, e_video), (numero, lavoro, intera) in self._scorri(pezzi):
+                for (file_id, e_video, quanti), (numero, lavoro, intera) in self._scorri(pezzi):
                     if self.fermata:
                         raise Interrotta()
                     if not visti and self._insieme is not None:
                         altro = self._insieme.di(scatto_id, e_video)
                     visti.append((numero, *self._trova(lavoro, intera, numero, altro)))
                     self._cron.conta("fotogrammi")
+                    self.avanzamento.quadro = len(visti)
+                    self.avanzamento.quadri = quanti if e_video else 1
+                    if self.avanzamento.quadri > 1:
+                        self._segna(self.avanzamento)
             except (Interrotta, MancanoIModelli):
                 raise
             except anticipo.Esaurite as finite:
@@ -338,7 +346,7 @@ class Passata:
                     registro.avviso("corpi.fotogrammi_persi", scatto=scatto_id,
                                     persi=len(fotogrammi) - dati, su=len(fotogrammi))
 
-        return (principale["id"], principale["genere"] != "immagine"), quadri()
+        return (principale["id"], principale["genere"] != "immagine", len(fotogrammi)), quadri()
 
     def _completa_e_salva(self, letti) -> None:
         completa = getattr(self.rilevatore, "completa", None)

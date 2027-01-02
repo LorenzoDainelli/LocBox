@@ -224,3 +224,20 @@ def test_i_comandi_di_qua_arrivano_a_chi_ascolta_di_la(a_parte):
     assert "fermato" in lavoro.righe
     assert not any(riga.startswith("sentito ferma") or "rompi" in riga
                    for riga in lavoro.righe)
+
+
+def test_mentre_lavora_dice_dove_si_trova_e_da_quanto_non_si_muove(monkeypatch):
+    from officina.web import in_disparte, tecnici
+
+    racconto = in_disparte._Racconto()
+    monkeypatch.setattr(in_disparte, "OCCHIATA_AI_FILI", 0.0)
+    foto = {"lavori": {"corpi": {"fatti": 1}}, "coda": None}
+    assert racconto.sul_posto(foto)["fermo_da"] == 0
+    racconto._mosso -= 300
+    assert racconto.sul_posto(foto)["fermo_da"] == 300
+    foto["lavori"]["corpi"]["fatti"] = 2
+    visto = racconto.sul_posto(foto)
+    assert visto["fermo_da"] == 0 and isinstance(visto["fili"], list)
+    monkeypatch.setattr(in_disparte, "sul_posto", {"fermo_da": 300, "fili": ["fila: sam3.guarda:1"]})
+    righe = tecnici._sul_posto()
+    assert righe[1].endswith("da 300 secondi") and "sam3.guarda" in righe[2]

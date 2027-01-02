@@ -54,6 +54,7 @@ def test_una_stima_rotta_non_ferma_niente():
 
 
 class _Avanzamento:
+    quadro = quadri = 0
     fatti = saltati = gia_fatti = corpi = 0
     totale = 0
 

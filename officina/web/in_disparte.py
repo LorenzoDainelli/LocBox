@@ -18,6 +18,7 @@ OGNI_QUANTO = 0.5
 TEMPO_PER_CHIUDERSI = 5.0
 RACCONTA_DOPO = 20.0
 FERMATA_AL_MASSIMO = 90.0
+OCCHIATA_AI_FILI = 10.0
 
 A_PARTE = True
 FILA = "intelligenza"
@@ -119,6 +120,7 @@ def ferma(a: str = FILA) -> None:
 
 
 ultima_fermata: dict = {}
+sul_posto: dict = {}
 
 
 def _fermata_troppo_lunga() -> bool:
@@ -348,6 +350,9 @@ class _Racconto:
     def __init__(self) -> None:
         self._da: float | None = None
         self._fatto = False
+        self._guardati = 0.0
+        self._numeri = None
+        self._mosso = time.monotonic()
 
     def adesso(self) -> list[str]:
         from officina.programma import finestra_ferma
@@ -361,6 +366,20 @@ class _Racconto:
             return []
         self._fatto = True
         return finestra_ferma.cosa_fanno_i_fili()
+
+
+    def sul_posto(self, foto: dict) -> dict | None:
+        from officina.programma import finestra_ferma
+
+        adesso = time.monotonic()
+        numeri = repr((foto["lavori"], foto["coda"]))
+        if numeri != self._numeri:
+            self._numeri, self._mosso = numeri, adesso
+        if adesso - self._guardati < OCCHIATA_AI_FILI:
+            return None
+        self._guardati = adesso
+        return {"fermo_da": round(adesso - self._mosso),
+                "fili": finestra_ferma.cosa_fanno_i_fili()}
 
 
 def _figlio(legame: figli.Legame, come: str, scelti: list[str], comandi, notizie,
@@ -406,7 +425,9 @@ def _figlio(legame: figli.Legame, come: str, scelti: list[str], comandi, notizie
         if genitore is not None and not genitore.is_alive():
             comune.fila_ia["fermata"] = True
             comandi.put(("ferma",))
-        notizie.put(("passo", {**_fotografia(), "incastrato": racconto.adesso()}, None))
+        foto = _fotografia()
+        notizie.put(("passo", {**foto, "incastrato": racconto.adesso(),
+                               "sul_posto": racconto.sul_posto(foto)}, None))
         filo.join(OGNI_QUANTO)
     notizie.put(("fine", _fotografia(), esito))
     try:
@@ -426,6 +447,8 @@ def _applica(foto: dict | None) -> None:
     if not foto:
         return
     _tieni_la_fermata(foto)
+    if foto.get("sul_posto"):
+        sul_posto.update(foto["sul_posto"])
     for chiave, valore in foto["fila"].items():
         if chiave != "fermata" or valore:
             comune.fila_ia[chiave] = valore
@@ -439,6 +462,7 @@ def _applica(foto: dict | None) -> None:
 
 
 def _smetti() -> None:
+    sul_posto.clear()
     from officina.web.strade import comune, intelligenza
 
     for chiave in intelligenza.IA_IN_FILA:

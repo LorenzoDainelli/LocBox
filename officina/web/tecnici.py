@@ -133,19 +133,31 @@ def _intelligenza() -> str:
     return "\n".join([*solo_numeri(intelligenza.come_va_la_fila_ia()),
                       *solo_numeri(intelligenza.quanti_mancano_ia(archivio), "mancano."),
                       *(f"{lavoro}: {frase}" for lavoro, frase in intelligenza._tempi(archivio).items()
-                        if frase), *_tempi_dei_lavori(archivio), *_fermata()])
+                        if frase), *_tempi_dei_lavori(archivio), *_sul_posto(), *_fermata()])
 
 
 def _tempi_dei_lavori(archivio) -> list[str]:
     from officina.corpi import motore as corpi_motore
+    from officina.corpi import oggetti, parti
     from officina.volti import motore as volti_motore
 
     righe = []
-    for nome, motore in (("corpi", corpi_motore), ("volti", volti_motore)):
+    for nome, motore in (("corpi", corpi_motore), ("volti", volti_motore),
+                         ("parti del corpo", parti), ("oggetti", oggetti)):
         sue = motore.tempi_in_dettaglio(archivio.dove.modelli)
         if sue:
             righe += ["", f"tempi · {nome}", *sue]
     return righe
+
+
+def _sul_posto() -> list[str]:
+    from officina.web import in_disparte
+
+    adesso = dict(in_disparte.sul_posto)
+    if not adesso:
+        return []
+    return ["", f"adesso · nessun numero cambia da {adesso.get('fermo_da', 0)} secondi",
+            *(f"  {filo}" for filo in adesso.get("fili", []))]
 
 
 def _fermata() -> list[str]:

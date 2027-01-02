@@ -1,7 +1,32 @@
 [
   {
-    "numero": 58,
+    "numero": 59,
     "versione": null,
+    "data": "2 gennaio",
+    "titolo": "Riavvia ora risponde subito e si vede a che punto è un video",
+    "semplice": [
+      [
+        "chip",
+        "Aggiornamento: quando premi Riavvia ora si vede subito che l'aggiornamento si prepara. Dal portatile, la schermata del fisso che si aggiorna si apre appena il fisso dice di sì."
+      ],
+      [
+        "chip",
+        "Aggiornamento: se non riesce a partire, il motivo è scritto nella striscia in alto e puoi riprovare da lì."
+      ],
+      [
+        "video",
+        "Intelligenza artificiale: mentre i Corpi, le parti del corpo e gli oggetti guardano un video si legge il fotogramma a cui sono arrivati. Prima il numero restava fermo finché il video non era finito."
+      ]
+    ],
+    "tecnico": [
+      "Il ponte del portatile legge la risposta di <code>aggiorna_adesso</code>: se la fase è «installo» apre l'attesa senza aspettare il giro di controllo, e se dopo 60 secondi il fisso non si chiude torna alla pagina di prima.",
+      "Il fisso ricontrolla ancora tutto il file prima di installarlo; il portatile ora aspetta la risposta fino a 90 secondi invece di 8.",
+      "I dettagli tecnici di Intelligenza artificiale dicono dove si trova il programma mentre lavora, da quanto nessun numero cambia, e i tempi di parti e oggetti."
+    ]
+  },
+  {
+    "numero": 58,
+    "versione": "2.0.0-beta.357",
     "data": "2 gennaio",
     "titolo": "Corpi e Volti aspettano meno",
     "semplice": [

@@ -83,12 +83,12 @@ function mettiNumeri(dati, chiave) {
     metti("[data-fatti]", numero(vivo.fatti));
     if (vivo.totale) metti("[data-totale]", numero(vivo.totale));
     metti("[data-pct]", String(pct));
-    metti("[data-manca]", vivo.quanto_manca ? ` · ${vivo.quanto_manca}` : "");
+    metti("[data-manca]", [vivo.quanto_manca, vivo.fotogramma].filter(Boolean).map((cosa) => ` · ${cosa}`).join(""));
     const passi = vivo.modelli || [];
     const ora = passi.findIndex((m) => m.adesso);
     if (chiave === "corpi" && ora >= 0 && passi[ora].totale) {
         const resta = vivo.quanto_manca ? `, ${vivo.quanto_manca} per questo passo` : "";
-        carta.dataset.passoOra = `passo ${ora + 1} di ${passi.length}: ${passi[ora].titolo}, ${numero(passi[ora].fatti)} di ${numero(passi[ora].totale)}${resta}`;
+        carta.dataset.passoOra = `passo ${ora + 1} di ${passi.length}: ${passi[ora].titolo}, ${numero(passi[ora].fatti)} di ${numero(passi[ora].totale)}${resta}${vivo.fotogramma ? `, ${vivo.fotogramma}` : ""}`;
     } else delete carta.dataset.passoOra;
     const barra = carta.querySelector("[data-barra]");
     if (barra) barra.style.width = `${pct}%`;

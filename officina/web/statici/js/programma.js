@@ -7,6 +7,7 @@ const locale = () => window.pywebview && window.pywebview.api;
 let fisso = null;
 
 const PAZIENZA = 8000;
+const PAZIENZA_PER_AGGIORNARE = 90000;
 
 function entro(promessa, millisecondi) {
     let timer;
@@ -47,7 +48,7 @@ async function guardaSeEIlFisso() {
     }
     fisso = new Proxy({}, {
         get: (_, nome) => DAL_FISSO.has(nome)
-            ? (...argomenti) => chiediAlFisso(nome, argomenti).catch(() => ({ errore: "Il fisso non risponde." }))
+            ? (...argomenti) => chiediAlFisso(nome, argomenti, nome === "aggiorna_adesso" ? PAZIENZA_PER_AGGIORNARE : PAZIENZA).catch(() => ({ errore: "Il fisso non risponde." }))
             : locale()[nome],
     });
 }
@@ -70,6 +71,7 @@ function nomeDellaVersione(versione) {
 }
 
 let strisciaRimandata = null;
+let staPreparando = false;
 
 function aggiornamentoAParole(a) {
     if (a.canale === "sviluppo") {
@@ -198,7 +200,7 @@ function seguiLAggiornamento() {
 
 function mostraLaStriscia(a) {
     const striscia = document.getElementById("striscia-aggiornamento");
-    if (!striscia || !a) return;
+    if (!striscia || !a || staPreparando) return;
     const finale = a.canale === "finale" && a.trovato
         && ["da_chiedere", "scarico", "installo", "guasto"].includes(a.fase);
     const beta = a.canale === "beta" && a.trovato && ["pronto_alla_prossima", "installo"].includes(a.fase)
@@ -246,12 +248,35 @@ async function cercaAdesso() {
     }
 }
 
+function diceLaStriscia(testo, conITasti) {
+    const striscia = document.getElementById("striscia-aggiornamento");
+    if (!striscia || striscia.hidden) return;
+    striscia.querySelector('[data-aggiornamento="testo"]').textContent = testo;
+    striscia.querySelectorAll("button").forEach((b) => { b.hidden = !conITasti; });
+}
+
 async function aggiorna() {
-    const a = await api().aggiorna_adesso();
+    if (staPreparando) return;
+    staPreparando = true;
+    const dalleImpostazioni = tasto("aggiorna");
+    if (dalleImpostazioni) dalleImpostazioni.hidden = true;
+    const detto = fisso ? "Il fisso prepara l'aggiornamento…" : "Preparo l'aggiornamento…";
+    diceLaStriscia(detto, false);
+    scrivi("aggiornamento", detto);
+    let a = null;
+    try {
+        a = await api().aggiorna_adesso();
+    } catch (guasto) {
+        a = { errore: "Il programma non risponde adesso: riprova tra poco." };
+    }
+    staPreparando = false;
     if (a && a.errore) {
+        diceLaStriscia(a.errore, true);
         scrivi("aggiornamento", a.errore);
+        if (dalleImpostazioni) dalleImpostazioni.hidden = false;
         return;
     }
+    mostraLaStriscia(a);
     seguiLAggiornamento();
 }
 

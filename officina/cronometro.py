@@ -105,6 +105,20 @@ class Cronometro:
             pass
 
 
+class OgniTanto:
+
+    def __init__(self, fai, ogni: float = 0.5):
+        self._fai = fai
+        self._ogni = ogni
+        self._ultima = 0.0
+
+    def __call__(self, *argomenti) -> None:
+        adesso = time.monotonic()
+        if self._fai is not None and adesso - self._ultima >= self._ogni:
+            self._ultima = adesso
+            self._fai(*argomenti)
+
+
 def passo(cronometro: Cronometro | None, nome: str):
     if cronometro is None:
         return contextlib.nullcontext()
@@ -119,9 +133,9 @@ def _leggi(posto: Path) -> dict | None:
     return scritto if isinstance(scritto, dict) else None
 
 
-def _valida(misura) -> bool:
+def _valida(misura, anche_a_meta: bool = False) -> bool:
     return (isinstance(misura, dict) and isinstance(misura.get("scatti"), int)
-            and misura["scatti"] > 0 and isinstance(misura.get("totale"), (int, float))
+            and (misura["scatti"] > 0 or anche_a_meta) and isinstance(misura.get("totale"), (int, float))
             and misura["totale"] > 0 and isinstance(misura.get("secondi"), dict))
 
 
@@ -148,7 +162,8 @@ def _in_righe(misura: dict, etichette: dict[str, str], titolo: str) -> list[str]
     righe = [f"{titolo} · {misura.get('versione') or SENZA_VERSIONE} · scatti {scatti}"
              + (f" · foto e fotogrammi {quadri} · secondi l'uno {misura['totale'] / quadri:.3f}"
                 if isinstance(quadri, int) and quadri > 0 else "")
-             + f" · secondi per scatto {misura['totale'] / scatti:.3f}"]
+             + (f" · secondi per scatto {misura['totale'] / scatti:.3f}" if scatti else
+                f" · secondi {misura['totale']:.0f}")]
     for nome, valore in sorted(misura["secondi"].items(), key=lambda voce: -float(voce[1])):
         righe.append(f"  {etichette.get(nome, nome)}: {float(valore):.1f} s · "
                      f"{float(valore) / misura['totale'] * 100:.1f}%")
@@ -162,7 +177,7 @@ def dettagli(posto: Path, etichette: dict[str, str]) -> list[str]:
     scritto = _leggi(posto)
     if scritto is None:
         return []
-    righe = _in_righe(scritto, etichette, "ultima passata") if _valida(scritto) else []
+    righe = _in_righe(scritto, etichette, "ultima passata") if _valida(scritto, anche_a_meta=True) else []
     prima = scritto.get("prima")
     for misura in prima if isinstance(prima, list) else []:
         if _valida(misura):

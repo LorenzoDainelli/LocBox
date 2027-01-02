@@ -39,6 +39,8 @@ class Passi:
     def inizia(self, chiave: str) -> None:
         with self._lucchetto:
             self.adesso = chiave
+            for dove in ("fotogramma", "quadro", "quadri"):
+                self.altro.pop(dove, None)
             self.quanto_manca = ""
         self._pubblica()
 

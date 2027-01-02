@@ -213,3 +213,51 @@ def test_sam3_tiene_la_vista_solo_per_la_foto_detta(tmp_path):
     separatore.lascia()
     separatore.guarda(foto)
     assert (modello.viste, modello.intere) == (2, 1)
+
+
+def test_dentro_un_video_si_vede_a_che_fotogramma_si_e(archivio_vivo, monkeypatch):
+    from officina import cronometro
+    from officina.web import tecnici
+    from officina.web.strade import comune, intelligenza
+
+    monkeypatch.setattr(cronometro.OgniTanto.__init__, "__defaults__", (0.0,))
+    _parole(archivio_vivo)
+    separatore = Separatore()
+    for passata in (corpi_motore.Passata(archivio_vivo, rilevatore=Rilevatore(separatore),
+                                         intensita=100),
+                    lavoro_parti.Passata(archivio_vivo, cercatore=separatore),
+                    lavoro_oggetti.Passata(archivio_vivo, cercatore=separatore)):
+        visti = []
+
+        def al_passo(avanzamento, visti=visti):
+            dove = intelligenza._dove_nello_scatto(avanzamento)
+            if dove:
+                visti.append((dove["quadro"], dove["quadri"]))
+
+        passata.esegui(al_passo=al_passo)
+        assert visti and all(1 <= quadro <= quadri for quadro, quadri in visti)
+        assert max(quadro for quadro, _ in visti) > 1
+    testo = tecnici._intelligenza()
+    assert "tempi · oggetti" in testo and "tempi · parti del corpo" in testo
+    assert "parole cercate in ogni foto: 2" in testo
+
+    monkeypatch.setattr(comune, "passi_corpi", None)
+    monkeypatch.setattr(comune.lavoro_corpi, "numeri", {})
+    passata = lavoro_oggetti.Passata(archivio_vivo)
+    passata.avanzamento.quadro, passata.avanzamento.quadri = 39, 212
+    monkeypatch.setattr(passata, "esegui", lambda al_passo: al_passo(passata.avanzamento))
+    intelligenza._passa_gli_oggetti(passata)
+    assert comune.lavoro_corpi.numeri["fotogramma"] == "fotogramma 40 di 212"
+
+
+def test_una_passata_ferma_a_meta_del_primo_video_dice_gia_i_tempi(tmp_path):
+    import json
+
+    from officina import cronometro
+
+    posto = tmp_path / "tempi.json"
+    posto.write_text(json.dumps({"scatti": 0, "totale": 300.0, "secondi": {"cercare": 290.0},
+                                 "conti": {"fotogrammi": 100}, "versione": "x"}))
+    assert cronometro.dettagli(posto, {})[0] == (
+        "ultima passata · x · scatti 0 · foto e fotogrammi 100 · secondi l'uno 3.000"
+        " · secondi 300")

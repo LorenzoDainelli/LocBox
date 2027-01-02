@@ -147,6 +147,14 @@ def _quanto_manca(partito: float, fatti: int, totale: int, almeno: int = 3) -> s
     return avanzamento.quanto_manca()
 
 
+def _dove_nello_scatto(avanzamento) -> dict:
+    if avanzamento.quadri < 2:
+        return {}
+    quadro = min(avanzamento.quadro + 1, avanzamento.quadri)
+    return {"quadro": quadro, "quadri": avanzamento.quadri,
+            "fotogramma": f"fotogramma {quadro} di {avanzamento.quadri}"}
+
+
 def _guarda_i_corpi(passata) -> None:
 
     partito = time.monotonic()
@@ -159,6 +167,7 @@ def _guarda_i_corpi(passata) -> None:
             "totale": avanzamento.totale + avanzamento.gia_fatti,
             "corpi": avanzamento.corpi,
             "quanto_manca": manca,
+            **_dove_nello_scatto(avanzamento),
         })
 
     passi = passi_mod.Passi(comune.lavoro_corpi, PASSI_DEI_CORPI,
@@ -350,6 +359,7 @@ def _cerca_le_parti(passata_corpi) -> None:
             "totale": avanzamento.totale,
             "corpi": avanzamento.parti,
             "quanto_manca": manca,
+            **_dove_nello_scatto(avanzamento),
         })
 
     try:
@@ -397,6 +407,7 @@ def _passa_gli_oggetti(passata) -> None:
             "totale": avanzamento.totale,
             "corpi": avanzamento.trovati,
             "quanto_manca": manca,
+            **_dove_nello_scatto(avanzamento),
         })
 
     try:

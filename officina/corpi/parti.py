@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from officina import anticipo, registro
+from officina import anticipo, cronometro, registro
 from officina.archivio.database import tutti
 from officina.corpi import rilevatore as rilevatore_mod
 from officina.descrittori import torcia
@@ -23,12 +23,29 @@ LATO_DI_LAVORO = 2048
 NON_LETTO = -1
 
 
+FILE_DEI_TEMPI = "tempi-parti.json"
+ETICHETTE_DEI_TEMPI = {
+    "aprire": "aspettare la foto o il fotogramma",
+    "cercare": "cercare le parole (SAM 3)",
+}
+
+
+def _posto_dei_tempi(cartella_modelli) -> Path:
+    return rilevatore_mod.dove_stanno(cartella_modelli) / FILE_DEI_TEMPI
+
+
+def tempi_in_dettaglio(cartella_modelli) -> list[str]:
+    return cronometro.dettagli(_posto_dei_tempi(cartella_modelli), ETICHETTE_DEI_TEMPI)
+
+
 @dataclass
 class Avanzamento:
     fatti: int = 0
     saltati: int = 0
     parti: int = 0
     totale: int = 0
+    quadro: int = 0
+    quadri: int = 0
     motivi: dict[str, int] = field(default_factory=dict)
 
     def a_parole(self) -> str:
@@ -91,6 +108,16 @@ def quadri_di(archivio, scatto_id: int, solo_con_corpi: bool = True):
     return principale["id"], quadri()
 
 
+def quanti_quadri(archivio, scatto_id: int, solo_con_corpi: bool = True) -> int:
+    with archivio.lettura() as connessione:
+        con_corpi = {riga["fotogramma"] for riga in tutti(
+            connessione, "SELECT DISTINCT fotogramma FROM corpi WHERE scatto_id = ?", scatto_id)}
+        quadri = {riga["fotogramma"] for riga in tutti(
+            connessione, "SELECT DISTINCT fotogramma FROM impronte WHERE scatto_id = ? "
+            "AND inquadratura = 'intera'", scatto_id)}
+    return len(quadri & con_corpi if solo_con_corpi else quadri)
+
+
 class Passata:
 
     def __init__(self, archivio, cercatore=None,
@@ -102,6 +129,8 @@ class Passata:
         self._fermati = threading.Event()
         self._fuori = fermato
         self._saltati: set[int] = set()
+        self._cron = None
+        self._segna = cronometro.OgniTanto(None)
 
     def ferma(self) -> None:
         self._fermati.set()
@@ -119,6 +148,11 @@ class Passata:
         self.avanzamento.totale = self.quanti_mancano()
         if quanti:
             self.avanzamento.totale = min(self.avanzamento.totale, quanti)
+        self._segna = cronometro.OgniTanto(al_passo)
+        cron = self._cron = cronometro.Cronometro(
+            _posto_dei_tempi(self.archivio.dove.modelli) if self.avanzamento.totale else None,
+            versione=cronometro.versione_di_adesso())
+        cron.comincia()
         try:
             while not self.fermata:
                 resta = SCATTI_A_TURNO
@@ -143,11 +177,14 @@ class Passata:
                             break
                         self._fai(scatto_id, [p for p in parte_id if p in parole], parole,
                                   letture)
+                        cron.fatti(self.avanzamento.fatti)
                         if al_passo:
                             al_passo(self.avanzamento)
                 finally:
                     letture.close()
         finally:
+            cron.salva()
+            self._cron = None
             self.cercatore.spegni()
         registro.evento("parti.passata", fatti=self.avanzamento.fatti,
                         parti=self.avanzamento.parti, saltati=self.avanzamento.saltati)
@@ -156,6 +193,8 @@ class Passata:
     def _fai(self, scatto_id: int, da_cercare: list[int], parole: dict[int, str],
              letture: anticipo.Letture) -> None:
         pezzi = letture.di(scatto_id)
+        self.avanzamento.quadro = 0
+        self.avanzamento.quadri = quanti_quadri(self.archivio, scatto_id)
         try:
             trovate = self.cerca(da_cercare, parole, pezzi)
             file_id = letture.testa
@@ -198,7 +237,7 @@ class Passata:
 
     def cerca(self, da_cercare: list[int], parole: dict[int, str], pezzi):
         trovate: dict[int, list] = {parte_id: [] for parte_id in da_cercare}
-        for _, (numero, immagine) in pezzi:
+        for _, (numero, immagine) in self._scorri(pezzi):
             if self.fermata:
                 raise DaRifare("Fermato a metà.", codice="fermato")
             esito = self.cercatore.cerca(immagine, [parole[p] for p in da_cercare])
@@ -206,6 +245,20 @@ class Passata:
                 for riquadro, sicurezza in esito.get(parole[parte_id], []):
                     trovate[parte_id].append((numero, riquadro, sicurezza))
         return trovate
+
+    def _scorri(self, pezzi):
+        cron = self._cron
+        if cron is None:
+            yield from pezzi
+            return
+        for pezzo in cron.scorri(pezzi, "aprire"):
+            if self.avanzamento.quadri > 1:
+                self._segna(self.avanzamento)
+            with cron.passo("cercare"):
+                yield pezzo
+            self.avanzamento.quadro += 1
+            cron.conta("fotogrammi")
+            cron.fatti(self.avanzamento.fatti)
 
     def _salta(self, scatto_id: int, codice: str) -> None:
         self._saltati.add(scatto_id)
