@@ -1,8 +1,32 @@
 [
   {
-    "numero": 56,
+    "numero": 57,
     "versione": null,
-    "data": "1 gennaio",
+    "data": "2 gennaio",
+    "titolo": "I video degli snap si dividono e si uniscono a mano",
+    "semplice": [
+      [
+        "chip",
+        "Snap: se la scritta c'è in una sola delle due versioni, il confronto lo segnala e non dice più quale è migliore. Così una foto più nitida ma senza la scritta non sembra meglio della tua."
+      ],
+      [
+        "aggiungi",
+        "Snap: se LocBox ha unito due video diversi, Dividi li separa nel punto che scegli sulla barra. Se invece ne ha lasciato uno spezzato, Unisci al prossimo lo mette insieme. Con Ctrl Z torni indietro."
+      ],
+      [
+        "video",
+        "Snap: il tasto che ferma e fa ripartire il video non resta più vuoto."
+      ]
+    ],
+    "tecnico": [
+      "<code>snap/confronto.py</code> versione 2: oltre alla differenza media misura la zona più diversa, tollerando lo spostamento di un pixel. Il confronto si rifà da solo.",
+      "Dividi trasforma lo snap in una catena di pezzi senza toccare i file, e resta diviso anche rileggendo gli zip. Due video registrati in modo diverso non si uniscono, per non ricomprimerli."
+    ]
+  },
+  {
+    "numero": 56,
+    "versione": "2.0.0-beta.355",
+    "data": "2 gennaio",
     "titolo": "Gli snap di Snapchat si scelgono uno per uno",
     "semplice": [
       [

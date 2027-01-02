@@ -3,6 +3,7 @@ import { chiedi, manda } from "./comune.js";
 export const FILTRI = { tutti: "Da scegliere", dubbi: "Da controllare", gia: "Già in LocBox", si: "Tenuti", no: "Scartati" };
 export const CHI = ["Miei e ricevuti", "Solo miei", "Solo ricevuti"];
 
+const ATTESA_FRA_DUE = 600;
 const GIORNO = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", year: "numeric" });
 const ORA = new Intl.DateTimeFormat("it-IT", { hour: "numeric", minute: "2-digit" });
 
@@ -58,6 +59,32 @@ export class Snap {
         }
     }
 
+    coppia(c) {
+        return this.coppie.find((d) => d.prima === c.prima && d.dopo === c.dopo);
+    }
+
+    prossimo(x) {
+        const ultimo = x.parti.at(-1);
+        return this.voci.slice(this.voci.indexOf(x) + 1).find((v) => v.video && !v.rovinato && v.gia !== "sicuro"
+            && v.quando - ultimo.quando <= ATTESA_FRA_DUE && Math.abs(v.forma - x.forma) < .02
+            && (v.mio === null || x.mio === null || v.mio === x.mio));
+    }
+
+    async taglia(x, dopo) {
+        await this.fila;
+        let gia = 0;
+        const parte = x.parti.find((p) => (gia += p.durate.length) >= dopo);
+        if (gia > dopo) {
+            const { pezzi } = await manda(`/api/snap/${parte.id}/pezzi`);
+            for (const fatto of this.disfatti) for (const c of fatto.coppie) if (c.prima === parte.id) c.prima = pezzi.at(-1);
+            await this.leggi();
+        }
+        let prima = this.per.get(x.id);
+        for (let n = prima.durate.length; n < dopo; n += prima.durate.length) prima = this.dopo.get(prima.id);
+        this.fai([], [{ prima: prima.id, dopo: this.dopo.get(prima.id).id, risposta: "no" }], x.id);
+        await this.fila;
+    }
+
     domanda(x) {
         if (x.scelta !== null) return "";
         if (x.scritta_dubbia && x.scritte.length) return "scritta";
@@ -82,7 +109,10 @@ export class Snap {
     cambia(snap, coppie = []) {
         const prima = {
             snap: snap.map((v) => Object.fromEntries(Object.keys(v).map((k) => [k, this.per.get(v.id)[k]]))),
-            coppie: coppie.map((c) => ({ ...c, risposta: this.coppie.find((d) => d.prima === c.prima && d.dopo === c.dopo).risposta })),
+            coppie: coppie.map((c) => {
+                const nota = this.coppia(c);
+                return { ...c, risposta: nota ? nota.risposta : this.per.get(c.dopo).unito_a === c.prima ? "si" : "no" };
+            }),
         };
         for (const c of coppie) {
             const dopo = this.per.get(c.dopo);
@@ -94,7 +124,9 @@ export class Snap {
 
     metti(snap, coppie) {
         for (const c of coppie) {
-            this.coppie.find((d) => d.prima === c.prima && d.dopo === c.dopo).risposta = c.risposta;
+            const nota = this.coppia(c);
+            if (nota) nota.risposta = c.risposta;
+            else this.coppie.push({ ...c });
             const dopo = this.per.get(c.dopo);
             if (c.risposta === "si") Object.assign(dopo, { unito_a: c.prima, scelta: null });
             else if (dopo.unito_a === c.prima) dopo.unito_a = null;

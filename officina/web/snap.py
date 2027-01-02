@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import io
 import threading
 import time
@@ -23,6 +24,8 @@ NON_CI_SONO = "Non trovo più i file di Snapchat. Rimettili dov'erano, poi ripro
 STA_GIA_IMPORTANDO = "C'è già un'importazione in corso. Aspetta che finisca, poi riprova."
 STA_LAVORANDO = "Sto già lavorando agli snap. Aspetta che finisca."
 ROVINATO = "Questo snap è rovinato dentro lo zip: non si riesce a leggere."
+NON_SI_UNISCONO = ("Questi due video sono registrati in modo diverso: per unirli dovrei ricomprimerli e "
+                   "perderebbero qualità. Li lascio separati.")
 NESSUNO = "Prima scegli almeno uno snap da tenere."
 
 lavoro = lavori.Lavoro("gli snap di Snapchat", avvisa=True)
@@ -228,6 +231,25 @@ def da_guardare(archivio, quale: int) -> tuple[bytes, str]:
             while len(_uniti) > CAPIENZA:
                 _uniti.pop(next(iter(_uniti)))
     return pronto, "video/mp4"
+
+
+def a_pezzi(archivio, quale: int) -> list[int]:
+    if lavoro.sta_lavorando:
+        raise ErroreOfficina(STA_LAVORANDO)
+    with archivio.lettura() as connessione:
+        pezzi = scelta.i_suoi_pezzi(connessione, quale)
+    impronte = [hashlib.blake2b(_byte(p), digest_size=16).hexdigest() for p in pezzi]
+    with archivio.scrittura() as connessione:
+        return scelta.a_pezzi(connessione, quale, impronte)
+
+
+def controlla_che_si_uniscano(archivio, coppie: list[dict]) -> None:
+    with archivio.lettura() as connessione:
+        loro = [[*scelta.i_suoi_pezzi(connessione, prima), *scelta.i_suoi_pezzi(connessione, dopo)]
+                for prima, dopo in scelta.unite_a_mano(connessione, coppie)]
+    for pezzi in loro:
+        if not cuciture.si_attaccano([InMemoria(_byte(p)) for p in pezzi]):
+            raise ErroreOfficina(NON_SI_UNISCONO)
 
 
 def lo_strato(archivio, quale: int, numero: int) -> tuple[bytes, str]:

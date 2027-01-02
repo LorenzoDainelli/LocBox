@@ -181,3 +181,96 @@ def test_una_cartella_sbagliata_non_fa_perdere_le_scelte(archivio_pieno, prepara
     come = preparati.get("/api/snap").json()
     assert (come["guasto"], come["stato"]) == (esportazione.DATE_PERSE, "scelta")
     assert preparati.get("/api/snap/elenco").json() == elenco
+
+
+def _video(cliente):
+    return [x for x in cliente.get("/api/snap/elenco").json()["snap"] if x["video"]]
+
+
+def _codici(archivio, quale):
+    from officina.snap import scelta
+
+    with archivio.lettura() as connessione:
+        return [p.nome[13] for p in scelta.intero(connessione, quale).snap.pezzi]
+
+
+def test_un_video_si_divide_e_resta_diviso_anche_rileggendo_gli_zip(archivio_pieno, preparati, esportati):  # noqa: F811
+    from officina.web import snap
+
+    lungo, corto = (x["id"] for x in _video(preparati) if len(x["durate"]) > 1)
+    assert _codici(archivio_pieno, lungo) == ["c", "a", "b"]
+    intero = preparati.get(f"/snap/{lungo}/guarda").content
+    suoi = preparati.post(f"/api/snap/{lungo}/pezzi").json()["pezzi"]
+    assert suoi[0] == lungo and len(suoi) == 3
+    assert _codici(archivio_pieno, lungo) == ["c", "a", "b"]
+    assert preparati.get(f"/snap/{lungo}/guarda").content == intero
+    assert preparati.post(f"/api/snap/{lungo}/pezzi").json()["pezzi"] == [lungo]
+    taglio = {"prima": suoi[1], "dopo": suoi[2], "risposta": "no"}
+    assert preparati.post("/api/snap/scelte", json={"coppie": [taglio]}).status_code == 200
+    assert _codici(archivio_pieno, lungo) == ["c", "a"]
+    assert _codici(archivio_pieno, suoi[2]) == ["b"]
+    assert all(preparati.get(f"/snap/{q}/anteprima").status_code == 200 for q in suoi)
+    prima = preparati.get("/api/snap/elenco").json()
+    preparati.post("/snap/prepara", data={"percorso": str(esportati)}, follow_redirects=False)
+    snap.lavoro.aspetta_che_finisca(40)
+    assert snap.lavoro.guasto == ""
+    assert preparati.get("/api/snap/elenco").json() == prima
+    unito = {"prima": suoi[2], "dopo": corto, "risposta": "si"}
+    assert preparati.post("/api/snap/scelte", json={"coppie": [unito]}).status_code == 200
+    assert _codici(archivio_pieno, suoi[2]) == ["b", "e", "d"]
+    for sbagliata in ({"prima": lungo, "dopo": corto, "risposta": "si"},
+                      {"prima": corto, "dopo": suoi[2], "risposta": "si"}):
+        assert preparati.post("/api/snap/scelte", json={"coppie": [sbagliata]}).status_code >= 400
+    assert _codici(archivio_pieno, lungo) == ["c", "a"]
+
+
+def test_due_video_registrati_in_modo_diverso_non_si_uniscono(archivio_pieno, preparati, monkeypatch):
+    from officina.snap import cuciture
+    from officina.web import snap
+
+    lungo, corto = (x["id"] for x in _video(preparati) if len(x["durate"]) > 1)
+    monkeypatch.setattr(cuciture, "si_attaccano", lambda quali: False)
+    detto = preparati.post("/api/snap/scelte", headers={"Accept": "application/json"},
+                           json={"coppie": [{"prima": lungo, "dopo": corto, "risposta": "si"}]})
+    assert detto.status_code >= 400 and detto.json()["messaggio"] == snap.NON_SI_UNISCONO
+    assert _codici(archivio_pieno, lungo) == ["c", "a", "b"]
+
+
+def test_dividi_e_unisci_dalla_pagina(archivio_pieno, preparati, nuova):
+    giro, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
+    try:
+        pagina.goto("http://prova/snap")
+        pezzi = pagina.locator(".sn-dati")
+        conto = pagina.locator('.ba [data-k="tutti"] small')
+        aspetta(pezzi).to_contain_text("3 pezzi uniti in un video")
+        prima = int(conto.inner_text())
+        dividi, unisci = pagina.locator("[data-sn=dividi]"), pagina.locator("[data-sn=unisci]")
+        aspetta(dividi).to_contain_text("Dividi dopo il pezzo")
+        filo = pagina.locator(".sn-filo")
+        video = pagina.locator(".sn-vetro video")
+        _fino_a(lambda: video.evaluate("v => v.readyState > 1"))
+        gioca = pagina.locator("[data-sn=gioca]")
+        for quale in ("gioca", "pausa", "gioca", "pausa"):
+            gioca.click()
+            aspetta(gioca.locator(f'svg[data-icona="{quale}"]')).to_have_count(1)
+        filo.click(position={"x": filo.bounding_box()["width"] * 0.8, "y": 10})
+        aspetta(dividi).to_have_text("Dividi dopo il pezzo 2")
+        pagina.screenshot(path="/dev/shm/dividi.png")
+        dividi.click()
+        aspetta(pagina.locator("#sn-dice span")).to_have_text("Ora sono due video.")
+        aspetta(pezzi).to_contain_text("2 pezzi uniti in un video")
+        aspetta(conto).to_have_text(str(prima + 1))
+        aspetta(dividi).to_have_text("Dividi in due")
+        pagina.keyboard.press("Control+z")
+        aspetta(pezzi).to_contain_text("3 pezzi uniti in un video")
+        aspetta(conto).to_have_text(str(prima))
+        unisci.click()
+        aspetta(pezzi).to_contain_text("5 pezzi uniti in un video")
+        aspetta(conto).to_have_text(str(prima - 1))
+        _fino_a(lambda: video.evaluate("v => v.duration > 36"))
+        pagina.reload()
+        aspetta(pezzi).to_contain_text("5 pezzi uniti in un video")
+    finally:
+        browser.close()
+        giro.stop()
+    assert not errori

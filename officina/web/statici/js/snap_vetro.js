@@ -10,7 +10,7 @@ export function el(testo) {
     return foglio.content.firstElementChild;
 }
 
-export const icona = (quale) => document.querySelector(`#snap [data-icona="${quale}"]`).innerHTML;
+export const icona = (quale) => document.querySelector(`#snap template[data-icona="${quale}"]`).innerHTML;
 export const durata = (secondi) => {
     const interi = Math.round(secondi);
     return interi < 60 ? `${interi} s` : `${Math.floor(interi / 60)}:${String(interi % 60).padStart(2, "0")}`;
@@ -30,6 +30,8 @@ export class Vetro {
         this.giro = 0;
         this.con = Boolean(ricorda());
         this.pronte = [];
+        this.taglio = 1;
+        this.alTaglio = () => {};
     }
 
     forma(x) {
@@ -86,6 +88,8 @@ export class Vetro {
         const vetro = this.uno(x, corpo);
         this.nuovo = vetro.querySelector("video");
         this.tempi = x.tempi;
+        this.taglio = 1;
+        vetro.querySelector(".sn-filo b")?.classList.add("qui");
         return vetro;
     }
 
@@ -115,6 +119,7 @@ export class Vetro {
         const strati = vetro.querySelectorAll(".sn-strato");
         const passo = () => {
             filo.style.transform = `scaleX(${video.duration ? video.currentTime / video.duration : 0})`;
+            this.cercaIlTaglio(video, vetro);
             if (strati.length && this.tempi.length > 1) {
                 let pezzo = 0;
                 let gia = this.tempi[0];
@@ -124,6 +129,22 @@ export class Vetro {
             if (!video.paused && this.video === video) this.giro = requestAnimationFrame(passo);
         };
         passo();
+    }
+
+    cercaIlTaglio(video, vetro) {
+        if (this.tempi.length < 3) return;
+        let gia = 0;
+        let vicino = Infinity;
+        let quale = 1;
+        for (let n = 1; n < this.tempi.length; n += 1) {
+            gia += this.tempi[n - 1];
+            const lontano = Math.abs(video.currentTime - gia);
+            if (lontano < vicino) [vicino, quale] = [lontano, n];
+        }
+        if (quale === this.taglio) return;
+        this.taglio = quale;
+        vetro.querySelectorAll(".sn-filo b").forEach((b, n) => b.classList.toggle("qui", n === quale - 1));
+        this.alTaglio(quale, this.tempi.length);
     }
 
     gioca() {

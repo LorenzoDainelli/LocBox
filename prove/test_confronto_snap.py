@@ -94,6 +94,39 @@ def test_la_scritta_non_conta_nel_confronto(foto):
     assert confronto.foto(vecchia, madre, strato)["esito"] == confronto.NUOVO
 
 
+def _con_una_riga(immagine, fascia=True, testo="ciao"):
+    from PIL import ImageDraw, ImageFont
+
+    fatta = immagine.convert("RGB").copy()
+    penna = ImageDraw.Draw(fatta, "RGBA")
+    larga, alta = fatta.size
+    if fascia:
+        penna.rectangle((0, alta * 0.6, larga, alta * 0.655), fill=(0, 0, 0, 140))
+    penna.text((larga / 2, alta * 0.627), testo, fill=(255, 255, 255, 255), anchor="mm",
+               font=ImageFont.load_default(size=alta * (0.03 if fascia else 0.05)))
+    return fatta
+
+
+@pytest.mark.parametrize("fascia", [True, False])
+@pytest.mark.parametrize("scala", [1, 2])
+def test_se_la_scritta_sta_in_una_sola_non_si_dice_quale_e_meglio(foto, fascia, scala):
+    grande = foto.resize((LARGA * scala, ALTA * scala))
+    senza, con = _jpeg(grande, 90), _jpeg(_con_una_riga(foto, fascia), 70)
+    assert confronto.foto(con, senza)["esito"] == confronto.SCRITTA
+    assert confronto.foto(senza, con)["esito"] == confronto.SCRITTA
+
+
+def test_la_stessa_scritta_fusa_in_tutte_e_due_si_confronta(foto):
+    madre = _jpeg(_con_una_riga(foto), 90)
+    assert confronto.foto(_jpeg(_letta(madre), 60), madre)["esito"] == confronto.NUOVO
+
+
+def test_un_video_senza_la_scritta_non_e_meglio():
+    con = [numpy.asarray(_con_una_riga(Image.fromarray(q))) for q in _quadri()]
+    detto = confronto.video(InMemoria(_video(con, 30)), [InMemoria(_video(_quadri(), 18))], {})
+    assert detto["esito"] == confronto.SCRITTA
+
+
 def test_un_video_unito_senza_ricomprimere_ha_le_stesse_immagini():
     pezzi = [_video(_quadri(3), 20), _video(_quadri(4), 20)]
     unito = io.BytesIO()

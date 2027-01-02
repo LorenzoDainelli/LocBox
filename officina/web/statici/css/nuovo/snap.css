@@ -30,6 +30,7 @@
 .sn-filo::before { content: ""; position: absolute; inset: 8px 0; border-radius: 3px; background: rgba(0, 0, 0, .5); }
 .sn-filo i { position: absolute; inset: 8px 0; border-radius: 3px; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
 .sn-filo b { position: absolute; top: 5px; bottom: 5px; width: 2px; margin-left: -1px; background: var(--accento); }
+.sn-filo b.qui { top: 1px; bottom: 1px; width: 4px; margin-left: -2px; }
 .sn-az { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sn .sn-az > button { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 16px; border-radius: 10px; font-size: 18px; font-weight: 600; white-space: nowrap; transition: background .18s, translate .24s var(--elastica); }
 .sn .sn-az > button svg { width: 22px; height: 22px; }

@@ -4,11 +4,11 @@ import hashlib
 import io
 from collections.abc import Callable
 
-VERSIONE = "1"
-IDENTICO, STESSE, PARI, NUOVO, VECCHIO, TAGLIATO, NON_SO = (
+VERSIONE = "2"
+IDENTICO, STESSE, PARI, NUOVO, VECCHIO, TAGLIATO, SCRITTA, NON_SO = (
     "identico", "stesse immagini", "pari", "meglio il nuovo", "meglio il vecchio",
-    "inquadratura diversa", "non si confronta")
-ESITI = (IDENTICO, STESSE, PARI, NUOVO, VECCHIO, TAGLIATO, NON_SO)
+    "inquadratura diversa", "scritta diversa", "non si confronta")
+ESITI = (IDENTICO, STESSE, PARI, NUOVO, VECCHIO, TAGLIATO, SCRITTA, NON_SO)
 STESSA_FORMA = 0.012
 QUASI_NIENTE = 0.6
 DERIVA = 0.5
@@ -21,6 +21,9 @@ INTORNO = 0.35
 TROPPO_LONTANI = 12.0
 ATTORNO_ALLA_SCRITTA = 15
 ABBASTANZA_LIBERA = 0.1
+LATO_A_ZONE = 120
+ZONA = 5
+ZONA_DIVERSA = 14.0
 
 
 def _luce(immagine):
@@ -73,6 +76,24 @@ def _quanto_piu_ricca(vecchia, nuova, strato: bytes | None) -> tuple[float, floa
     return max(fuori, key=lambda v: max(v[0], 1 / max(v[0], 1e-3)))
 
 
+def _zona_piu_diversa(una, altra, strato: bytes | None) -> float:
+    import cv2
+    import numpy
+    from PIL import Image
+
+    misura = LATO_A_ZONE, max(ZONA, round(LATO_A_ZONE * una.height / una.width))
+    a, b = (_luce(i.resize(misura, Image.Resampling.BOX)) for i in (una, altra))
+    dove = _libera(strato, misura)
+    if not dove.any():
+        return 0.0
+    b = b + numpy.median((a - b)[dove])
+    vicini = numpy.ones((3, 3), numpy.uint8)
+    sopra = numpy.maximum(a - cv2.dilate(b, vicini), b - cv2.dilate(a, vicini))
+    sotto = numpy.maximum(cv2.erode(b, vicini) - a, cv2.erode(a, vicini) - b)
+    scarto = numpy.maximum(0, numpy.maximum(sopra, sotto)) * dove
+    return float(cv2.blur(scarto, (ZONA, ZONA)).max())
+
+
 def _stessa_forma(una, altra) -> bool:
     return abs(una.width / una.height / (altra.width / altra.height) - 1) <= STESSA_FORMA
 
@@ -121,6 +142,10 @@ def foto(vecchia: bytes, nuova: bytes, strato: bytes | None = None) -> dict:
         return {"esito": NON_SO, **misure}
     ricchezza, distanza = visto
     fuori = {**misure, "distanza": round(distanza, 2), "ricchezza": round(ricchezza, 3)}
+    zona = _zona_piu_diversa(una, altra, strato)
+    fuori["zona"] = round(zona, 1)
+    if zona > ZONA_DIVERSA:
+        return {"esito": SCRITTA, **fuori}
     if distanza < QUASI_NIENTE and stessa_misura:
         return {"esito": PARI, **fuori}
     if stessa_misura:
@@ -186,7 +211,7 @@ def video(vecchio, pezzi: list, strati: dict[int, bytes],
               "durata_nuovo": round(sum(d for _, d in nuovi), 2)}
     if quanti >= STESSI_PACCHETTI:
         return {"esito": STESSE, **misure}
-    ricchezze, distanze, passato = [], [], 0.0
+    ricchezze, distanze, zone, passato = [], [], [], 0.0
     for n, (pezzo, (_, lungo)) in enumerate(zip(pezzi, nuovi, strict=True)):
         for punto in PUNTI[n % 2::2] if len(pezzi) > 1 else PUNTI:
             if basta():
@@ -201,15 +226,19 @@ def video(vecchio, pezzi: list, strati: dict[int, bytes],
                         "nuovo": list(miei[0].size)}
             misure |= {"vecchio": list(loro[0].size), "nuovo": list(miei[0].size)}
             for quadro in miei:
-                visto = _quanto_piu_ricca(_il_gemello(quadro, loro), quadro, strati.get(n))
+                gemello = _il_gemello(quadro, loro)
+                visto = _quanto_piu_ricca(gemello, quadro, strati.get(n))
                 if visto is not None:
                     ricchezze.append(visto[0])
                     distanze.append(visto[1])
+                    zone.append(_zona_piu_diversa(gemello, quadro, strati.get(n)))
         passato += lungo
     if not ricchezze or float(numpy.median(distanze)) > TROPPO_LONTANI:
         return {"esito": NON_SO, **misure}
     ricchezza = float(numpy.median(ricchezze))
-    return {"esito": _giudica(ricchezza, PIU_RICCO), **misure, "ricchezza": round(ricchezza, 3),
+    zona = float(numpy.median(zone))
+    esito = SCRITTA if zona > ZONA_DIVERSA else _giudica(ricchezza, PIU_RICCO)
+    return {"esito": esito, **misure, "ricchezza": round(ricchezza, 3), "zona": round(zona, 1),
             "distanza": round(float(numpy.median(distanze)), 2)}
 
 

@@ -61,11 +61,17 @@ def api_scelte(scelte: Annotated[dict, Body()]):
     if snap.lavoro.sta_lavorando:
         raise ErroreOfficina(snap.STA_LAVORANDO)
     try:
+        snap.controlla_che_si_uniscano(accesso.aperto(), scelte.get("coppie") or [])
         with accesso.aperto().scrittura() as connessione:
             scelta.scegli(connessione, scelte.get("snap") or [], scelte.get("coppie") or [])
     except (KeyError, TypeError, ValueError, AttributeError) as guasto:
         raise ErroreOfficina(scelta.NON_VALIDA) from guasto
     return {"fatto": True}
+
+
+@strada.post("/api/snap/{quale}/pezzi")
+def api_pezzi(quale: int):
+    return {"pezzi": snap.a_pezzi(accesso.aperto(), quale)}
 
 
 @strada.post("/api/snap/arrivo", dependencies=qui_o_portatile)

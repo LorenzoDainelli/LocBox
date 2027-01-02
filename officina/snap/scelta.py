@@ -19,6 +19,7 @@ STATO = "snap_export"
 SI, NO = "si", "no"
 SCELTE = (SI, NO, None)
 DIVERSO = "no"
+DIVISA = "divisa:"
 GIA = (SICURO, FORSE, DIVERSO, None)
 SCRIVI = {
     "scelta": "UPDATE snap SET scelta = ? WHERE id = ? AND importato_il IS NULL",
@@ -56,38 +57,95 @@ def chiave_di(snap: Snap, impronte: dict[int, str]) -> str:
     return conto.hexdigest()
 
 
+def _metti(connessione: sqlite3.Connection, uno: Snap, piano: Piano, forme: dict[str, float],
+           suo: Riscontro | None) -> int:
+    anteprima = piano.impronte[id(uno.pezzi[0])]
+    return connessione.execute(
+        "INSERT INTO snap (chiave, quando, video, mio, durate, forma, pezzi, strati, "
+        "anteprima, rovinato, scritta_dubbia, gia, gia_scatto) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (chiave) DO UPDATE SET "
+        "quando = excluded.quando, mio = excluded.mio, durate = excluded.durate, "
+        "pezzi = excluded.pezzi, strati = excluded.strati, rovinato = excluded.rovinato, "
+        "qui = 1, "
+        "gia = CASE WHEN gia = 'no' OR gia = 'sicuro' AND gia_scatto IS NOT NULL "
+        "THEN gia ELSE excluded.gia END, "
+        "gia_scatto = CASE WHEN gia = 'no' OR gia = 'sicuro' AND gia_scatto IS NOT NULL "
+        "THEN gia_scatto ELSE excluded.gia_scatto END RETURNING id",
+        (chiave_di(uno, piano.impronte), uno.quando, int(uno.e_video),
+         None if uno.mio is None else int(uno.mio),
+         json.dumps([round(piano.visti[id(p)].durata, 2) if id(p) in piano.visti else 0
+                     for p in uno.pezzi]),
+         forme.get(anteprima, 0.5625),
+         json.dumps([_scrivi_un_pezzo(p) for p in uno.pezzi]),
+         json.dumps({n: _scrivi_un_pezzo(p) for n, p in uno.strati.items()}),
+         anteprima, int("non si legge" in uno.dubbi), int("scritta" in uno.dubbi),
+         suo.come if suo else None, suo.scatto_id if suo else None)).fetchone()[0]
+
+
+def _gia_divisa(connessione: sqlite3.Connection, chiave: str) -> bool:
+    return connessione.execute("SELECT 1 FROM snap WHERE chiave = ?",
+                               (DIVISA + chiave,)).fetchone() is not None
+
+
 def salva(connessione: sqlite3.Connection, piano: Piano, forme: dict[str, float],
           gia: dict[int, Riscontro]) -> None:
     connessione.execute("UPDATE snap SET qui = 0")
-    righe: dict[int, int] = {}
+    righe: dict[int, tuple[int, int]] = {}
     for uno in piano.snap:
-        prima = uno.pezzi[0]
-        anteprima = piano.impronte[id(prima)]
-        suo = gia.get(id(uno))
-        righe[id(uno)] = connessione.execute(
-            "INSERT INTO snap (chiave, quando, video, mio, durate, forma, pezzi, strati, "
-            "anteprima, rovinato, scritta_dubbia, gia, gia_scatto) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (chiave) DO UPDATE SET "
-            "quando = excluded.quando, mio = excluded.mio, durate = excluded.durate, "
-            "pezzi = excluded.pezzi, strati = excluded.strati, rovinato = excluded.rovinato, "
-            "qui = 1, "
-            "gia = CASE WHEN gia = 'no' OR gia = 'sicuro' AND gia_scatto IS NOT NULL "
-            "THEN gia ELSE excluded.gia END, "
-            "gia_scatto = CASE WHEN gia = 'no' OR gia = 'sicuro' AND gia_scatto IS NOT NULL "
-            "THEN gia_scatto ELSE excluded.gia_scatto END RETURNING id",
-            (chiave_di(uno, piano.impronte), uno.quando, int(uno.e_video),
-             None if uno.mio is None else int(uno.mio),
-             json.dumps([round(piano.visti[id(p)].durata, 2) if id(p) in piano.visti else 0
-                         for p in uno.pezzi]),
-             forme.get(anteprima, 0.5625),
-             json.dumps([_scrivi_un_pezzo(p) for p in uno.pezzi]),
-             json.dumps({n: _scrivi_un_pezzo(p) for n, p in uno.strati.items()}),
-             anteprima, int("non si legge" in uno.dubbi), int("scritta" in uno.dubbi),
-             suo.come if suo else None, suo.scatto_id if suo else None)).fetchone()[0]
+        parti = [uno]
+        if len(uno.pezzi) > 1 and _gia_divisa(connessione, chiave_di(uno, piano.impronte)):
+            parti = [Snap([p], {0: uno.strati[n]} if n in uno.strati else {}, uno.dubbi)
+                     for n, p in enumerate(uno.pezzi)]
+        sue = [_metti(connessione, parte, piano, forme, None if n else gia.get(id(uno)))
+               for n, parte in enumerate(parti)]
+        righe[id(uno)] = sue[0], sue[-1]
     for uno in piano.snap:
         for dopo in uno.forse_segue:
             connessione.execute("INSERT OR IGNORE INTO snap_coppie (prima, dopo) VALUES (?, ?)",
-                                (righe[id(uno)], righe[id(dopo)]))
+                                (righe[id(uno)][1], righe[id(dopo)][0]))
+
+
+def a_pezzi(connessione: sqlite3.Connection, quale: int, impronte: list[str]) -> list[int]:
+    riga = connessione.execute("SELECT * FROM snap WHERE id = ? AND qui = 1 AND importato_il IS NULL",
+                               (quale,)).fetchone()
+    if riga is None:
+        raise ErroreOfficina(NON_C_E)
+    pezzi, strati, durate = (json.loads(riga[c]) for c in ("pezzi", "strati", "durate"))
+    if len(pezzi) < 2:
+        return [quale]
+    if len(pezzi) != len(impronte):
+        raise ErroreOfficina(NON_C_E)
+    chiavi = []
+    for n, (scritto, impronta) in enumerate(zip(pezzi, impronte, strict=True)):
+        pezzo = _leggi_un_pezzo(scritto)
+        suo = {0: _leggi_un_pezzo(strati[str(n)])} if str(n) in strati else {}
+        chiavi.append(chiave_di(Snap([pezzo], suo), {id(pezzo): impronta}))
+    for chiave in (*chiavi, DIVISA + riga["chiave"]):
+        connessione.execute("UPDATE snap SET chiave = 'vecchia:' || id || ':' || chiave, qui = 0 "
+                            "WHERE chiave = ? AND id <> ?", (chiave, quale))
+    nuova = ("INSERT INTO snap (chiave, quando, video, mio, durate, forma, pezzi, strati, anteprima, "
+             "rovinato, scritta_dubbia, scritta, unito_a, qui) "
+             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+    comuni = riga["rovinato"], riga["scritta_dubbia"], riga["scritta"]
+    connessione.execute(nuova, (
+        DIVISA + riga["chiave"], riga["quando"], riga["video"], riga["mio"], riga["durate"],
+        riga["forma"], riga["pezzi"], riga["strati"], riga["anteprima"], *comuni, None, 0)).fetchone()
+    dopo = connessione.execute("SELECT id FROM snap WHERE unito_a = ?", (quale,)).fetchall()
+    suoi = [quale]
+    for n, chiave in enumerate(chiavi):
+        strato = json.dumps({0: strati[str(n)]} if str(n) in strati else {})
+        mie = json.dumps([durate[n]]), json.dumps([pezzi[n]]), strato, impronte[n]
+        if not n:
+            connessione.execute("UPDATE snap SET chiave = ?, durate = ?, pezzi = ?, strati = ?, "
+                                "anteprima = ?, nome = NULL WHERE id = ?", (chiave, *mie, quale))
+            continue
+        suoi.append(connessione.execute(nuova, (
+            chiave, _leggi_un_pezzo(pezzi[n]).quando, riga["video"], riga["mio"], mie[0],
+            riga["forma"], *mie[1:], *comuni, suoi[-1], 1)).fetchone()[0])
+    connessione.executemany("UPDATE snap SET unito_a = ? WHERE id = ?",
+                            [(suoi[-1], r[0]) for r in dopo])
+    connessione.execute("UPDATE snap_coppie SET prima = ? WHERE prima = ?", (suoi[-1], quale))
+    return suoi
 
 
 def elenco(connessione: sqlite3.Connection) -> dict:
@@ -134,15 +192,39 @@ def scegli(connessione: sqlite3.Connection, snap: list[dict], coppie: list[dict]
             raise ErroreOfficina(NON_VALIDA)
         if not connessione.execute("UPDATE snap_coppie SET risposta = ? WHERE prima = ? AND dopo = ?",
                                    (risposta, prima, dopo)).rowcount:
-            raise ErroreOfficina(NON_C_E)
+            _coppia_a_mano(connessione, prima, dopo, risposta)
+        connessione.execute("UPDATE snap SET nome = NULL WHERE id = ?",
+                            (_catena(connessione, prima)[-1],))
         if risposta == SI:
-            if dopo in _catena(connessione, prima):
+            connessione.execute("UPDATE snap SET unito_a = NULL WHERE unito_a = ? AND qui = 0", (prima,))
+            if dopo in _catena(connessione, prima) or connessione.execute(
+                    "SELECT 1 FROM snap WHERE unito_a = ? AND id <> ? "
+                    "OR id = ? AND unito_a IS NOT NULL AND unito_a <> ?",
+                    (prima, dopo, dopo, prima)).fetchone():
                 raise ErroreOfficina(NON_VALIDA)
             connessione.execute("UPDATE snap SET unito_a = ?, scelta = NULL WHERE id = ?",
                                 (prima, dopo))
         else:
             connessione.execute("UPDATE snap SET unito_a = NULL WHERE id = ? AND unito_a = ?",
                                 (dopo, prima))
+
+
+def _coppia_a_mano(connessione: sqlite3.Connection, prima: int, dopo: int,
+                   risposta: str | None) -> None:
+    if prima == dopo or risposta is None:
+        raise ErroreOfficina(NON_VALIDA)
+    quanti = connessione.execute("SELECT count(*) FROM snap WHERE id IN (?, ?) AND video = 1 "
+                                 "AND qui = 1 AND importato_il IS NULL", (prima, dopo)).fetchone()[0]
+    if quanti != 2:
+        raise ErroreOfficina(NON_C_E)
+    connessione.execute("INSERT INTO snap_coppie (prima, dopo, risposta) VALUES (?, ?, ?)",
+                        (prima, dopo, risposta))
+
+
+def unite_a_mano(connessione: sqlite3.Connection, coppie: list[dict]) -> list[tuple[int, int]]:
+    return [(int(c["prima"]), int(c["dopo"])) for c in coppie if c.get("risposta") == SI
+            and not connessione.execute("SELECT 1 FROM snap_coppie WHERE prima = ? AND dopo = ?",
+                                        (int(c["prima"]), int(c["dopo"]))).fetchone()]
 
 
 def _catena(connessione: sqlite3.Connection, da: int) -> list[int]:
@@ -170,6 +252,13 @@ def intero(connessione: sqlite3.Connection, quale: int, con_la_scritta: bool | N
         ora = connessione.execute("SELECT * FROM snap WHERE unito_a = ? ORDER BY quando, id",
                                   (ora["id"],)).fetchone()
     return Voce(riga["id"], snap, riga["nome"], scritta)
+
+
+def i_suoi_pezzi(connessione: sqlite3.Connection, quale: int) -> list[Pezzo]:
+    riga = connessione.execute("SELECT pezzi FROM snap WHERE id = ?", (quale,)).fetchone()
+    if riga is None:
+        raise ErroreOfficina(NON_C_E)
+    return [_leggi_un_pezzo(p) for p in json.loads(riga["pezzi"])]
 
 
 def da_importare(connessione: sqlite3.Connection) -> list[int]:

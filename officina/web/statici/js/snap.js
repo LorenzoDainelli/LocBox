@@ -67,6 +67,8 @@ function dati_(x) {
     return el(`<div class="sn-dati"><h2>${titolo || x.giorno}</h2>${righe.map((r) => `<p>${r}</p>`).join("")}${note.map((r) => `<p class="sn-nota">${r}</p>`).join("")}</div>`);
 }
 
+const diviso = (dopo, quanti) => (quanti === 2 ? "Dividi in due" : `Dividi dopo il pezzo ${dopo}`);
+
 function tasti(x) {
     const domanda = dati.domanda(x);
     const due = (si, no) => el(`<div class="sn-az"><button class="sn-si" type="button" data-sn="risposta" data-k="si">${icona("si")}${si}</button><button class="sn-no" type="button" data-sn="risposta" data-k="no">${icona("no")}${no}</button></div>`);
@@ -75,7 +77,10 @@ function tasti(x) {
     if (domanda === "scritta") return due("Sì, è la sua", "No, toglila");
     if (x.gia === "sicuro" && x.scelta !== "si") return el('<div class="sn-az"><button class="sn-pic" type="button" data-sn="si">Aggiungilo lo stesso</button></div>');
     const scritta = x.scritte.length ? `<button class="sn-pic" type="button" data-sn="scritta">${x.scritta ? "Togli la scritta" : "Rimetti la scritta"}</button>` : "";
-    return el(`<div class="sn-az"><button class="sn-si" type="button" data-sn="si" aria-pressed="${x.scelta === "si"}" aria-keyshortcuts="ArrowUp">${icona("si")}${x.scelta === "si" ? "Tenuto" : "Lo tengo"}</button><button class="sn-no" type="button" data-sn="no" aria-pressed="${x.scelta === "no"}" aria-keyshortcuts="ArrowDown">${icona("no")}${x.scelta === "no" ? "Scartato" : "Questo no"}</button>${scritta}</div>`);
+    const libero = x.video && !x.rovinato && x.gia !== "sicuro";
+    const dividi = libero && x.tempi.length > 1 ? `<button class="sn-pic" type="button" data-sn="dividi">${diviso(1, x.tempi.length)}</button>` : "";
+    const unisci = libero && dati.prossimo(x) ? '<button class="sn-pic" type="button" data-sn="unisci">Unisci al prossimo</button>' : "";
+    return el(`<div class="sn-az"><button class="sn-si" type="button" data-sn="si" aria-pressed="${x.scelta === "si"}" aria-keyshortcuts="ArrowUp">${icona("si")}${x.scelta === "si" ? "Tenuto" : "Lo tengo"}</button><button class="sn-no" type="button" data-sn="no" aria-pressed="${x.scelta === "no"}" aria-keyshortcuts="ArrowDown">${icona("no")}${x.scelta === "no" ? "Scartato" : "Questo no"}</button>${scritta}${dividi}${unisci}</div>`);
 }
 
 function vuoto() {
@@ -249,11 +254,37 @@ function rispondi(si) {
     avvisa({ pezzi: si ? "Uniti in un video solo." : "Restano due video.", stesso: si ? "Segnato: ce l'hai già." : "È tra quelli da scegliere.", scritta: si ? "La scritta resta." : "Scritta tolta." }[domanda]);
 }
 
-function annulla() {
+async function ricuci(fai, detto) {
+    const x = corrente();
+    if (!x || occupato) return;
+    zitto();
+    occupato = true;
+    let bene = true;
+    const guaio = dati.guaio;
+    dati.guaio = (errore) => {
+        bene = false;
+        return guaio(errore);
+    };
+    try {
+        await fai(x);
+        await dati.fila;
+    } catch (errore) { await dati.guaio(errore); }
+    dati.guaio = guaio;
+    occupato = false;
+    if (!bene) return;
+    ora = x.id;
+    disegna(0);
+    avvisa(detto);
+}
+
+async function annulla() {
     if (occupato) return;
     zitto();
     const quale = dati.annulla();
     if (quale === null) return;
+    occupato = true;
+    await dati.fila;
+    occupato = false;
     const x = dati.per.get(quale);
     if (x?.parti && !dati.va(x, filtro)) filtro = Object.keys(FILTRI).find((k) => dati.va(x, k)) || "tutti";
     ora = quale;
@@ -276,6 +307,8 @@ const FAI = {
         b.textContent = x.scritta ? "Togli la scritta" : "Rimetti la scritta";
         testa();
     },
+    dividi: () => ricuci((x) => dati.taglia(x, vetro.taglio), "Ora sono due video."),
+    unisci: () => ricuci((x) => dati.fai([], [{ prima: x.parti.at(-1).id, dopo: dati.prossimo(x).id, risposta: "si" }], x.id), "Uniti in un video solo."),
     gioca: () => vetro.gioca(),
     suono: () => vetro.suono(),
     salta: (b, evento) => vetro.salta(b, evento),
@@ -420,6 +453,11 @@ async function segui() {
         mostra(el('<div class="sn-vuoto"><h2>Nessuno snap da scegliere</h2><p>In Aggiungi scatti scegli la cartella con gli zip di Snapchat: LocBox li riconosce da solo.</p><div class="sn-riga"><a class="tasto-comando principale" href="/importazione">Vai ad Aggiungi scatti</a></div></div>'));
     }
 }
+
+vetro.alTaglio = (dopo, quanti) => {
+    const tasto = corpo.querySelector("[data-sn=dividi]");
+    if (tasto) tasto.textContent = diviso(dopo, quanti);
+};
 
 dati.guaio = async (errore) => {
     dati.disfatti = [];
