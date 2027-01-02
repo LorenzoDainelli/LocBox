@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from officina.importazione import metadati
+
 DURATA_MASSIMA_LIVE_MS = 4500
 
 TOLLERANZA_SECONDI = 4
@@ -86,6 +88,8 @@ class Indizi:
 
 
 def confronta(video: Candidato, foto: Candidato) -> Indizi:
+    if any(metadati.SNAP_SISTEMATO.match(uno.nome) for uno in (video, foto)):
+        return Indizi(nome=False, istante=False, identificatore=False)
     stesso_identificatore = bool(
         video.identificatore_ios
         and foto.identificatore_ios

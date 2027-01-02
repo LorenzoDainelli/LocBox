@@ -136,8 +136,6 @@ class Sceglitore:
         self._chi_segue = None
         self._filmato = None
         self._chiave_del_filmato: str | None = None
-        self._vicino = None
-        self._chiave_del_vicino: str | None = None
 
     @property
     def dispositivo(self) -> str | None:
@@ -195,7 +193,6 @@ class Sceglitore:
         if self.ha_il_filmato(chiave):
             return self._filmato
         self._filmato, self._chiave_del_filmato = None, None
-        self._vicino, self._chiave_del_vicino = None, None
         self._guardate.clear()
         if salvati is not None:
             pronto = filmato.Filmato.da_salvati(percorso, *salvati)
@@ -205,26 +202,14 @@ class Sceglitore:
         self._filmato, self._chiave_del_filmato = pronto, chiave
         return pronto
 
-    def _da_vicino(self, chiave: str, percorso, pronto, quali: list, al_passo, fermati):
-        from officina.ritocco import da_vicino
-
-        suo = f"{chiave}#{da_vicino.segno(quali)}"
-        if self._chiave_del_vicino != suo:
-            self._vicino, self._chiave_del_vicino = None, None
-            self._vicino = da_vicino.DaVicino(pronto, percorso, quali,
-                                              fermati or (lambda: False), al_passo)
-            self._chiave_del_vicino = suo
-        return self._vicino, suo
-
     def segui(self, chiave: str, percorso: Path, scelte: dict, tratti: list,
               sulla_scheda: bool, al_fotogramma, al_passo=None, fermati=None,
               salvati=None, opzioni: dict | None = None) -> dict:
-        from officina.ritocco import da_vicino, due_pezzi, segui
+        from officina.ritocco import due_pezzi, segui
 
         pronto = self.prepara(chiave, percorso, al_passo, fermati, salvati)
         piene = piene_per_misura(scelte, pronto.larghezza, pronto.altezza)
         opzioni = dict(opzioni or {})
-        quali = opzioni.pop(da_vicino.DA_VICINO, None)
         if self._modello is not None:
             self._spegni_solo_l_immagine()
         if self._chi_segue is None:
@@ -233,24 +218,8 @@ class Sceglitore:
         if (opzioni or {}).get(due_pezzi.DUE_PEZZI):
             opzioni = {**opzioni, due_pezzi.DUE_PEZZI: piene_per_misura(
                 opzioni[due_pezzi.DUE_PEZZI], pronto.larghezza, pronto.altezza)}
-        guardato, sua, manda = pronto, chiave, al_fotogramma
-        if quali:
-            guardato, sua = self._da_vicino(chiave, percorso, pronto, quali, al_passo, fermati)
-            piene = {f: da_vicino.avvicina(piena, quali[f]) for f, piena in piene.items()}
-            if opzioni.get(due_pezzi.DUE_PEZZI):
-                opzioni[due_pezzi.DUE_PEZZI] = {
-                    f: da_vicino.avvicina(piena, quali[f])
-                    for f, piena in opzioni[due_pezzi.DUE_PEZZI].items()}
-
-            def manda(indice: int, da: int, maschera: bytes, sicurezza: float, *altre) -> None:
-                def intera(dati: bytes) -> bytes:
-                    return da_vicino.allontana(dati, quali[indice], pronto.larghezza,
-                                               pronto.altezza)
-
-                al_fotogramma(indice, da, intera(maschera), sicurezza,
-                              *(tuple(map(intera, voci)) for voci in altre))
-        fatti = self._chi_segue.segui(guardato, piene, list(tratti), manda,
-                                      fermati or segui._mai, sua, opzioni or None)
+        fatti = self._chi_segue.segui(pronto, piene, list(tratti), al_fotogramma,
+                                      fermati or segui._mai, chiave, opzioni or None)
         return {"fatti": fatti, "dove": self._chi_segue.dove(), "quanti": pronto.quanti,
                 "larghezza": pronto.larghezza, "altezza": pronto.altezza}
 

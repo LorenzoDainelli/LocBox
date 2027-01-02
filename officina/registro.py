@@ -14,6 +14,7 @@ VOCABOLARIO = frozenset({
     "heic", "heif", "jpeg", "png", "tiff", "webp", "avif", "gif", "bmp", "dng",
     "mov", "mp4", "m4v", "avi", "mkv",
     "exif", "xmp", "quicktime", "manuale", "dedotta", "nessuna", "contenuto", "nome", "file",
+    "snapchat",
     "istante", "identificatore",
     "corrotto", "heif_tagliato", "troppo_piccolo", "estensione_bugiarda", "vuoto",
     "permesso_negato",

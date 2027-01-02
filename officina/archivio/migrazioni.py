@@ -2451,6 +2451,38 @@ def _versione_119(connessione: sqlite3.Connection) -> None:
         "WHERE genere = 'video' HAVING max(id) IS NOT NULL")
 
 
+def _versione_123(connessione: sqlite3.Connection) -> None:
+    connessione.execute(
+        "CREATE TABLE snap ("
+        "id INTEGER PRIMARY KEY, "
+        "chiave TEXT NOT NULL UNIQUE, "
+        "quando INTEGER NOT NULL, "
+        "video INTEGER NOT NULL, "
+        "mio INTEGER, "
+        "durate TEXT NOT NULL, "
+        "forma REAL NOT NULL, "
+        "pezzi TEXT NOT NULL, "
+        "strati TEXT NOT NULL, "
+        "anteprima TEXT, "
+        "rovinato INTEGER NOT NULL DEFAULT 0, "
+        "scritta_dubbia INTEGER NOT NULL DEFAULT 0, "
+        "scritta INTEGER NOT NULL DEFAULT 1, "
+        "gia TEXT, "
+        "gia_scatto INTEGER REFERENCES scatti(id) ON DELETE SET NULL, "
+        "scelta TEXT, "
+        "unito_a INTEGER REFERENCES snap(id) ON DELETE SET NULL, "
+        "qui INTEGER NOT NULL DEFAULT 1, "
+        "nome TEXT, "
+        "importato_il TEXT)")
+    connessione.execute(
+        "CREATE TABLE snap_coppie ("
+        "prima INTEGER NOT NULL REFERENCES snap(id) ON DELETE CASCADE, "
+        "dopo INTEGER NOT NULL REFERENCES snap(id) ON DELETE CASCADE, "
+        "risposta TEXT, "
+        "PRIMARY KEY (prima, dopo))")
+    indici_dei_legami(connessione)
+
+
 def _versione_122(connessione: sqlite3.Connection) -> None:
     connessione.execute(
         "CREATE TABLE luci ("
@@ -2718,6 +2750,7 @@ MIGRAZIONI: list[Migrazione] = [
     Migrazione(120, "le facce che non sono facce, segnate a mano", _versione_120),
     Migrazione(121, "le foto che insegnano una persona si guardano e non si conservano", _versione_121),
     Migrazione(122, "la luce delle foto e i ritagli accanto all'originale", _versione_122),
+    Migrazione(123, "gli snap scaricati da Snapchat, da scegliere uno per uno", _versione_123),
 ]
 
 

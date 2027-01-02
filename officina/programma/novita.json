@@ -1,7 +1,56 @@
 [
   {
-    "numero": 55,
+    "numero": 56,
     "versione": null,
+    "data": "1 gennaio",
+    "titolo": "Gli snap di Snapchat si scelgono uno per uno",
+    "semplice": [
+      [
+        "aggiungi",
+        "Aggiungi scatti riconosce da solo gli zip di Snapchat. Metti tutti gli zip in una cartella e scegli quella: LocBox rimette date e scritte, unisce i video da 10 secondi e ti fa guardare gli snap uno alla volta."
+      ],
+      [
+        "aggiungi",
+        "Con la freccia su lo tieni, con la freccia giù no, con Ctrl Z torni indietro. Puoi anche guardarli tutti insieme, divisi per giorno."
+      ],
+      [
+        "aggiungi",
+        "Gli snap che avevi già in LocBox stanno da parte. Quando LocBox non è sicuro te lo chiede, con le due immagini accanto."
+      ],
+      [
+        "aggiungi",
+        "Quelli che tieni vanno nel gruppo Snapchat e seguono la strada di tutti gli altri scatti. Gli zip non vengono toccati."
+      ],
+      [
+        "aggiungi",
+        "Gli snap entrano con la data vera di Snapchat, non indovinata, e non sembrano più schermate. Quando premi Aggiungi, si corregge anche la data degli snap che avevi già, se era indovinata: quelle messe da te non si toccano."
+      ],
+      [
+        "aggiungi",
+        "LocBox confronta da solo la qualità degli snap degli zip con quelli che avevi già, senza cambiare niente. I risultati sono nei dettagli tecnici della pagina degli snap, insieme a ogni guasto: solo numeri, mai nomi."
+      ],
+      [
+        "aggiungi",
+        "Uno snap rovinato non ferma più gli altri: LocBox lo mette da parte e va avanti."
+      ],
+      [
+        "video",
+        "Prova sul video: un test nuovo porta il bordo delle tue sagome lungo il video seguendo il movimento, per togliere il pezzo che l'IA prende in più. L'ingrandimento non serviva ed è stato tolto."
+      ],
+      [
+        "chip",
+        "Il cerchietto in alto conta quanto lavoro c'è davvero: un lavoro da uno scatto non pesa più come uno da mille. Nei Corpi vedi il passo in corso e quanto manca a quel passo."
+      ]
+    ],
+    "tecnico": [
+      "<code>officina/snap/</code>: lettura degli zip in memoria, date dai messaggi, pezzi uniti senza ricomprimere, confronto con le miniature dell'archivio. Migrazione 123: tabelle <code>snap</code> e <code>snap_coppie</code>.",
+      "Prova sul video 22: <code>ritocco/bordo_portato.py</code> segue il movimento fra un fotogramma e l'altro e lo riallinea ogni volta alla sagoma nota; <code>web/prove_del_bordo.py</code> lo misura con poche e con più sagome. Tolto <code>da_vicino.py</code>.",
+      "Confronto degli snap: <code>snap/confronto.py</code> controlla prima se le immagini sono le stesse, poi ricomprime una foto come l'altra per capire quale viene da quale; nei video misura i dettagli persi."
+    ]
+  },
+  {
+    "numero": 55,
+    "versione": "2.0.0-beta.354",
     "data": "1 gennaio",
     "titolo": "Luoghi non si blocca più",
     "semplice": [

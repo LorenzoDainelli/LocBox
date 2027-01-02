@@ -88,3 +88,28 @@ def test_accendere_i_volti_piccoli_aggiorna_l_anello(archivio_pieno, nuova, monk
     finally:
         browser.close()
         gestore.stop()
+
+
+def test_nei_corpi_si_legge_il_passo_e_non_la_somma(archivio_pieno, nuova, monkeypatch):
+    from officina.web.strade import intelligenza
+
+    vera = intelligenza.come_va_la_fila_ia
+    passi = [{"nome": n, "titolo": t, "percento": p, "adesso": p > 0, "fatti": f, "totale": 474}
+             for n, t, p, f in (("corpi", "Corpi", 77, 365), ("figure", "Figure", 0, 0))]
+    monkeypatch.setattr(intelligenza, "come_va_la_fila_ia", lambda: {
+        **vera(), "sta_lavorando": True, "scelti": ["corpi"], "adesso": "corpi",
+        "lavori": {**vera()["lavori"], "corpi": {
+            "sta_lavorando": True, "fatti": 365, "totale": 948, "percento": 38,
+            "quanto_manca": "circa 2.1 ore", "modelli": passi}}})
+    gestore, browser, pagina, errori = apri(archivio_pieno, 1440, 810)
+    try:
+        pagina.goto("http://prova/intelligenza")
+        pagina.locator("[data-in-nome]", has_text="passo").wait_for()
+        assert pagina.locator("[data-in-nome]").inner_text() == (
+            "I corpi, passo 1 di 2: Corpi, 365 di 474, circa 2.1 ore per questo passo")
+        assert pagina.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        pagina.screenshot(path="/dev/shm/y/passo.png")
+        assert not errori, errori
+    finally:
+        browser.close()
+        gestore.stop()

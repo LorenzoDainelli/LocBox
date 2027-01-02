@@ -707,7 +707,7 @@ class Archivio:
         if stato == cache_cifrata.APERTA:
             return cache_cifrata.scrivi(percorso, nome, dati, chiave)
         percorso.parent.mkdir(parents=True, exist_ok=True)
-        temporaneo = percorso.with_suffix(percorso.suffix + ".parziale")
+        temporaneo = percorso.with_suffix(f"{percorso.suffix}.{threading.get_ident()}.parziale")
         temporaneo.write_bytes(dati)
         temporaneo.replace(percorso)
         cache_cifrata.cifrato(percorso).unlink(missing_ok=True)

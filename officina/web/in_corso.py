@@ -73,6 +73,24 @@ _miglioramento = Fila()
 _modifica = Fila()
 
 
+class Pesi:
+
+    def __init__(self) -> None:
+        self._di: dict[str, int] = {}
+
+    def di(self, scelti: list[str], conta) -> dict[str, int]:
+        if set(scelti) - set(self._di):
+            nuovi = conta()
+            self._di = {k: self._di.get(k) or max(1, int(nuovi.get(k) or 0)) for k in scelti}
+        return {k: self._di[k] for k in scelti}
+
+    def azzera(self) -> None:
+        self._di = {}
+
+
+_pesi_ia = Pesi()
+
+
 def limita(valore: float) -> int:
     return max(0, min(99, int(valore)))
 
@@ -98,6 +116,7 @@ def intelligenza(lavoro) -> dict | None:
     from officina.web.strade import intelligenza as strada
 
     if not lavoro.sta_lavorando:
+        _pesi_ia.azzera()
         return None
     scelti = [chiave for chiave in strada.IA_IN_FILA if chiave in comune.fila_ia["scelti"]]
     adesso = comune.fila_ia["adesso"]
@@ -105,9 +124,11 @@ def intelligenza(lavoro) -> dict | None:
         return _uno("Intelligenza artificiale", "/intelligenza", lavoro, 0)
     posto = scelti.index(adesso)
     numeri = strada.come_va_la_fila_ia()["lavori"][adesso]
+    pesi = _pesi_ia.di(scelti, lambda: strada.quanti_mancano_ia(accesso.aperto()))
+    fatto = sum(pesi[k] for k in scelti[:posto]) + pesi[adesso] * _parte(numeri)
     detto = " · ".join(filter(None, (NOMI_IA[adesso], _quale_di(posto + 1, len(scelti)))))
     return _uno("Intelligenza artificiale", "/intelligenza", lavoro,
-                limita(100 * (posto + _parte(numeri)) / len(scelti)), detto)
+                limita(100 * fatto / sum(pesi.values())), detto)
 
 
 def miglioramento() -> dict | None:

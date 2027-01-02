@@ -5,8 +5,7 @@ import statistics
 from officina.web import due_sensi
 
 VERSIONE = "1"
-INGRANDITO, ALTRE = CHI = ("ingrandito", "altre sagome")
-PRIMO_GIRO = "ingrandito, primo giro"
+ALTRE = "altre sagome"
 TROPPO, MANCA = 0.05, 0.03
 VICINE = 50
 MINUSCOLA = 0.25
@@ -51,22 +50,12 @@ def oltre_il_bordo(tele: tuple | None, entro: float) -> dict:
 
 
 def righe(causa: dict, numeri) -> list[str]:
-    fuori = []
-    for chi in CHI:
-        dati = causa.get(chi)
-        if not dati:
-            continue
-        if dati.get("non_serve"):
-            fuori.append(f"    {chi}: l'oggetto prende già quasi tutto il quadro, non serve")
-        if dati.get("come"):
-            fuori.append(f"    {chi}: " + " · ".join(f"{k} {v}" for k, v in dati["come"].items()))
-        for nome, conti in (dati.get("bordo") or {}).items():
-            fuori.extend(f"      {nome}, {quali}: {numeri(conto)}"
-                         for quali, conto in conti.items())
-        if dati.get("sensi"):
-            fuori.extend(due_sensi.righe(dati["sensi"], numeri, chi))
-    return fuori
+    dati = causa.get(ALTRE)
+    if not dati:
+        return []
+    return [f"    {ALTRE}: " + " · ".join(f"{k} {v}" for k, v in dati["come"].items()),
+            *due_sensi.righe(dati["sensi"], numeri, ALTRE)]
 
 
-__all__ = ["ALTRE", "CHI", "INGRANDITO", "PRIMO_GIRO", "VERSIONE", "arrivato", "minuscole",
+__all__ = ["ALTRE", "VERSIONE", "arrivato", "minuscole",
            "oltre_il_bordo", "righe"]

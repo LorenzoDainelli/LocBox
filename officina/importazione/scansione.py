@@ -43,6 +43,11 @@ class Trovati:
     def quanti(self) -> int:
         return len(self.file)
 
+    def solo(self, quali: set[Path]) -> Trovati:
+        file = [p for p in self.file if p in quali]
+        dimensioni = {str(p): self.dimensioni[str(p)] for p in file}
+        return Trovati(file, sum(dimensioni.values()), self.saltati, dimensioni, self.collegamenti)
+
 
 def e_un_rimando(stato: os.stat_result) -> bool:
     if stat.S_ISLNK(stato.st_mode):

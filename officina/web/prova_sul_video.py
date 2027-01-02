@@ -19,12 +19,13 @@ from officina.web import (
     la_tua_mano,
     limite_delle_risposte,
     prove_da_vicino,
+    prove_del_bordo,
     taglio_del_resto,
     tempi_della_prova,
 )
 
 COSA = "la prova sul video"
-VERSIONE = "21"
+VERSIONE = "22"
 VERDETTI = "3"
 
 VECCHIA = "vecchia"
@@ -48,7 +49,8 @@ CON_IL_MANCA = (PRUDENTE, DENTRO)
 PRUDENZE = (0.0, 2.0, 4.0)
 PRUDENZA_DENTRO = 2.0
 GUIDA_CONTRO_OGGI = ("5", "6", "7", "8", "9", "10", "11",
-                     "12", "13", "14", "15", "16", "17", "18", VERSIONE)
+                     "12", "13", "14", "15", "16", "17", "18", "19", "20", "21",
+                     VERSIONE)
 MISURE = {DUE_LATI: (VECCHIA, AVANTI), FUTURO: (FUTURO, VECCHIA),
           LONTANE_FUTURO: (LONTANE_FUTURO, VECCHIA),
           "insieme_e_lontane": (LONTANE_FUTURO, LONTANE),
@@ -1331,8 +1333,8 @@ class ProvaSulVideo:
         self._quadruple_col_taglio(video, file_id, chiave, risposte, tenute, quadruple, letti,
                                    tue, opz, causa)
         salva_l_esito(self.archivio, file_id, chiave, fatto)
-        rifatte = self._ingrandito(video, file_id, chiave, risposte, tenute, letti, tue, opz,
-                                   causa, rifatte)
+        rifatte = self._col_bordo_portato(video, file_id, chiave, risposte, tenute, quadruple,
+                                          letti, tue, opz, causa, rifatte)
         salva_l_esito(self.archivio, file_id, chiave, fatto)
         self._con_altre_sagome(video, file_id, chiave, risposte, tenute, doppie, tue, opz,
                                causa)
@@ -1405,50 +1407,66 @@ class ProvaSulVideo:
         finally:
             self._fra_le_altre = None
 
-    def _ingrandito(self, video: tuple, file_id: int, chiave: int, risposte: dict,
-                    tenute: dict, letti: list[int], tue: set[int], opz: dict, causa: dict,
-                    rifatte: dict[int, bytes] | None) -> dict[int, bytes] | None:
-        from officina.ritocco import da_vicino, due_pezzi
+    def _col_bordo_portato(self, video: tuple, file_id: int, chiave: int, risposte: dict,
+                           tenute: dict, in_piu: list[int], letti: list[int], tue: set[int],
+                           opz: dict, causa: dict,
+                           rifatte: dict[int, bytes] | None) -> dict[int, bytes] | None:
+        from officina.ritocco import bordo_portato
+        from officina.ritocco.filmato import Fermato, Filmato
 
-        vicino = prove_da_vicino
-        if not due_sensi.coppie(tenute):
-            return rifatte
-        versi = due_sensi.tratti(tenute, letti)
-        segno = esiti_tenuti.firma(risposte, sorted(tenute), letti, [*versi[0], *versi[1]], {
-            **opz, vicino.INGRANDITO: [vicino.VERSIONE, da_vicino.VERSIONE, due_sensi.VERSIONE,
-                                       due_pezzi.VERSIONE, taglio_del_resto.VERSIONE]})
-        pronto = esiti_tenuti.prendi_i_dati(self.archivio, file_id, chiave, vicino.INGRANDITO,
-                                            segno)
-        if pronto is None:
-            quanti = int(video[3]["quanti"])
-            larga, alta = int(video[3]["larghezza"]), int(video[3]["altezza"])
-            primo = rifatte = rifatte or self._passaggio(
-                video, vicino.PRIMO_GIRO, tenute, tratti_per(tenute, letti, quanti), opz)
-            quali = da_vicino.finestre(tenute, primo, quanti, larga, alta)
-            gruppi_ = self._i_gruppi(risposte, tenute, letti, tue)
-            piccole = vicino.minuscole(causa_dell_errore.le_aree(risposte))
-            gruppi_["senza minuscole"] = [f for f in letti if f not in piccole]
-            grande = da_vicino.quanto_e_grande(tenute, larga, alta)
-            if quali is None:
-                pronto = {"non_serve": True, "come": grande,
-                          "bordo": self._col_bordo_a_parte(risposte, letti, gruppi_,
-                                                           {"primo giro": primo})}
-            else:
-                unite: dict[str, dict[int, bytes]] = {}
-                sensi = self._con_le_altre(
-                    vicino.INGRANDITO, {da_vicino.DA_VICINO: quali}, video, risposte, tenute,
-                    letti, versi, opz, gruppi_, unite=unite)
-                pronto = {"come": {"volte": da_vicino.quanto_ingrandisce(quali, larga, alta),
-                                   "minuscole": len(piccole & set(letti)), **grande,
-                                   **da_vicino.come_sono(quali, tenute, primo, larga,
-                                                         alta)},
-                          "bordo": self._col_bordo_a_parte(
-                              risposte, letti, gruppi_, {"primo giro": primo, **unite}),
-                          "sensi": sensi}
-            esiti_tenuti.tieni_i_dati(self.archivio, file_id, chiave, vicino.INGRANDITO, segno,
-                                      pronto)
-        causa[vicino.INGRANDITO] = pronto
+        prove, filmato = prove_del_bordo, None
+        causa[prove.PORTATO] = {}
+        for quante, nome, altre in ((prove.POCHE, prove.PRIMO_GIRO, []),
+                                    (prove.TANTE, prove.CON_DI_PIU, in_piu)):
+            sue = {**tenute, **{f: risposte[f] for f in altre}}
+            restano = [f for f in letti if f not in sue]
+            tratti = tratti_per(sue, restano, int(video[3]["quanti"]))
+            segno = esiti_tenuti.firma(risposte, sorted(sue), restano, tratti, {
+                **opz, nome: [prove.VERSIONE, bordo_portato.VERSIONE, due_sensi.VERSIONE,
+                              taglio_del_resto.VERSIONE]})
+            pronto = esiti_tenuti.prendi_i_dati(self.archivio, file_id, chiave, nome, segno)
+            if pronto is None:
+                base = None if altre else rifatte
+                base = base or self._passaggio(video, nome, sue, tratti, opz)
+                if not altre:
+                    rifatte = base
+                if filmato is None:
+                    self.lavoro.di("riapro il video per seguire il movimento")
+                    try:
+                        filmato = Filmato(video[1], bordo_portato.LATO, self._fermati.is_set)
+                    except Fermato:
+                        raise Fermata() from None
+                pronto = self._porta_il_bordo(filmato, risposte, sue, restano, base,
+                                              self._i_gruppi(risposte, tenute, restano, tue))
+                esiti_tenuti.tieni_i_dati(self.archivio, file_id, chiave, nome, segno, pronto)
+            causa[prove.PORTATO][quante] = pronto
         return rifatte
+
+    def _porta_il_bordo(self, filmato, risposte: dict, sue: dict, restano: list[int],
+                        base: dict[int, bytes], gruppi_: dict[str, list[int]]) -> dict:
+        from officina.ritocco import bordo_portato
+
+        prove, da = prove_del_bordo, self.lavoro.avanzamento.tempo()
+        self.lavoro.di("porto il bordo delle sagome note lungo il video")
+        sensi, arrivi = prove.porta(sue, restano,
+                                    lambda f: bordo_portato.grigio(filmato.quadro(f)),
+                                    self._controlla)
+        self._segna_la_durata(f"bordo portato, {len(sue)} sagome", da, len(restano))
+        piccole = prove_da_vicino.minuscole(causa_dell_errore.le_aree(risposte))
+        gruppi_ = {**gruppi_, "senza minuscole": [f for f in restano if f not in piccole]}
+        modi, inventati, unite = {}, {}, {}
+        for modo in prove.MODI:
+            trovate = prove.unisci(modo, base, sensi, arrivi, sue, restano, self._controlla)
+            modi[modo] = self._conti_dei(gruppi_, {
+                f: esito(risposte[f], trovate.get(f)) for f in restano})
+            inventati[modo] = prove.inventati(risposte, trovate, restano)
+            if modo in (prove.SENZA, prove.RIPESCA):
+                unite[modo] = trovate
+        return {"tenute": len(sue), "tratti": len(arrivi),
+                "reggono": sum(v <= prove.MANGIA for voti in arrivi.values() for v in voti),
+                "arrivi": [[*fra, *voti] for fra, voti in sorted(arrivi.items())],
+                "modi": modi, "inventati": inventati,
+                "bordo": self._col_bordo_a_parte(risposte, restano, gruppi_, unite)}
 
     def _col_bordo_a_parte(self, risposte: dict, letti: list[int],
                            gruppi_: dict[str, list[int]],
@@ -1500,8 +1518,7 @@ class ProvaSulVideo:
 
     def _misura_i_due_sensi(self, video: tuple, risposte: dict, tenute: dict, letti: list[int],
                             versi: tuple[list, list], opz: dict,
-                            gruppi_: dict[str, list[int]], misurato: bool = True,
-                            unite: dict[str, dict[int, bytes]] | None = None) -> dict:
+                            gruppi_: dict[str, list[int]], misurato: bool = True) -> dict:
         finte = due_sensi.controprove(tenute)
         fette = due_sensi.in_fette([t for verso in (*finte, *versi) for t in verso],
                                    quanti_insieme(len(tenute)))
@@ -1517,8 +1534,6 @@ class ProvaSulVideo:
                 (due_sensi.MISURATO, misurate.get("sensi"), misurate.get("fiducia"))):
             for modo in due_sensi.MODI if sensi else ():
                 fuse = due_sensi.unisci(modo, *sensi, letti, fidati, self._controlla)
-                if unite is not None and modo in (due_sensi.VICINO, due_sensi.SCELTA):
-                    unite[f"{modo}, {come}"] = fuse
                 conti = self._conti_dei(gruppi_, {
                     f: esito(risposte[f], fuse.get(f)) for f in letti})
                 if conti.get("tutti"):

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_icone.html" import icona %}
+{% block titolo %}Scegli gli snap — LocBox{% endblock %}
+{% block fogli %}<link rel="stylesheet" href="{{ statico('/statici/css/nuovo/snap.css') }}">{% endblock %}
+
+{% block corpo %}
+<div class="corpo">
+<main class="zona-principale">
+<h1 class="solo-lettori">Scegli gli snap</h1>
+<div class="pagina sn" id="snap">
+    <header class="sn-testa">
+        <a class="sn-tondo" href="/importazione" aria-label="Torna ad Aggiungi scatti">{{ icona("indietro", 18) }}</a>
+        <div id="sn-filtri"></div>
+        <button class="sn-chi" id="sn-chi" type="button" data-sn="chi" hidden></button>
+        <span class="sn-vuoto-in-mezzo"></span>
+        <button class="sn-tondo" id="sn-annulla" type="button" data-sn="annulla" aria-label="Annulla l'ultima scelta" hidden>{{ icona("annulla", 19) }}</button>
+        <button class="sn-tondo" id="sn-tutti" type="button" data-sn="vista" aria-label="Guardali tutti insieme" hidden>{{ icona("quadretti", 19) }}</button>
+        <button class="sn-tondo" id="sn-uno" type="button" data-sn="vista" aria-label="Guardali uno alla volta" hidden>{{ icona("foto", 19) }}</button>
+        <button class="tasto-comando principale sn-aggiungi" id="sn-aggiungi" type="button" data-sn="chiedi" aria-expanded="false" hidden></button>
+    </header>
+    <div class="sn-corpo" id="sn-corpo"></div>
+    <form class="sn-dove" id="sn-dove" hidden>
+        <label for="sn-arrivo">Si salvano in</label>
+        <input class="campo" id="sn-arrivo" name="percorso" autocomplete="off" spellcheck="false" {% if not comanda %}disabled{% endif %}>
+        <p>Tieni questa cartella: LocBox legge gli snap da lì.</p>
+        <p class="sn-male" id="sn-dove-male" role="alert" hidden></p>
+        <button class="tasto-comando principale" type="submit" {% if not comanda %}disabled{% endif %}></button>
+    </form>
+    <div class="sn-dice" id="sn-dice" role="status" hidden><span></span><button type="button" data-sn="annulla">Annulla</button></div>
+    <template data-icona="si">{{ icona("spunta", 22) }}</template>
+    <template data-icona="no">{{ icona("x", 22) }}</template>
+    <template data-icona="gioca">{{ icona("gioca", 17) }}</template>
+    <template data-icona="pausa">{{ icona("pausa", 17) }}</template>
+</div>
+</main>
+</div>
+{% endblock %}
+
+{% block coda %}
+<script type="module" src="{{ statico('/statici/js/snap.js') }}"></script>
+{% endblock %}

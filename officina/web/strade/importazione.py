@@ -169,6 +169,8 @@ def pagina_importazione(richiesta: Request, aggiunta: int | None = None,
                         tolta: int | None = None):
     from officina.importazione import gruppi, pagina, storico
 
+    from officina.web import snap
+
     motore = motore_attuale()
     with accesso.aperto().lettura() as connessione:
         from officina.importazione import annulla
@@ -220,6 +222,7 @@ def pagina_importazione(richiesta: Request, aggiunta: int | None = None,
         "aggiunta": aggiunta,
         "appena_tolta": next((t for t in tolte if t.id == tolta), None),
         "piano_raccolta": comune.piano_raccolta,
+        "snap_restano": snap.restano(accesso.aperto()),
     })
 
 
@@ -230,6 +233,13 @@ def aggiungi_cartella(percorso: str = Form(...), dove_torno: str = Form(""),
 
     base.niente_rete_scritta_a_mano(percorso)
     base.cartella_per_intero(percorso)
+    from officina.web.strade import snap as strade_snap
+
+    if export := strade_snap.riconosciuti(percorso):
+        from officina.web import snap
+
+        snap.parti(accesso.aperto(), export)
+        return RedirectResponse("/snap", status_code=303)
     with accesso.aperto().scrittura() as connessione:
         gruppo_id = gruppi.scegli(connessione, gruppo, gruppo_nuovo) if gruppo is not None else None
         cartella_id = scansione.aggiungi_cartella(connessione, Path(percorso), gruppo_id,

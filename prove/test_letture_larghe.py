@@ -115,6 +115,9 @@ def test_ogni_pagina_e_ogni_comando_risponde_davvero(archivio_pieno):
 
 
 RACCOLTE = {
+    "SELECT f.id, f.impronta, f.genere, f.durata_ms, f.miniatura, f.scatto_id FROM fi"
+    "le_media f JOIN scatti s ON s.id = f.scatto_id WHERE f.ruolo = 'principale' ORDER BY f.id":
+        "gli snap si confrontano con tutte le miniature, in sottofondo, solo quando si preparano",
     "SELECT p.percorso, f.impronta FROM percorsi AS p JOIN file_media AS f ON f.id = p.file_id "
     "WHERE p.presente = 1 ORDER BY p.id":
         "la copia di sicurezza su un altro disco: deve passare ogni originale, una volta per copia.",

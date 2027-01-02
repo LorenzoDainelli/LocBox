@@ -142,6 +142,18 @@ def _importazione() -> str:
     return "\n".join(solo_numeri(importazione.api_importazione()))
 
 
+def _snap() -> str:
+    from officina.web import snap
+
+    return snap.dettagli(accesso.aperto())
+
+
+def _confronto_snap() -> str:
+    from officina.web import confronto_snap
+
+    return confronto_snap.dettagli(accesso.aperto())
+
+
 def _stampa() -> str:
     from officina.web.strade import stampa
 
@@ -171,6 +183,7 @@ FONTI = {
     "/intelligenza": (_intelligenza,),
     "/miglioramento/rivedi": (_miglioramento,),
     "/importazione": (_importazione,),
+    "/snap": (_snap, _confronto_snap),
     "/stampa": (_stampa,),
     "/fuori": (_dispositivi,),
 }

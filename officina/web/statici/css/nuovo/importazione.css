@@ -73,3 +73,5 @@
 .an-storico .ag-evento { transition: translate .26s var(--uscita); }
 .an-storico .ag-evento:hover { translate: 6px; }
 @media (prefers-reduced-motion: reduce) { .an-ventaglio img, .pagina-aggiungi .ag-mosaico img, .pagina-aggiungi .ag-icona, .pagina-aggiungi .cn-sfoglia svg, .an-storico .ag-evento { transition-duration: 0s; } }
+.pagina-aggiungi .an-snap { order: 9; margin-top: 14px; }
+.an-snap em { margin-left: 8px; color: var(--accento-scritto); font-style: normal; }

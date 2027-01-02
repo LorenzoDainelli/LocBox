@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from officina.web import in_corso, lavori, prova_sul_video
-from officina.web.strade import comune
+from officina.web.strade import comune, intelligenza
 from prove.test_tempi_delle_pagine import cliente
 
 __all__ = ["cliente"]
@@ -38,7 +38,23 @@ def ia(monkeypatch):
     monkeypatch.setitem(comune.fila_ia, "scelti", ["impronte", "volti", "corpi", "scritte"])
     monkeypatch.setitem(comune.fila_ia, "adesso", "volti")
     monkeypatch.setattr(comune.lavoro_volti, "numeri", {"fatti": 50, "totale": 100})
-    return lavoro
+    monkeypatch.setattr(in_corso, "accesso", SimpleNamespace(aperto=lambda: None))
+    monkeypatch.setattr(intelligenza, "quanti_mancano_ia", lambda archivio: dict.fromkeys(
+        ("impronte", "volti", "corpi", "scritte"), 100))
+    in_corso._pesi_ia.azzera()
+    yield lavoro
+    in_corso._pesi_ia.azzera()
+
+
+def test_un_lavoro_da_uno_scatto_non_pesa_come_uno_da_mille(ia, monkeypatch):
+    monkeypatch.setattr(intelligenza, "quanti_mancano_ia",
+                        lambda archivio: {"corpi": 1911, "scritte": 1})
+    monkeypatch.setitem(comune.fila_ia, "scelti", ["corpi", "scritte"])
+    monkeypatch.setitem(comune.fila_ia, "adesso", "corpi")
+    monkeypatch.setattr(comune.lavoro_corpi, "numeri", {"fatti": 365, "totale": 1911})
+    assert in_corso.intelligenza(ia)["percento"] == 18
+    monkeypatch.setitem(comune.fila_ia, "adesso", "scritte")
+    assert in_corso.intelligenza(ia)["percento"] == 99
 
 
 def test_un_lavoro_dell_ia_finito_vale_la_sua_parte(ia, monkeypatch):

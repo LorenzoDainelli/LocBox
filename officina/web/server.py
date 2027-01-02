@@ -28,7 +28,7 @@ from officina.web.strade import (albero, aspetto, banco_prove, base, benvenuto, 
                                  luoghi, miglioramento, misura, modelli, persone, ritocco,
                                  ritocco_pagina, ritocco_video, scatto, schermo,
                                  senza_data, sincronia, sistemare, stato, taglio, telefono,
-                                 tempo, gara_motori, stampa)
+                                 tempo, gara_motori, stampa, snap)
 from officina.web.strade import confronto_pezzi
 from officina.web.strade import gara_oggetti as gara_oggetti_strade
 from officina.web.strade import oggetti_imparati as oggetti_imparati_strade
@@ -370,7 +370,7 @@ ZONE = (importazione, galleria, scatto, etichetta, sistemare, doppioni, albero, 
         luoghi, stato, aspetto, misura, schermo, impostazioni, modelli,
         intelligenza, generale, senza_data, telefono, miglioramento, sincronia, benvenuto, in3d,
         tempo, copia_esterna, ritocco, ritocco_video, ritocco_pagina,
-        stampa, gara_motori, chiavi, taglio,
+        stampa, snap, gara_motori, chiavi, taglio,
         sagome_strade, banco_prove, confronto_pezzi, gara_oggetti_strade,
         foto_profilo_strade, oggetti_imparati_strade, prova_sul_video_strade)
 

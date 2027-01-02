@@ -15,6 +15,7 @@ from officina.web import (
     lavori,
     proposte_a_parte,
     prova_sul_video,
+    snap,
     sosta,
 )
 from officina.web import miglioramento as miglioramento_web
@@ -44,7 +45,7 @@ def _tutti_i_lavori() -> list:
              comune.lavoro_copia_video, comune.lavoro_doppioni, comune.lavoro_raddrizza,
              comune.lavoro_date, comune.lavoro_macchine, comune.lavoro_fps,
              telefono_web.in_corso.lavoro, sincronia_web.in_corso.lavoro,
-             comune.lavoro_qualita, comune.lavoro_copie_piccole, comune.lavoro_ia]
+             comune.lavoro_qualita, comune.lavoro_copie_piccole, comune.lavoro_ia, snap.lavoro]
     ritocchi = coda_ritocco.il_lavoro()
     if ritocchi is not None:
         fuori.append(ritocchi)
@@ -58,7 +59,7 @@ _DOVE_SI_GUARDA = {
     "le scritte nelle foto": "/intelligenza", "le facce insegnate": "/persone",
     "le foto raccolte in un posto solo": "/importazione", "la copia del video": "/miglioramento",
     "il controllo degli scatti": "/miglioramento#qualita", "ritocchi": "/ritocco",
-    "le copie piccole dei video": "/stato",
+    "le copie piccole dei video": "/stato", "gli snap di Snapchat": "/snap",
 }
 
 
@@ -178,6 +179,7 @@ def ferma_tutto(entro: float = 5.0) -> None:
     comune.fila_ia["fermata"] = True
     _prova("chiusura.ritocco_non_fermato", coda_ritocco.ferma)
     in_disparte.ferma_tutti()
+    snap.ferma()
     for passata in (comune.coda_impronte, comune.passata_volti, comune.passata_corpi,
                     comune.passata_parole, comune.passata_doppioni):
         if passata is not None:

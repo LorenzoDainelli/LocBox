@@ -4,7 +4,7 @@ import os
 import re
 import struct
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from PIL import Image
@@ -300,6 +300,10 @@ NOME_CON_DATA = re.compile(
     r"(?:[-_ T.]?([01]\d|2[0-3])[-_.:]?([0-5]\d)[-_.:]?([0-5]\d))?(?!\d)")
 
 
+DA_SNAPCHAT = "snapchat"
+SNAP_SISTEMATO = re.compile(r"^Snapchat-\d{4}-\d{2}-\d{2}_\d{2}\.\d{2}\.\d{2}( \(\d+\))?\.\w+$")
+
+
 def data_dal_nome(nome: str) -> str | None:
     for trovato in NOME_CON_DATA.finditer(nome):
         anno, mese, giorno, ora, minuto, secondo = trovato.groups()
@@ -333,6 +337,22 @@ def data_del_file(percorso: Path) -> str | None:
     return quicktime._data_da_stringa(momento.strftime("%Y-%m-%dT%H:%M:%S"))[0]
 
 
+def data_di_snapchat(momento: datetime) -> tuple[str, int, str]:
+    momento = momento.astimezone()
+    return (momento.strftime("%Y-%m-%dT%H:%M:%S"), round(momento.utcoffset().total_seconds() / 60),
+            momento.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
+def _come_snap(dati: Metadati, nome: str) -> Metadati:
+    dati.sembra_schermata = False
+    locale = data_dal_nome(nome)
+    if locale:
+        dati.data_locale, dati.fuso_minuti, dati.istante_utc = data_di_snapchat(
+            datetime.fromisoformat(locale))
+        dati.origine_data = DA_SNAPCHAT
+    return dati
+
+
 def _metti_la_data_di_ripiego(dati: Metadati, percorso: Path) -> Metadati:
     if dati.ha_data:
         return dati
@@ -360,6 +380,8 @@ def _dice_schermata(commento) -> bool:
 
 def leggi(percorso: Path) -> Metadati:
     dati = _leggi_dentro(percorso)
+    if SNAP_SISTEMATO.match(Path(percorso).name):
+        return _come_snap(dati, Path(percorso).name)
     if not dati.sembra_schermata and misura_di_schermo(dati) \
             and NOME_SCHERMATA.match(Path(percorso).name):
         dati.sembra_schermata = True

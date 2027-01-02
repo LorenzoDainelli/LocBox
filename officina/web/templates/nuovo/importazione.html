@@ -15,6 +15,7 @@
 {% endblock %}
 
 {% block ag_storico %}
+{% if snap_restano %}<a class="tasto-linea an-snap" href="/snap">Continua con gli snap <em>{{ "1 da scegliere" if snap_restano == 1 else snap_restano|numero ~ " da scegliere" }}</em></a>{% endif %}
 <button class="tasto-linea an-prima" type="button" data-apri-finestra="an-storico">{{ "Importazioni di prima" if mandate or tolte else "Altro" }}</button>
 <dialog class="finestra an-storico" id="an-storico" aria-label="Importazioni di prima">
     <header><h2>Importazioni di prima</h2><button class="tasto-comando nudo piccolo" type="button" data-chiudi-finestra aria-label="Chiudi">{{ icona('x', 18) }}</button></header>

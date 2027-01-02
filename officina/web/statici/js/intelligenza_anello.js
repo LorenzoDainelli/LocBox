@@ -12,8 +12,8 @@ function scrivi() {
     if (quanto.textContent !== testo) quanto.textContent = testo;
     const titolo = scelta.querySelector("h2").textContent;
     const fatti = scelta.querySelector("[data-fatti]"), resta = scelta.querySelector("[data-manca]");
-    nome.textContent = !fatti ? titolo
-        : `${titolo}, ${fatti.textContent} di ${scelta.querySelector("[data-totale]").textContent} scatti${resta?.textContent.replace(/^ · /, ", ") || ""}`;
+    nome.textContent = !fatti ? titolo : scelta.dataset.passoOra ? `${titolo}, ${scelta.dataset.passoOra}`
+        : `${titolo}, ${fatti.textContent} di ${scelta.querySelector("[data-totale]").textContent} ${scelta.dataset.lavoro === "corpi" ? "passaggi" : "scatti"}${resta?.textContent.replace(/^ · /, ", ") || ""}`;
 }
 
 function scegli(carta) {
@@ -50,6 +50,7 @@ carte.forEach((carta) => {
         arco(chiave).setAttribute("stroke-dasharray", `${(quota * .2402).toFixed(2)} 100`);
         scrivi();
     }).observe(barra, { attributes: true, attributeFilter: ["style"] });
+    new MutationObserver(scrivi).observe(carta, { attributes: true, attributeFilter: ["data-passo-ora"] });
 });
 scegli(pagina.querySelector(".ia-carta.attiva") || carte.find((carta) => carta.querySelector("[data-scelta]").checked) || carte[0]);
 

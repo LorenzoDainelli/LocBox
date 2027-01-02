@@ -5,7 +5,12 @@ from bisect import bisect_left
 from itertools import pairwise
 
 from officina.ritocco import segui
-from officina.web import due_sensi, limite_delle_risposte, prove_da_vicino
+from officina.web import (
+    due_sensi,
+    limite_delle_risposte,
+    prove_da_vicino,
+    prove_del_bordo,
+)
 
 DOPPIE = "doppie"
 QUADRUPLE = "quadruple"
@@ -29,13 +34,13 @@ NEI_DUE_SENSI = tuple(f"{cosa}, {verso}" for cosa in ("controprova", "due sensi"
 QUATTRO_USCITE = "quadruple, uscite"
 QUATTRO_SENZA = "quadruple, senza taglio"
 CON_LE_QUADRUPLE = (QUATTRO_USCITE, QUATTRO_SENZA, *(f"quadruple, {t}" for t in TAGLI))
-CON_LE_ALTRE = tuple(f"{chi}, {cosa}, {verso}" for chi in prove_da_vicino.CHI
+CON_LE_ALTRE = tuple(f"{prove_da_vicino.ALTRE}, {cosa}, {verso}"
                      for cosa in ("controprova", "due sensi", *TAGLI)
                      for verso in (AVANTI_, INDIETRO_))
-DA_VICINO = (prove_da_vicino.PRIMO_GIRO, *CON_LE_ALTRE)
+COL_BORDO = (prove_del_bordo.PRIMO_GIRO, prove_del_bordo.CON_DI_PIU)
 PASSAGGI = (DOPPIE, USCITE, GIUDICE, ANDATA, RITORNO, SCELTE, QUADRUPLE)
 TUTTI = (*PASSAGGI[:2], DUE_FOTO, *I_DUE_PEZZI, DUE_TUTTO, DI_NUOVO, *NEI_DUE_SENSI,
-         *CON_LE_QUADRUPLE, *DA_VICINO, *PASSAGGI[2:], DA_SAM)
+         *CON_LE_QUADRUPLE, *COL_BORDO, *CON_LE_ALTRE, *PASSAGGI[2:], DA_SAM)
 ERRORE_BASSO = 0.05
 VICINANZA = segui.DISTANZA_GUIDE
 SPAZIO_FRA_SCELTE = 25
@@ -362,6 +367,7 @@ def dettagli(causa: dict) -> list[str]:
     righe.extend(due_sensi.righe(causa.get(due_sensi.DUE_SENSI), _numeri))
     righe.extend(limite_delle_risposte.righe(
         causa.get("limite"), causa.get(limite_delle_risposte.QUADRUPLE_TAGLIO), _numeri))
+    righe.extend(prove_del_bordo.righe(causa, _numeri))
     righe.extend(prove_da_vicino.righe(causa, _numeri))
     righe.extend(_righe_di_chi(causa.get("di_chi")))
     righe.extend(f"    {modo}, {quali}: {_numeri(conto)}"

@@ -80,8 +80,10 @@ class Motore:
         self._copertine: list[tuple[str, Path]] = []
 
 
-    def prepara(self, cartelle: list[Path]) -> dict:
+    def prepara(self, cartelle: list[Path], solo: set[Path] | None = None) -> dict:
         trovati = scansione.elenca(cartelle)
+        if solo is not None:
+            trovati = trovati.solo(solo)
         spazio = scansione.controlla_spazio(trovati.byte, self.archivio.dove.radice)
 
         with self.archivio.scrittura() as connessione:

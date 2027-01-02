@@ -220,7 +220,7 @@
     <dd>
         {{ quando }}
         {% if scatto.fuso_minuti is not none %}<span class="tenue piccolo">· fuso {{ fuso }}</span>{% endif %}
-        <span class="tenue piccolo">· letta da: {{ {'nome': 'il nome del file', 'file': 'la data di Windows del file', 'nome_vista': 'il nome del file, controllata da te', 'file_vista': 'la data di Windows del file, controllata da te'}.get(scatto.origine_data, scatto.origine_data) }}</span>
+        <span class="tenue piccolo">· letta da: {{ {'snapchat': 'i dati di Snapchat', 'nome': 'il nome del file', 'file': 'la data di Windows del file', 'nome_vista': 'il nome del file, controllata da te', 'file_vista': 'la data di Windows del file, controllata da te'}.get(scatto.origine_data, scatto.origine_data) }}</span>
     </dd>
     {% if scatto.latitudine %}
     <dt>Luogo</dt>
